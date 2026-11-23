@@ -12,6 +12,7 @@ import (
 	"github.com/leodido/go-conventionalcommits/parser"
 	"github.com/speakeasy-api/openapi-generation/v2/internal/changeset"
 	"github.com/speakeasy-api/openapi-generation/v2/internal/features"
+	"github.com/speakeasy-api/openapi-generation/v2/internal/templatedir"
 	"github.com/speakeasy-api/openapi-generation/v2/pkg/templates"
 	"github.com/tcnksm/go-gitconfig"
 )
@@ -171,6 +172,7 @@ where <language> is one of:
 %s
 or "all" for all languages (use "all" when specifying "generator" in the first argument).
 Multiple languages can be specified by separating them with a comma, e.g. "go,pythonv2"
+Naming a template also selects every template that declares it as baseTemplate in its template.yaml
 
 where <changelog message> is a string enclosed in quotes using the Conventional Commits format
 
@@ -321,6 +323,8 @@ Optional flags:
 
 			parsedArgs.targets = append(parsedArgs.targets, target)
 		}
+
+		parsedArgs.targets = templatedir.WithDerivedTemplates(parsedArgs.targets, templates.GetAvailableTemplates())
 	} else {
 		parsedArgs.targets = templates.GetAvailableTemplates()
 	}
