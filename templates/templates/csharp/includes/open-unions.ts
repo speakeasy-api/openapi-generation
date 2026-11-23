@@ -26,11 +26,9 @@ function openUnionMemberNames(typeDef: TypeDef): string[] {
  * members added to the open-union wrapper. */
 // @ts-ignore
 function openUnionVariantPropertyNames(typeDef: TypeDef): string[] {
-  const isErrorUnion = isUnionOfErrors(typeDef);
-  return (typeDef.AssociatedTypes ?? []).map((t) => {
-    const name = sanitizeFieldName(sanitizeUnionTypeName(t));
-    return isErrorUnion ? `${name}Payload` : name;
-  });
+  return (typeDef.AssociatedTypes ?? []).map((t) =>
+    sanitizeUnionVariantFieldName(t, typeDef),
+  );
 }
 
 /** Returns the root for the coordinated open-union helper family:

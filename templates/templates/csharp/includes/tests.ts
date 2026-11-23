@@ -5,19 +5,12 @@ function getTestDirectory(): string {
 }
 
 // @ts-ignore
-function refNeedsNullForgive(
-  ref: ExampleReferenceValue,
-  targetField?: FieldDef,
-): boolean {
+function needsNullForgive(targetField?: FieldDef): boolean {
   if (targetField && (targetField.Nullable || targetField.Optional)) {
     return false;
   }
 
-  if (ref.source && canFieldBeNull(ref.source)) {
-    return true;
-  }
-
-  return ref.path.indexOf("?.") !== -1 || ref.path.indexOf("?[") !== -1;
+  return true;
 }
 
 // @ts-ignore
@@ -27,9 +20,7 @@ function templateExampleReferenceValue(
   _additionalContext?: TemplateValueContext,
 ): string {
   const path = exampleReferenceValue.path;
-  return refNeedsNullForgive(exampleReferenceValue, targetField)
-    ? `${path}!`
-    : path;
+  return needsNullForgive(targetField) ? `${path}!` : path;
 }
 
 // Collect refs that may be null at the source but feed non-nullable targets.
@@ -43,7 +34,7 @@ function collectNullableRefPaths(
   if (field && (field.Nullable || field.Optional)) return;
   if (isExampleReferenceValue(value)) {
     const ref = value as ExampleReferenceValue;
-    if (refNeedsNullForgive(ref, field)) {
+    if (needsNullForgive(field)) {
       paths.add(ref.path);
     }
     return;
@@ -334,8 +325,11 @@ function templateAssertion(
     typ === "map" || typ === "array" || typ === "class" || typ === "union";
 
   if (needsJsonComparison) {
+    const normalizeActual = preserveUnknownFields()
+      ? "NormalizeDeclaredJson"
+      : "NormalizeJson";
     lines.push(
-      `Assert.Equal(\n        CommonHelpers.NormalizeJson(${expected}),\n        CommonHelpers.NormalizeJson(${actual}));`,
+      `Assert.Equal(\n        CommonHelpers.NormalizeJson(${expected}),\n        CommonHelpers.${normalizeActual}(${actual}));`,
     );
   } else if (typ === "string") {
     // Normalize DateTime trailing zeros for string comparisons (C# uses 7 digits, Go uses minimal)
@@ -377,7 +371,10 @@ function nullCond(field: FieldDef): string {
 
 //@ts-ignore
 function fieldAccessor(field: FieldDef, parent: FieldDef): string {
-  return `${nullCond(parent)}.${sanitizeFieldName(field.Name)}`;
+  return `${nullCond(parent)}.${sanitizeOwnedFieldName(
+    field.Name,
+    parent?.Type,
+  )}`;
 }
 
 // @ts-ignore
@@ -575,7 +572,7 @@ function mutateAssertionValue(
           }
         }
 
-        value += `.${sanitizeFieldName(type.Name)}`;
+        value += `.${sanitizeOwnedFieldName(type.Name, fieldDef.Type)}`;
       }
     } else if (context?.topLevel && responseType?.Type?.toString() == "union") {
       // Flat format, top-level, response is a union but the assertion targets a
@@ -587,7 +584,7 @@ function mutateAssertionValue(
           f.Type.Type.toString() === fieldDef.Type.Type.toString(),
       );
       if (variant) {
-        value += `.${sanitizeFieldName(variant.Name)}`;
+        value += `.${sanitizeOwnedFieldName(variant.Name, responseType)}`;
       }
     }
   }
@@ -630,8 +627,9 @@ function templateTestAdditionalPropertiesAccessor(
   // indexer applies to the result of `.Field`.
   const dotCond = nullCond(parent);
   const idxCond = nullCond(additionalPropertiesField);
-  return `${dotCond}.${sanitizeFieldName(
+  return `${dotCond}.${sanitizeOwnedFieldName(
     additionalPropertiesField.Name,
+    parent?.Type,
   )}${idxCond}["${fieldName}"]`;
 }
 
@@ -816,7 +814,7 @@ function genTestFileImports(testGroup: any): string {
   }
 
   // Add NodaTime import if the SDK uses NodaTime for date types
-  if (useNodatime()) {
+  if (requiresNodatime()) {
     imports.add("NodaTime");
   }
 

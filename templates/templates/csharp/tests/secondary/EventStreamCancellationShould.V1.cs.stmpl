@@ -1,3 +1,5 @@
+{{- /* v1-only: reads through the v1 EventStream type (Next, IsClosed); v2 event streams are IAsyncEnumerable. */ -}}
+{{- if not isCsharpV2 -}}
 #nullable enable
 using System;
 using System.IO;
@@ -119,3 +121,4 @@ public class EventStreamCancellationShould
         }
     }
 }
+{{ end -}}

@@ -27,7 +27,7 @@ public class CustomHttpClient : ISpeakeasyHttpClient
         _defaultClient = new SpeakeasyHttpClient();
     }
 
-    public async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken? cancellationToken = null)
+    public async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, {{if isCsharpV2}}CancellationToken cancellationToken = default{{else}}CancellationToken? cancellationToken = null{{end}})
     {
         // Add custom header and timeout
         request.Headers.Add("x-custom-header", "custom value");
@@ -88,9 +88,9 @@ public class AdvancedHttpClient : ISpeakeasyHttpClient
         };
     }
 
-    public async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken? cancellationToken = null)
+    public async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, {{if isCsharpV2}}CancellationToken cancellationToken = default{{else}}CancellationToken? cancellationToken = null{{end}})
     {
-        return await _httpClient.SendAsync(request, cancellationToken ?? CancellationToken.None);
+        return await _httpClient.SendAsync(request, {{if isCsharpV2}}cancellationToken{{else}}cancellationToken ?? CancellationToken.None{{end}});
     }
 
     public void Dispose()
@@ -118,7 +118,7 @@ public class LoggingHttpClient : ISpeakeasyHttpClient
         _innerClient = innerClient ?? new SpeakeasyHttpClient();
     }
 
-    public async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken? cancellationToken = null)
+    public async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, {{if isCsharpV2}}CancellationToken cancellationToken = default{{else}}CancellationToken? cancellationToken = null{{end}})
     {
         // Log request
         Console.WriteLine($"Sending {request.Method} request to {request.RequestUri}");

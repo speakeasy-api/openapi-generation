@@ -1,8 +1,9 @@
 #nullable enable
 namespace {{getScopeNamespace "utils"}}
 {
+{{- if not isCsharpV2}}
     using System.Linq;
-
+{{end}}
     public interface IOpenEnum
     {
         bool IsKnown();
@@ -12,6 +13,7 @@ namespace {{getScopeNamespace "utils"}}
     {
         T Value { get; }
     }
+{{- if not isCsharpV2}}
 
     internal static class OpenEnumType
     {
@@ -21,4 +23,5 @@ namespace {{getScopeNamespace "utils"}}
                 .First(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IOpenEnum<>))
                 .GetGenericArguments()[0];
     }
+{{- end}}
 }

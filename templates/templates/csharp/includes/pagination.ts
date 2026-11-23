@@ -55,9 +55,9 @@ function templatePaginationInputAccessor(
     return (
       sanitizePrivateFieldName(requestField.Name) +
       templateAccessOperator(requestField) +
-      sanitizeFieldName(wrappedRequestField.Name) +
+      sanitizeOwnedFieldName(wrappedRequestField.Name, requestField.Type) +
       wrappedAccessOp +
-      sanitizeFieldName(input.Name) +
+      sanitizeOwnedFieldName(input.Name, wrappedRequestField.Type) +
       unwrapOptionalNullable(
         inputField,
         wrappedRequestField.Type,
@@ -79,7 +79,7 @@ function templatePaginationInputAccessor(
   return (
     sanitizePrivateFieldName(requestField.Name) +
     requestAccessOp +
-    sanitizeFieldName(input.Name) +
+    sanitizeOwnedFieldName(input.Name, requestField.Type) +
     unwrapOptionalNullable(inputField, requestField.Type, requestAccessOp) +
     defaultValue(
       isRequestOptional || (inputField ? canFieldBeNull(inputField) : false),
@@ -259,7 +259,10 @@ function getNextPaginationRequestBodyFields(
     ).map((f) => {
       if (f == wrappedRequestField) {
         return (
-          templateFieldDeclaration(wrappedRequestField) +
+          `${sanitizeOwnedFieldName(
+            wrappedRequestField.Name,
+            op.Request?.Field.Type,
+          )} = ` +
           `new ${sanitizeType(wrappedRequestField.Type)}
     {
         ${nextWrappedRequestFields.join(",\n        ")}
@@ -387,7 +390,7 @@ var ${templateNextPaginationParameterName(
   output += `
 return await ${sanitizeMethodName(op, true)} (
     ${nextMethodArguments.join(",\n    ")}
-);`;
+)${configureAwait()};`;
 
   return output;
 }

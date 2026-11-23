@@ -15,14 +15,14 @@ namespace {{$namespace}}
     /// </summary>
     public class HookContext
     {
-        public SDKConfig SDKConfiguration { get; set; }
+        public {{if isCsharpV2}}SDKConfiguration SDKConfiguration { get; }{{else}}SDKConfig SDKConfiguration { get; set; }{{end}}
         public string BaseURL { get; set; } = "";
         public string OperationID { get; set; }
         public List<string>? Oauth2Scopes { get; set; }
         public Func<object>? SecuritySource { get; set; }{{- if .Global.Config.EnableCancellationToken}}
-        public CancellationToken? CancellationToken { get; set; }{{- end}}
+        public CancellationToken{{if not isCsharpV2}}?{{end}} CancellationToken { get; set; }{{- end}}
 
-        public HookContext(SDKConfig config, string baseURL, string operationID, List<string>? oauth2Scopes, Func<object>? securitySource{{if .Global.Config.EnableCancellationToken}}, CancellationToken? cancellationToken = null{{end}})
+        public HookContext({{if isCsharpV2}}SDKConfiguration{{else}}SDKConfig{{end}} config, string baseURL, string operationID, List<string>? oauth2Scopes, Func<object>? securitySource{{if .Global.Config.EnableCancellationToken}}, CancellationToken{{if isCsharpV2}} cancellationToken = default{{else}}? cancellationToken = null{{end}}{{end}})
         {
             SDKConfiguration = config;
             BaseURL = baseURL;

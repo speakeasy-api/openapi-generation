@@ -5,6 +5,8 @@
 {{- $serverVariables := and .Local.Servers (gt (len .Local.Servers.GetVariables) 0) -}}
 {{- $serverMap := (and .Local.Servers .Local.Servers.ServerMap) -}}
 {{- $sdkSecurity := getGlobalSecurityClass -}}
+{{- $config := "SDKConfiguration" -}}
+{{- if isCsharpV2}}{{$config = "_config"}}{{end -}}
 #nullable enable
 namespace {{ getSDKNamespace }}
 {
@@ -28,9 +30,12 @@ namespace {{ getSDKNamespace }}
       {{- end }}
     {{- end }}
     {{- range $idx, $op := .Local.Operations}}
+        {{- $suppressDeprecated := and isCsharpV2 (operationReferencesDeprecated $op)}}
+        {{- if $suppressDeprecated}}{{"\n"}}#pragma warning disable 0618{{end}}
         {{- templateComments $op.Comments 2 "method" (or $hasSubSDKs (ne $idx 0))}}
         {{- templateMethodDefinition $op $interfaceName 2 true}};
         {{- templateMethodOverloads $op $interfaceName 2 true $op.Comments}}
+        {{- if $suppressDeprecated}}{{"\n"}}#pragma warning restore 0618{{end}}
     {{- end }}
     }
 
@@ -45,7 +50,7 @@ namespace {{ getSDKNamespace }}
         /// <summary>
         /// The main SDK Configuration.
         /// </summary>
-        public SDKConfig SDKConfiguration { get; private set; }
+        public {{if isCsharpV2}}SDKConfiguration SDKConfiguration { get; }{{else}}SDKConfig SDKConfiguration { get; private set; }{{end}}
 
         {{- range .Local.SubSDKs -}}
         {{- if ne .Type.Name ""}}
@@ -61,10 +66,22 @@ namespace {{ getSDKNamespace }}
         /// Initializes a new instance of the SDK based on a <see cref="SDKConfig"/> configuration object.
         /// </summary>
         /// <param name="config">The SDK configuration object.</param>
+        {{- if isCsharpV2}}
+        /// <remarks>
+        /// The SDK keeps a copy of <paramref name="config"/>: later changes to it do not reach the SDK.
+        /// The copy shares <see cref="SDKConfig.Hooks"/>, so SDKs built from the same configuration share their hooks.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException"><paramref name="config"/> is null.</exception>
+        /// <exception cref="InvalidOperationException">An SDK initialization hook returned null.</exception>
+        {{- end}}
         public {{ $sdkName }}(SDKConfig config)
         {
+            {{- if isCsharpV2}}
+            SDKConfiguration = SDKConfiguration.Create(config);
+            {{- else}}
             SDKConfiguration = config;
             InitHooks();
+            {{- end}}
           {{- range .Local.SubSDKs }}
             {{- if ne .Type.Name "" }}{{"\n"}}
             {{ sanitizeFieldName .FieldName }} = new {{ sanitizeSDKName .Type.Name }}(SDKConfiguration);
@@ -120,11 +137,11 @@ namespace {{ getSDKNamespace }}
             {{- end}}
           {{- end}}
 
-            SDKConfiguration = new SDKConfig(client)
+            {{if isCsharpV2}}var {{end}}{{$config}} = new SDKConfig(client)
             {
                 {{- if .Local.Globals }}
                 {{- range .Local.Globals.Fields }}
-                {{ sanitizeFieldName .Name }} = {{ sanitizePrivateFieldName .Name }},
+                {{ sanitizeSDKConfigFieldName .Name }} = {{ sanitizePrivateFieldName .Name }},
                 {{- end }}
                 {{- end }}
                 {{- if $serverMap}}
@@ -142,12 +159,12 @@ namespace {{ getSDKNamespace }}
               {{- range $serverVariable := .Local.Servers.GetVariables}}{{print "\n"}}
             if ({{sanitizePrivateFieldName $serverVariable.Name}} != null)
             {
-                SDKConfiguration.SetServerVariable("{{$serverVariable.Name}}", {{if eq $serverVariable.Type.Type "enum"}}{{sanitizeType $serverVariable.Type}}Extension.Value({{sanitizePrivateFieldName $serverVariable.Name}}.Value){{else}}{{sanitizePrivateFieldName $serverVariable.Name}}{{end}});
+                {{$config}}.SetServerVariable("{{$serverVariable.Name}}", {{if eq $serverVariable.Type.Type "enum"}}{{sanitizeType $serverVariable.Type}}Extension.Value({{sanitizePrivateFieldName $serverVariable.Name}}.Value){{else}}{{sanitizePrivateFieldName $serverVariable.Name}}{{end}});
             }
               {{- end}}
             {{- end}}
 
-            InitHooks();
+            {{if isCsharpV2}}SDKConfiguration = SDKConfiguration.Create({{$config}});{{else}}InitHooks();{{end}}
 
         {{- range .Local.SubSDKs }}
             {{- if ne .Type.Name "" }}{{"\n"}}
@@ -155,6 +172,7 @@ namespace {{ getSDKNamespace }}
             {{- end }}
         {{- end }}
         }
+        {{- if not isCsharpV2}}
 
         private void InitHooks()
         {
@@ -172,6 +190,7 @@ namespace {{ getSDKNamespace }}
             SDKConfiguration = config;
             {{- end}}
         }
+        {{- end}}
         {{- range .Local.Operations}}
           {{- templateString "method.cs.stmpl" .}}
         {{- end}}
@@ -242,7 +261,7 @@ namespace {{ getSDKNamespace }}
             /// </summary>
             public SDKBuilder With{{$fieldName}}({{sanitizeType .Type}} {{sanitizePrivateFieldName .Name}})
             {
-                _sdkConfig.{{$fieldName}} = {{sanitizePrivateFieldName .Name}};
+                _sdkConfig.{{sanitizeSDKConfigFieldName .Name}} = {{sanitizePrivateFieldName .Name}};
                 return this;
             }
                 {{- end }}
@@ -308,7 +327,13 @@ namespace {{ getSDKNamespace }}
               }
                 {{- end }}
               {{- end }}
+              {{- if isCsharpV2}}
+              var config = _sdkConfig.Clone();
+              config.Hooks = new SDKHooks();
+              return new {{ $sdkName }}(config);
+              {{- else}}
               return new {{ $sdkName }}(_sdkConfig);
+              {{- end}}
             }
 
         }

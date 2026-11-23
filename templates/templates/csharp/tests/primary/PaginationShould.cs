@@ -33,7 +33,7 @@ public class PaginationShould
             this.log = log ?? throw new ArgumentNullException(nameof(log));
         }
 
-        public override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage httpRequest, CancellationToken? cancellationToken = null)
+        public override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage httpRequest, SdkCancellationToken cancellationToken = default)
         {
             var requestBody = "";
             if (httpRequest.Content != null)

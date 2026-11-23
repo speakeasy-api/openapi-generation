@@ -47,7 +47,10 @@ function templateMethodParametersDocsSDKs(operation: Operation): SDKDocType[] {
       }
 
       contents.push({
-        Name: `${sanitizeFieldName(parameter.Name)}`,
+        Name: `${sanitizeOwnedFieldName(
+          parameter.Name,
+          operation.Request.Field.Type,
+        )}`,
         Type: templateTypeMarkdown({
           fieldDef: parameter,
           source: GeneratedDocSource.SDKDOCS,
@@ -127,7 +130,10 @@ function templateMethodParametersDocs(operation: Operation): string {
       }
 
       contents.push([
-        `\`${sanitizeFieldName(parameter.Name)}\``,
+        `\`${sanitizeOwnedFieldName(
+          parameter.Name,
+          operation.Request.Field.Type,
+        )}\``,
         templateTypeMarkdown({
           fieldDef: parameter,
         }),
@@ -220,6 +226,13 @@ function templateTypeMarkdown({
   docsRoot = "../..",
   source = GeneratedDocSource.README,
 }: TemplateTypeMarkdownParams): string {
+  if (
+    isCsharpV2() &&
+    fieldDef.IsAdditionalProperties &&
+    fieldDef.Type.ItemType?.Type.toString() === "any"
+  ) {
+    return `Dictionary\<String, *JsonElement*>`;
+  }
   let itemMarkdown = "";
   if (fieldDef.Type.ItemType != undefined) {
     itemMarkdown = templateTypeMarkdown({

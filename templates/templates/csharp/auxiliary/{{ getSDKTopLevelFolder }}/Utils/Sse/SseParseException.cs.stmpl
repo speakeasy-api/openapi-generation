@@ -6,7 +6,7 @@ namespace {{getScopeNamespace "utils"}}.Sse
     /// <summary>
     /// Exception thrown when an error occurs while parsing Server-Sent Events.
     /// </summary>
-    public class SseParseException : Exception
+    {{if isCsharpV2}}internal{{else}}public{{end}} class SseParseException : Exception
     {
         /// <summary>
         /// The line number where the parsing error occurred, if available.

@@ -148,9 +148,9 @@ public class UnionRequestBodyOverloadsAdditionalShould
     {
         var s = new SDK();
 
-        Func<long, CancellationToken?, Task<PrimitiveTypeOneOfPostResponse>> overload =
+        Func<long, SdkCancellationToken, Task<PrimitiveTypeOneOfPostResponse>> overload =
             s.Unions.PrimitiveTypeOneOfPostAsync;
-        var res = await overload(111, null);
+        var res = await overload(111, default);
 
         Assert.Equal(HttpStatusCode.OK, res.HttpMeta.Response.StatusCode);
         Assert.Equal(PrimitiveTypeOneOfPostJsonType.Integer, res.Res!.Json.Type.ToString());
@@ -188,10 +188,10 @@ public class UnionRequestBodyOverloadsAdditionalShould
         var client = new CapturingHttpClient();
         var s = new SDK(client: client);
 
-        Func<BodyVariantModel, string?, CancellationToken?, Task<BodyVariantOverloadsServerUrlResponse>> overload =
+        Func<BodyVariantModel, string?, SdkCancellationToken, Task<BodyVariantOverloadsServerUrlResponse>> overload =
             s.Unions.BodyVariantOverloadsServerUrlAsync;
         await Assert.ThrowsAsync<CapturedRequestException>(() =>
-            overload(new BodyVariantModel { Model = "m", Input = "i" }, "http://overload.invalid", null)
+            overload(new BodyVariantModel { Model = "m", Input = "i" }, "http://overload.invalid", default)
         );
 
         Assert.Equal("overload.invalid", client.LastRequestUri!.Host);
@@ -209,7 +209,7 @@ public class UnionRequestBodyOverloadsAdditionalShould
 
         public async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
-            CancellationToken? cancellationToken = null
+            SdkCancellationToken cancellationToken = default
         )
         {
             LastRequestUri = request.RequestUri;

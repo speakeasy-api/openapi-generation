@@ -28,7 +28,7 @@ if (ex is {{$type}}) // different exceptions may be thrown depending on the meth
   {{- range $i, $field := $selectedError.Fields }}
     {{- if lt $i $maxErrorFields }}
       {{- $fieldType := sanitizeType $field.Type false "" $payloadType true}}
-      {{- $fieldName := sanitizeFieldName $field.Name}}
+      {{- $fieldName := sanitizeOwnedFieldName $field.Name $selectedError}}
     {{$fieldType}} {{$fieldName}} = payload.{{$fieldName}};
     {{- else if eq $i $maxErrorFields }}
     // ...
