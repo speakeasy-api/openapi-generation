@@ -16,6 +16,7 @@ type BaseOperation struct {
 	UsesUserAgentHeader       bool                 `yaml:",omitempty"` // Whether the operation uses the User-Agent header
 	SerializationMethod       *SerializationMethod `yaml:",omitempty"` // The serialization method for the operation
 	SerializationMethodSuffix string               `yaml:",omitempty"` // The serialization method suffix for the operation if its been split into multiple methods
+	MethodOptions             *TypeDef             `yaml:",omitempty"` // The options class of a csharpv2 params-object method
 }
 
 // Operation represents an operation within an SDK

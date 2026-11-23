@@ -1,0 +1,516 @@
+{{- if or (eq .Global.AST.MainSDK.TestGroup "primary") (eq .Global.AST.MainSDK.TestGroup "quaternary") -}}
+{{- $client := getDefaultHttpClient -}}
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using {{getSDKNamespace}};
+using {{getScopeNamespace "hooks" true}};
+using {{getScopeNamespace "utils"}};
+using {{getScopeNamespace "utils"}}.Retries;
+using Xunit;
+
+public class OperationTimeoutShould
+{
+    private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(15);
+
+    [Fact]
+    public async Task TimeoutMsOverrideIsRespected()
+    {
+        CommonHelpers.RecordTest("timeout-ms-override-is-respected");
+        var sdk = Compat.TimeoutSdk();
+        var watch = Stopwatch.StartNew();
+
+        var error = await Assert.ThrowsAsync<TaskCanceledException>(() => Compat.CancelledRequestAsync(sdk, 3, TimeSpan.FromSeconds(1)));
+
+        AssertTimeout(error);
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(3), $"The timeout must cut the request short, took {watch.Elapsed}");
+    }
+
+    [Fact]
+    public async Task TimeoutMsOverrideAllowsCompletion()
+    {
+        CommonHelpers.RecordTest("timeout-ms-override-allows-completion");
+        var sdk = Compat.TimeoutSdk();
+
+        Assert.Equal(1, await Compat.CancelledRequestAsync(sdk, 1, TimeSpan.FromSeconds(5)));
+    }
+
+    [Fact]
+    public async Task CallTimeoutOverridesTheSdkTimeout()
+    {
+        var sdk = Compat.TimeoutSdk(timeout: TimeSpan.FromMilliseconds(100));
+
+        Assert.Equal(1, await Compat.CancelledRequestAsync(sdk, 1, TimeSpan.FromSeconds(5)));
+    }
+
+    [Fact]
+    public async Task InfiniteCallTimeoutDisablesTheSdkTimeout()
+    {
+        var sdk = Compat.TimeoutSdk(timeout: TimeSpan.FromMilliseconds(100));
+
+        Assert.Equal(1, await Compat.CancelledRequestAsync(sdk, 1, Timeout.InfiniteTimeSpan));
+    }
+
+    [Fact]
+    public async Task SdkTimeoutAppliesWithoutCallTimeout()
+    {
+        var sdk = Compat.TimeoutSdk(timeout: TimeSpan.FromMilliseconds(500));
+
+        var error = await Assert.ThrowsAsync<TaskCanceledException>(() => Compat.CancelledRequestAsync(sdk, 3));
+
+        AssertTimeout(error);
+    }
+
+    [Fact]
+    public async Task RetriesRequestTimeout()
+    {
+        CommonHelpers.RecordTest("retries-request-timeout");
+        var client = new StubClient((request, token, _) => new {{$client}}().SendAsync(request, token));
+        var sdk = Compat.TimeoutSdk(client);
+
+        var error = await Assert.ThrowsAsync<TaskCanceledException>(() =>
+            Compat.RetriesGetTimeoutAsync(sdk, Guid.NewGuid().ToString(), Backoff(retryConnectionErrors: false), TimeSpan.FromMilliseconds(300)));
+
+        AssertTimeout(error);
+        Assert.Equal(1, client.Attempts);
+    }
+
+    [Fact]
+    public async Task RetryATimedOutSendWithRetryConnectionErrors()
+    {
+        var client = new StubClient((request, token, _) => new {{$client}}().SendAsync(request, token));
+        var sdk = Compat.TimeoutSdk(client);
+
+        await Compat.RetriesGetTimeoutAsync(sdk, Guid.NewGuid().ToString(), Backoff(retryConnectionErrors: true), TimeSpan.FromMilliseconds(300)).WaitAsync(Deadline);
+
+        Assert.True(client.Attempts >= 2, $"Expected retries, got {client.Attempts} attempt(s)");
+    }
+
+    [Fact]
+    public async Task RetriesTimeoutFreshSignal()
+    {
+        CommonHelpers.RecordTest("retries-timeout-fresh-signal");
+        var tokens = new List<CancellationToken>();
+        var client = new StubClient((_, token, attempt) =>
+        {
+            Assert.False(token.IsCancellationRequested, $"Attempt {attempt} must start with a live deadline");
+            tokens.Add(token);
+            return Task.FromResult(attempt < 3 ? Status(HttpStatusCode.ServiceUnavailable) : RetriesBody());
+        });
+        var sdk = Compat.TimeoutSdk(client);
+
+        var retries = await Compat.RetriesConnectErrorGetAsync(sdk, Backoff(retryConnectionErrors: false, intervalMs: 300), TimeSpan.FromMilliseconds(200)).WaitAsync(Deadline);
+
+        Assert.Equal(1, retries);
+        Assert.Equal(3, client.Attempts);
+        Assert.Equal(3, new HashSet<CancellationToken>(tokens).Count);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ClassifyADeadlineCancellationBeforeRetrying(bool plainOperationCanceled, bool retryConnectionErrors)
+    {
+        var client = new StubClient((_, token, attempt) => attempt == 1 ? StallUntilCancelled(token, plainOperationCanceled) : Task.FromResult(RetriesBody()));
+        var sdk = Compat.TimeoutSdk(client);
+
+        var call = Compat.RetriesConnectErrorGetAsync(sdk, Backoff(retryConnectionErrors), TimeSpan.FromMilliseconds(200));
+
+        if (retryConnectionErrors)
+        {
+            Assert.Equal(1, await call.WaitAsync(Deadline));
+            Assert.Equal(2, client.Attempts);
+        }
+        else
+        {
+            AssertTimeout(await Assert.ThrowsAsync<TaskCanceledException>(() => call.WaitAsync(Deadline)));
+            Assert.Equal(1, client.Attempts);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ThrowTheTimeoutWhenRetriesAreExhausted(bool plainOperationCanceled)
+    {
+        var client = new StubClient((_, token, _) => StallUntilCancelled(token, plainOperationCanceled));
+        var sdk = Compat.TimeoutSdk(client);
+
+        var call = Compat.RetriesConnectErrorGetAsync(sdk, Backoff(retryConnectionErrors: true, intervalMs: 10, maxElapsedTimeMs: 1_000), TimeSpan.FromMilliseconds(100));
+
+        AssertTimeout(await Assert.ThrowsAsync<TaskCanceledException>(() => call.WaitAsync(Deadline)));
+        Assert.True(client.Attempts >= 2, $"Expected retries, got {client.Attempts} attempt(s)");
+    }
+
+    [Fact]
+    public async Task ReportCallerCancellationDuringBackoffAsCancellation()
+    {
+        var inBackoff = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var client = new StubClient((_, token, _) =>
+        {
+            // Continuations run inline: the SDK is in the retry delay before the signal is set.
+            var attempt = new TaskCompletionSource<HttpResponseMessage>();
+            token.Register(() =>
+            {
+                attempt.TrySetCanceled(token);
+                inBackoff.TrySetResult(true);
+            });
+            return attempt.Task;
+        });
+        var sdk = Compat.TimeoutSdk(client);
+        using var cts = new CancellationTokenSource();
+
+        var call = Compat.RetriesConnectErrorGetAsync(sdk, Backoff(retryConnectionErrors: true, intervalMs: 60_000, maxElapsedTimeMs: 600_000), TimeSpan.FromMilliseconds(100), cts.Token);
+        await inBackoff.Task.WaitAsync(Deadline);
+        Assert.False(call.IsCompleted);
+        cts.Cancel();
+
+        var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => call.WaitAsync(Deadline));
+        Assert.Equal(cts.Token, error.CancellationToken);
+        Assert.False(error.InnerException is TimeoutException);
+        Assert.Equal(1, client.Attempts);
+    }
+
+    [Fact]
+    public async Task ReportCallerCancellationDuringSendAsCancellation()
+    {
+        var client = new StubClient((_, token, _) => StallUntilCancelled(token, plainOperationCanceled: false));
+        var sdk = Compat.TimeoutSdk(client);
+        using var cts = new CancellationTokenSource();
+
+        var call = Compat.RetriesConnectErrorGetAsync(sdk, Backoff(retryConnectionErrors: true), TimeSpan.FromSeconds(10), cts.Token);
+        await client.FirstSend.WaitAsync(Deadline);
+        cts.Cancel();
+
+        var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => call.WaitAsync(Deadline));
+        Assert.Equal(cts.Token, error.CancellationToken);
+        Assert.False(error.InnerException is TimeoutException);
+        Assert.Equal(1, client.Attempts);
+    }
+
+    [Fact]
+    public async Task KeepAHookFailureThatFollowsTheDeadline()
+    {
+        var client = new StubClient((_, _, _) => Task.FromResult(RetriesBody()));
+        var sdk = Compat.TimeoutSdk(client);
+        sdk.SDKConfiguration.Hooks.RegisterAfterSuccessHook(new SlowFailingHook(TimeSpan.FromMilliseconds(400)));
+
+        var error = await Assert.ThrowsAsync<Exception>(() => Compat.RetriesConnectErrorGetAsync(sdk, null, TimeSpan.FromMilliseconds(100)).WaitAsync(Deadline));
+        Assert.IsType<HookFailure>(error.InnerException);
+    }
+
+    [Fact]
+    public async Task BoundAStalledBodyWithoutReplayingTheRequest()
+    {
+        var client = new StubClient((_, _, _) =>
+        {
+            var response = new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StreamContent(new StallingStream("{", throwOnDispose: false, faultAbandonedRead: false)),
+            };
+            response.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+            return Task.FromResult(response);
+        });
+        var sdk = Compat.TimeoutSdk(client);
+
+        var call = Compat.RetriesConnectErrorGetAsync(sdk, Backoff(retryConnectionErrors: true), TimeSpan.FromMilliseconds(300));
+
+        AssertTimeout(await Assert.ThrowsAsync<TaskCanceledException>(() => call.WaitAsync(Deadline)));
+        Assert.Equal(1, client.Attempts);
+    }
+
+    [Fact]
+    public async Task ForwardTheCallTimeoutToTheNextPage()
+    {
+        var tokens = new List<CancellationToken>();
+        var client = new StubClient((_, token, attempt) =>
+        {
+            tokens.Add(token);
+            return attempt == 1
+                ? Task.FromResult(Json("{\"numPages\":2,\"resultArray\":[1,2]}"))
+                : StallUntilCancelled(token, plainOperationCanceled: false);
+        });
+        var sdk = Compat.TimeoutSdk(client);
+
+        var next = await Compat.PaginationCursorParamsAsync(sdk, TimeSpan.FromMilliseconds(300));
+
+        AssertTimeout(await Assert.ThrowsAsync<TaskCanceledException>(() => next().WaitAsync(Deadline)));
+        Assert.Equal(2, tokens.Count);
+        Assert.True(tokens[1].CanBeCanceled);
+        Assert.NotEqual(tokens[0], tokens[1]);
+    }
+
+    [Fact]
+    public async Task RejectAnInvalidCallTimeoutBeforeSending()
+    {
+        var client = new StubClient((_, _, _) => Task.FromResult(RetriesBody()));
+        var sdk = Compat.TimeoutSdk(client);
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => Compat.RetriesConnectErrorGetAsync(sdk, null, TimeSpan.Zero));
+
+        Assert.Equal(0, client.Attempts);
+    }
+
+    [Fact]
+    public void RejectAnInvalidSdkTimeout()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => Compat.TimeoutSdk(timeout: TimeSpan.FromMilliseconds(-2)));
+    }
+{{- if .Global.Config.SDKHooksConfigAccess}}
+
+    [Fact]
+    public void ValidateTheConfigurationReturnedBySdkInitHooks()
+    {
+        var config = new SDKConfig();
+        config.Hooks.RegisterSDKInitHook(new ReplacingInitHook());
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => new SDK(config));
+    }
+{{- end}}
+
+    [Fact]
+    public void LeaveTheDefaultHttpClientWithoutTimeout()
+    {
+        Assert.Equal(Timeout.InfiniteTimeSpan, new TimeoutProbeClient().Timeout);
+    }
+
+    [Fact]
+    public async Task EventStreamWithTimeoutStreamsToCompletion()
+    {
+        CommonHelpers.RecordTest("event-stream-with-timeout-streams-to-completion");
+        var sdk = Compat.TimeoutSdk(timeout: TimeSpan.FromSeconds(30));
+
+        var stream = await Compat.JsonEventsAsync(sdk);
+
+        Assert.Equal(4, await Count(stream));
+    }
+
+    [Fact]
+    public async Task EventStreamWithOperationTimeoutStreamsToCompletion()
+    {
+        CommonHelpers.RecordTest("event-stream-with-operation-timeout-streams-to-completion");
+        var sdk = Compat.TimeoutSdk();
+
+        var stream = await Compat.JsonEventsAsync(sdk, TimeSpan.FromSeconds(30));
+
+        Assert.Equal(4, await Count(stream));
+    }
+
+    [Fact]
+    public async Task EventStreamTimeoutStillBoundsSlowStream()
+    {
+        CommonHelpers.RecordTest("event-stream-timeout-still-bounds-slow-stream");
+        var sdk = Compat.TimeoutSdk(new StubClient((_, _, _) => Task.FromResult(SlowEventStream())), TimeSpan.FromSeconds(2));
+        var stream = await Compat.JsonEventsAsync(sdk);
+        var watch = Stopwatch.StartNew();
+        var count = 0;
+
+        var error = await Assert.ThrowsAsync<TaskCanceledException>(() => Enumerate().WaitAsync(Deadline));
+
+        Assert.Equal(1, count);
+        AssertTimeout(error);
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(15), $"The deadline must cut the stalled stream short, took {watch.Elapsed}");
+
+        async Task Enumerate()
+        {
+            await foreach (var _ in stream)
+            {
+                count++;
+            }
+        }
+    }
+
+    [Fact]
+    public async Task ReportWithCancellationOnAStreamAsCancellation()
+    {
+        var sdk = Compat.TimeoutSdk(new StubClient((_, _, _) => Task.FromResult(SlowEventStream())));
+        var stream = await Compat.JsonEventsAsync(sdk, TimeSpan.FromSeconds(30));
+        using var cts = new CancellationTokenSource();
+
+        var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+        {
+            await foreach (var _ in stream.WithCancellation(cts.Token))
+            {
+                cts.CancelAfter(100);
+            }
+        });
+
+        Assert.Equal(cts.Token, error.CancellationToken);
+        Assert.False(error.InnerException is TimeoutException);
+    }
+
+    [Fact]
+    public async Task ReportAStalledStreamOpeningAsATimeout()
+    {
+        var sdk = Compat.TimeoutSdk(new StubClient((_, _, _) =>
+        {
+            var content = new StallingContent();
+            content.Headers.ContentType = new MediaTypeHeaderValue("text/event-stream");
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
+        }));
+        var stream = await Compat.JsonEventsAsync(sdk, TimeSpan.FromMilliseconds(300));
+
+        AssertTimeout(await Assert.ThrowsAsync<TaskCanceledException>(() => Count(stream).WaitAsync(Deadline)));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(FirstEvent)]
+    public async Task ReportADeadlineThatExpiredBeforeEnumerationAsATimeoutAndDisposeTheBody(string events)
+    {
+        var body = new MemoryStream(Encoding.UTF8.GetBytes(events));
+        var sdk = Compat.TimeoutSdk(new StubClient((_, _, _) => Task.FromResult(EventStream(body))));
+        var stream = await Compat.JsonEventsAsync(sdk, TimeSpan.FromMilliseconds(50));
+        await Task.Delay(300);
+
+        AssertTimeout(await Assert.ThrowsAsync<TaskCanceledException>(() => Count(stream)));
+        Assert.False(body.CanRead);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(FirstEvent)]
+    public async Task ReportCallerCancellationBeforeEnumerationAsCancellationAndDisposeTheBody(string events)
+    {
+        var body = new MemoryStream(Encoding.UTF8.GetBytes(events));
+        var sdk = Compat.TimeoutSdk(new StubClient((_, _, _) => Task.FromResult(EventStream(body))));
+        using var cts = new CancellationTokenSource();
+        var stream = await Compat.JsonEventsAsync(sdk, TimeSpan.FromSeconds(30), cts.Token);
+        cts.Cancel();
+
+        var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Count(stream));
+        Assert.Equal(cts.Token, error.CancellationToken);
+        Assert.False(error.InnerException is TimeoutException);
+        Assert.False(body.CanRead);
+    }
+
+    [Fact]
+    public async Task CompleteAnEmptyStreamBeforeTheDeadline()
+    {
+        var sdk = Compat.TimeoutSdk(new StubClient((_, _, _) => Task.FromResult(EventStream(new MemoryStream()))));
+        var stream = await Compat.JsonEventsAsync(sdk, TimeSpan.FromSeconds(30));
+
+        Assert.Equal(0, await Count(stream));
+    }
+
+    private const string FirstEvent = "data: {\"content\":\"first\"}\n\n";
+
+    private static void AssertTimeout(TaskCanceledException error) =>
+        Assert.IsType<TimeoutException>(error.InnerException);
+
+    private static async Task<int> Count(IAsyncEnumerable<object> stream)
+    {
+        var count = 0;
+        await foreach (var _ in stream)
+        {
+            count++;
+        }
+        return count;
+    }
+
+    private static RetryConfig Backoff(bool retryConnectionErrors, long intervalMs = 10, long maxElapsedTimeMs = 5_000) =>
+        new RetryConfig(
+            strategy: RetryConfig.RetryStrategy.BACKOFF,
+            backoff: new BackoffStrategy(
+                initialIntervalMs: intervalMs,
+                maxIntervalMs: intervalMs,
+                maxElapsedTimeMs: maxElapsedTimeMs,
+                exponent: 1.1,
+                jitterFactor: 0
+            ),
+            retryConnectionErrors: retryConnectionErrors
+        );
+
+    private static async Task<HttpResponseMessage> StallUntilCancelled(CancellationToken token, bool plainOperationCanceled)
+    {
+        if (!plainOperationCanceled)
+        {
+            await Task.Delay(Timeout.Infinite, token);
+        }
+        while (true)
+        {
+            token.ThrowIfCancellationRequested();
+            await Task.Delay(10);
+        }
+    }
+
+    private static HttpResponseMessage Status(HttpStatusCode status) =>
+        new HttpResponseMessage(status) { Content = new StringContent("") };
+
+    private static HttpResponseMessage Json(string json) =>
+        new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+
+    private static HttpResponseMessage RetriesBody() => Json("{\"retries\":1}");
+
+    private static HttpResponseMessage SlowEventStream() =>
+        EventStream(new StallingStream(FirstEvent, throwOnDispose: false, faultAbandonedRead: false));
+
+    private static HttpResponseMessage EventStream(Stream body)
+    {
+        var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(body) };
+        response.Content.Headers.ContentType = new MediaTypeHeaderValue("text/event-stream");
+        return response;
+    }
+
+    private sealed class HookFailure : Exception
+    {
+    }
+
+    private sealed class SlowFailingHook : IAfterSuccessHook
+    {
+        private readonly TimeSpan delay;
+
+        public SlowFailingHook(TimeSpan delay) => this.delay = delay;
+
+        public async Task<HttpResponseMessage> AfterSuccessAsync(AfterSuccessContext hookCtx, HttpResponseMessage response)
+        {
+            await Task.Delay(delay);
+            throw new HookFailure();
+        }
+    }
+{{- if .Global.Config.SDKHooksConfigAccess}}
+
+    private sealed class ReplacingInitHook : ISDKInitHook
+    {
+        public SDKConfig SDKInit(SDKConfig config) => new SDKConfig(config.Client) { Hooks = config.Hooks, Timeout = TimeSpan.Zero };
+    }
+{{- end}}
+
+    private sealed class TimeoutProbeClient : {{$client}}
+    {
+        public TimeSpan Timeout => httpClient.Timeout;
+    }
+
+    private sealed class StubClient : I{{$client}}
+    {
+        private readonly Func<HttpRequestMessage, CancellationToken, int, Task<HttpResponseMessage>> send;
+        private readonly TaskCompletionSource<bool> firstSend = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int attempts;
+
+        public StubClient(Func<HttpRequestMessage, CancellationToken, int, Task<HttpResponseMessage>> send) => this.send = send;
+
+        public int Attempts => Volatile.Read(ref attempts);
+
+        public Task FirstSend => firstSend.Task;
+
+        public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken = default)
+        {
+            var attempt = Interlocked.Increment(ref attempts);
+            firstSend.TrySetResult(true);
+            return send(request, cancellationToken, attempt);
+        }
+
+        public Task<HttpRequestMessage> CloneAsync(HttpRequestMessage request) => new {{$client}}().CloneAsync(request);
+    }
+}
+{{ end -}}

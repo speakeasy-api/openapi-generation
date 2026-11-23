@@ -89,8 +89,17 @@ done < <(list_fragment_files "${component_spec%.yaml}.d")
 
 sed -e "s/\$TARGET/${TARGET}/g" ./tests/overlays/base.yaml > ./testSDKs/${TARGET_DIR}/exclude-target-overlay.yaml
 
+target_overlay_args=()
+# ./tests/overlays/<variant>/<target>v2/ is applied on top of ./tests/overlays/<variant>/<target>/
+if [[ "${TARGET}" == *v2 ]] && test -f ./tests/overlays/${VARIANT}/${TARGET%v2}/overlay.yaml; then
+	target_overlay_args+=(-overlay ./tests/overlays/${VARIANT}/${TARGET%v2}/overlay.yaml)
+fi
+if test -f ./tests/overlays/${VARIANT}/${TARGET}/overlay.yaml; then
+	target_overlay_args+=(-overlay ./tests/overlays/${VARIANT}/${TARGET}/overlay.yaml)
+fi
+
 if test -f ./tests/overlays/${VARIANT}/overlay.yaml; then
-	if test -f ./tests/overlays/${VARIANT}/${TARGET}/overlay.yaml; then
+	if [[ ${#target_overlay_args[@]} -gt 0 ]]; then
 		cmd=(go run ./cmd/overlay -s "$template_spec")
 		if [[ ${#template_join_args[@]} -gt 0 ]]; then
 			cmd+=("${template_join_args[@]}")
@@ -98,7 +107,7 @@ if test -f ./tests/overlays/${VARIANT}/overlay.yaml; then
 		cmd+=(
 			-overlay ./testSDKs/${TARGET_DIR}/exclude-target-overlay.yaml
 			-overlay ./tests/overlays/${VARIANT}/overlay.yaml
-			-overlay ./tests/overlays/${VARIANT}/${TARGET}/overlay.yaml
+			"${target_overlay_args[@]}"
 			-disable-strict
 			-out ./testSDKs/${TARGET_DIR}/openapi.yaml
 		)
@@ -117,14 +126,14 @@ if test -f ./tests/overlays/${VARIANT}/overlay.yaml; then
 		"${cmd[@]}";
 	fi;
 else
-	if test -f ./tests/overlays/${VARIANT}/${TARGET}/overlay.yaml; then
+	if [[ ${#target_overlay_args[@]} -gt 0 ]]; then
 		cmd=(go run ./cmd/overlay -s "$template_spec")
 		if [[ ${#template_join_args[@]} -gt 0 ]]; then
 			cmd+=("${template_join_args[@]}")
 		fi
 		cmd+=(
 			-overlay ./testSDKs/${TARGET_DIR}/exclude-target-overlay.yaml
-			-overlay ./tests/overlays/${VARIANT}/${TARGET}/overlay.yaml
+			"${target_overlay_args[@]}"
 			-disable-strict
 			-out ./testSDKs/${TARGET_DIR}/openapi.yaml
 		)

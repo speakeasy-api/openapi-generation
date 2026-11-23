@@ -1,0 +1,70 @@
+{{- $className := sanitizeClassName .Local.Name false }}
+{{- $enumType := sanitizeType .Local.Enum.Type false "" }}
+{{- $stringEnum := eq $enumType "string" }}
+{{- $deprecated := and .Local.Comments .Local.Comments.Deprecated }}
+
+{{- if $deprecated }}
+#pragma warning disable 0618
+{{- end}}
+    {{- templateComments .Local.Comments 1 "class" false}}
+    {{- templateDeprecationAnnotation .Local.Comments 1 "class"}}
+    [GenerateEnumConverter(Open = true, Type = EnumType.{{if $stringEnum}}String{{else}}Int{{end}})]
+    [global::System.Text.Json.Serialization.JsonConverter(typeof({{ $className }}OpenEnumConverter))]
+    public {{templatePartialModifier}}class {{ $className }} : IEquatable<{{ $className }}>, global::{{getScopeNamespace "utils" true}}.IOpenEnum<{{ $enumType }}>
+    {
+        {{- templateOpenEnumKnownValues .Local | indentPresent 8}}
+
+        private {{$className}}({{$enumType}} value)
+        {
+            {{- if $stringEnum }}
+            if (value == null) throw new global::System.ArgumentNullException(nameof(value));
+            {{- end }}
+            Value = value;
+        }
+
+        public {{$enumType}} Value { get; }
+
+        public static {{$className}} Of({{$enumType}} value)
+        {
+            return _knownValues.TryGetValue(value, out var known) ? known : new {{$className}}(value);
+        }
+        {{- if $stringEnum }}
+
+        [return: global::System.Diagnostics.CodeAnalysis.NotNullIfNotNull("value")]
+        public static implicit operator {{$className}}?({{$enumType}}? value) => value is null ? null : Of(value);
+        {{- else }}
+
+        public static implicit operator {{$className}}({{$enumType}} value) => Of(value);
+        {{- end }}
+        public static implicit operator {{$enumType}}({{$className}} value) => value.Value;
+
+        public static {{$className}}[] Values()
+        {
+            return _knownValues.Values.ToArray();
+        }
+
+        public override string ToString() => {{if $stringEnum}}Value{{else}}Value.ToString(global::System.Globalization.CultureInfo.InvariantCulture){{end}};
+
+        public bool IsKnown()
+        {
+            return _knownValues.ContainsKey(Value);
+        }
+
+        public override bool Equals(object? obj) => Equals(obj as {{$className}});
+
+        public bool Equals({{$className}}? other)
+        {
+            if (ReferenceEquals(this, other)) return true;
+            if (other is null) return false;
+            return string.Equals(Value, other.Value);
+        }
+
+        public static bool operator ==({{$className}}? left, {{$className}}? right) => left is null ? right is null : left.Equals(right);
+
+        public static bool operator !=({{$className}}? left, {{$className}}? right) => !(left == right);
+
+        public override int GetHashCode() => Value.GetHashCode();
+    }
+{{- if $deprecated }}
+#pragma warning restore 0618
+{{- end}}

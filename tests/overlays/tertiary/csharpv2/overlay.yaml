@@ -1,0 +1,56 @@
+overlay: 1.0.0
+info:
+  title: C# SDK Configuration Global Type Overlay
+  version: 0.0.0
+  x-base-spec: ./tests/specs/uber.yaml
+actions:
+  - target: $['x-speakeasy-globals'].parameters
+    update:
+      - name: globalRegion
+        description: A global parameter whose enum is generated in its own model namespace.
+        in: query
+        schema:
+          $ref: "#/components/schemas/settings_Region"
+  - target: $.components.schemas
+    update:
+      settings_Region:
+        x-speakeasy-name-override: Region
+        x-speakeasy-model-namespace: settings
+        description: A closed enum in a model namespace that only this global parameter and operation use.
+        type: string
+        enum:
+          - east
+          - west
+      settings_String:
+        x-speakeasy-name-override: String
+        x-speakeasy-model-namespace: settings
+        description: An object named like the built-in string type, in the same model namespace as Region.
+        type: object
+        properties:
+          text:
+            type: string
+  - target: $.paths
+    update:
+      /anything/globalRegion:
+        get:
+          operationId: globalRegionGet
+          description: >-
+            Takes the global parameter whose enum shares a model namespace with
+            an object named String. Code that names the enum must not bring
+            that namespace into scope where String also names the built-in
+            string type.
+          parameters:
+            - name: globalRegion
+              in: query
+              schema:
+                $ref: "#/components/schemas/settings_Region"
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      label:
+                        $ref: "#/components/schemas/settings_String"

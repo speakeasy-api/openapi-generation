@@ -470,6 +470,11 @@ func (g *Generator) handlePaths(ctx context.Context, params handlePathsParams) (
 					return nil, err
 				}
 
+				if g.isCsharpV2ParamsObject() {
+					maxMethodParams = 0
+					requestFlattening = false
+				}
+
 				var mcp *extensions.MCP
 
 				mcp, err = g.subsystem.Extensions.HandleMCPExtension(op)

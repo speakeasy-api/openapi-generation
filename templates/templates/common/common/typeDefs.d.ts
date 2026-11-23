@@ -2077,6 +2077,7 @@ declare global {
     Request?: RequestDef;
     Response: ResponseDef;
     UsesUserAgentHeader: boolean;
+    MethodOptions?: TypeDef;
     Path: string;
     Method: string;
     Security?: FieldDef;

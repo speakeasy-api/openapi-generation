@@ -1,0 +1,437 @@
+{{- if or (eq .Global.AST.MainSDK.TestGroup "primary") (eq .Global.AST.MainSDK.TestGroup "quaternary") -}}
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json.Serialization;
+using System.Threading;
+using System.Threading.Tasks;
+using {{getScopeNamespace "utils"}};
+using {{getScopeNamespace "utils"}}.Sse;
+using Xunit;
+
+public partial class RequestTimeoutShould
+{
+    private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan MaxTimeout = TimeSpan.FromMilliseconds(int.MaxValue);
+
+    public static IEnumerable<object[]> ValidTimeouts() => new[]
+    {
+        new object[] { Timeout.InfiniteTimeSpan },
+        new object[] { TimeSpan.FromTicks(1) },
+        new object[] { TimeSpan.FromMilliseconds(1) },
+        new object[] { MaxTimeout },
+    };
+
+    public static IEnumerable<object[]> InvalidTimeouts() => new[]
+    {
+        new object[] { TimeSpan.Zero },
+        new object[] { TimeSpan.FromTicks(-1) },
+        new object[] { TimeSpan.FromMilliseconds(-2) },
+        new object[] { MaxTimeout + TimeSpan.FromTicks(1) },
+        new object[] { TimeSpan.MaxValue },
+        new object[] { TimeSpan.MinValue },
+    };
+
+    [Theory]
+    [MemberData(nameof(ValidTimeouts))]
+    public void AcceptValidTimeouts(TimeSpan timeout)
+    {
+        RequestTimeout.Validate(timeout, "timeout");
+        using var requestTimeout = new RequestTimeout(timeout, CancellationToken.None);
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidTimeouts))]
+    public void RejectInvalidTimeouts(TimeSpan timeout)
+    {
+        var error = Assert.Throws<ArgumentOutOfRangeException>(() => new RequestTimeout(timeout, CancellationToken.None));
+        Assert.Equal("timeout", error.ParamName);
+    }
+
+    [Fact]
+    public async Task ReleaseANeverEnumeratedStreamWithoutCallerRegistration()
+    {
+        using var caller = new CancellationTokenSource();
+        var sendToken = default(CancellationToken);
+        var stream = await OpenStream(new StallingStream("data: first\n\n", throwOnDispose: false, faultAbandonedRead: false), TimeSpan.FromSeconds(30), caller.Token, token => sendToken = token);
+
+        Assert.Equal(0, stream.LinkedSources);
+        Assert.False(stream.DeadlineDisposed);
+        Assert.True(sendToken.CanBeCanceled);
+        caller.Cancel();
+        Assert.False(sendToken.IsCancellationRequested);
+    }
+
+    [Fact]
+    public async Task ReleaseWhenDisposedBeforeFirstMove()
+    {
+        using var caller = new CancellationTokenSource();
+        var stream = await OpenStream(new StallingStream("data: first\n\n", throwOnDispose: false, faultAbandonedRead: false), TimeSpan.FromSeconds(30), caller.Token);
+
+        var enumerator = stream.GetAsyncEnumerator();
+        Assert.Equal(1, stream.LinkedSources);
+        await enumerator.DisposeAsync();
+
+        AssertReleased(stream);
+    }
+
+    [Fact]
+    public async Task ReleaseWhenCompleted()
+    {
+        var stream = await OpenStream(new MemoryStream(Encoding.UTF8.GetBytes("data: first\n\ndata: second\n\n")), TimeSpan.FromSeconds(30), CancellationToken.None);
+
+        var events = new List<string>();
+        await foreach (var e in stream)
+        {
+            events.Add(e);
+        }
+
+        Assert.Equal(new[] { "first", "second" }, events);
+        AssertReleased(stream);
+    }
+
+    [Fact]
+    public async Task ReleaseOnBreak()
+    {
+        var stream = await OpenStream(new StallingStream("data: first\n\n", throwOnDispose: false, faultAbandonedRead: false), TimeSpan.FromSeconds(30), CancellationToken.None);
+
+        await foreach (var e in stream)
+        {
+            Assert.Equal("first", e);
+            break;
+        }
+
+        AssertReleased(stream);
+    }
+
+    [Fact]
+    public async Task ReleaseWhenOpeningFails()
+    {
+        var stream = await OpenStream(new MemoryStream(), TimeSpan.FromSeconds(30), CancellationToken.None, contentType: "application/json");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        {
+            await foreach (var _ in stream)
+            {
+            }
+        });
+
+        AssertReleased(stream);
+    }
+
+    [Fact]
+    public async Task ReleaseWhenReadingFails()
+    {
+        var stream = await OpenStream(new FailingStream(), TimeSpan.FromSeconds(30), CancellationToken.None);
+
+        await Assert.ThrowsAsync<IOException>(async () =>
+        {
+            await foreach (var _ in stream)
+            {
+            }
+        });
+
+        AssertReleased(stream);
+    }
+
+    [Fact]
+    public async Task ReleaseOnCallerCancellationWithoutReportingATimeout()
+    {
+        using var caller = new CancellationTokenSource();
+        var body = new StallingStream("data: first\n\n", throwOnDispose: false, faultAbandonedRead: false);
+        var stream = await OpenStream(body, TimeSpan.FromSeconds(30), caller.Token);
+
+        await using var enumerator = stream.GetAsyncEnumerator();
+        Assert.True(await enumerator.MoveNextAsync());
+        var pending = enumerator.MoveNextAsync().AsTask();
+        await body.Stalled.WaitAsync(Deadline);
+        caller.Cancel();
+
+        var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending.WaitAsync(Deadline));
+        Assert.Equal(caller.Token, error.CancellationToken);
+        Assert.IsNotType<TimeoutException>(error.InnerException);
+        await enumerator.DisposeAsync();
+
+        AssertReleased(stream);
+    }
+
+    [Fact]
+    public async Task ReportEnumeratorCancellationAsCancellation()
+    {
+        using var enumeration = new CancellationTokenSource();
+        var body = new StallingStream("data: first\n\n", throwOnDispose: false, faultAbandonedRead: false);
+        var stream = await OpenStream(body, TimeSpan.FromSeconds(30), CancellationToken.None);
+
+        await using var enumerator = stream.GetAsyncEnumerator(enumeration.Token);
+        Assert.True(await enumerator.MoveNextAsync());
+        var pending = enumerator.MoveNextAsync().AsTask();
+        await body.Stalled.WaitAsync(Deadline);
+        enumeration.Cancel();
+
+        var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pending.WaitAsync(Deadline));
+        Assert.Equal(enumeration.Token, error.CancellationToken);
+        Assert.IsNotType<TimeoutException>(error.InnerException);
+    }
+
+    [Fact]
+    public async Task ReleaseOnTimeout()
+    {
+        var stream = await OpenStream(new StallingStream("data: first\n\n", throwOnDispose: false, faultAbandonedRead: false), TimeSpan.FromMilliseconds(300), CancellationToken.None);
+
+        var events = new List<string>();
+        var error = await Assert.ThrowsAsync<TaskCanceledException>(async () =>
+        {
+            await foreach (var e in stream)
+            {
+                events.Add(e);
+            }
+        });
+
+        Assert.Equal(new[] { "first" }, events);
+        Assert.IsType<TimeoutException>(error.InnerException);
+        AssertReleased(stream);
+    }
+
+    [Fact]
+    public async Task ReportADeadlineThatExpiredBeforeEnumerationAsATimeout()
+    {
+        var stream = await OpenStream(new MemoryStream(Encoding.UTF8.GetBytes("data: first\n\n")), TimeSpan.FromMilliseconds(50), CancellationToken.None);
+        await Task.Delay(300);
+
+        await using var enumerator = stream.GetAsyncEnumerator();
+        var error = await Assert.ThrowsAsync<TaskCanceledException>(() => enumerator.MoveNextAsync().AsTask());
+        Assert.IsType<TimeoutException>(error.InnerException);
+    }
+
+    [Fact]
+    public async Task ReportADeadlineThatExpiredBeforeEnumeratingAnEmptyStreamAsATimeout()
+    {
+        var stream = await OpenStream(new MemoryStream(), TimeSpan.FromMilliseconds(50), CancellationToken.None);
+        await Task.Delay(300);
+
+        await using var enumerator = stream.GetAsyncEnumerator();
+        var error = await Assert.ThrowsAsync<TaskCanceledException>(() => enumerator.MoveNextAsync().AsTask());
+        Assert.IsType<TimeoutException>(error.InnerException);
+    }
+
+    [Fact]
+    public async Task ReportADeadlineThatExpiredBeforeTheEndOfTheBodyAsATimeout()
+    {
+        var stream = await OpenStream(new LateEndStream("data: first\n\n", TimeSpan.FromMilliseconds(500)), TimeSpan.FromMilliseconds(200), CancellationToken.None);
+
+        await using var enumerator = stream.GetAsyncEnumerator();
+        Assert.True(await enumerator.MoveNextAsync());
+        Assert.Equal("first", enumerator.Current);
+        var error = await Assert.ThrowsAsync<TaskCanceledException>(() => enumerator.MoveNextAsync().AsTask().WaitAsync(Deadline));
+        Assert.IsType<TimeoutException>(error.InnerException);
+    }
+
+    [Theory]
+    [InlineData("", "deadline")]
+    [InlineData("", "caller")]
+    [InlineData("", "enumerator")]
+    [InlineData("data: first\n\n", "deadline")]
+    [InlineData("data: first\n\n", "caller")]
+    [InlineData("data: first\n\n", "enumerator")]
+    public async Task DisposeTheBodyWhenCancelledBeforeTheFirstMove(string events, string cancelledBy)
+    {
+        using var caller = new CancellationTokenSource();
+        using var enumeration = new CancellationTokenSource();
+        var body = new MemoryStream(Encoding.UTF8.GetBytes(events));
+        var stream = await OpenStream(body, cancelledBy == "deadline" ? TimeSpan.FromMilliseconds(50) : TimeSpan.FromSeconds(30), caller.Token);
+        if (cancelledBy == "deadline")
+        {
+            await Task.Delay(300);
+        }
+        (cancelledBy == "caller" ? caller : enumeration).Cancel();
+        var count = 0;
+
+        var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+        {
+            await foreach (var _ in stream.WithCancellation(cancelledBy == "enumerator" ? enumeration.Token : CancellationToken.None))
+            {
+                count++;
+            }
+        });
+
+        Assert.Equal(0, count);
+        Assert.Equal(cancelledBy == "deadline", error.InnerException is TimeoutException);
+        Assert.False(body.CanRead);
+        AssertReleased(stream);
+    }
+
+    [Fact]
+    public async Task CompleteAnEmptyStreamBeforeTheDeadline()
+    {
+        var stream = await OpenStream(new MemoryStream(), TimeSpan.FromSeconds(30), CancellationToken.None);
+
+        await using var enumerator = stream.GetAsyncEnumerator();
+        Assert.False(await enumerator.MoveNextAsync());
+    }
+
+    [Fact]
+    public async Task ReportAStalledStreamOpeningAsATimeout()
+    {
+        var content = new StallingContent();
+        content.Headers.ContentType = new MediaTypeHeaderValue("text/event-stream");
+        var stream = await OpenStream(content, TimeSpan.FromMilliseconds(300), CancellationToken.None);
+
+        await using var enumerator = stream.GetAsyncEnumerator();
+        var error = await Assert.ThrowsAsync<TaskCanceledException>(() => enumerator.MoveNextAsync().AsTask().WaitAsync(Deadline));
+        Assert.IsType<TimeoutException>(error.InnerException);
+        await enumerator.DisposeAsync();
+        AssertReleased(stream);
+    }
+
+    [Fact]
+    public async Task UseAFreshDeadlineForEachAttempt()
+    {
+        using var requestTimeout = new RequestTimeout(TimeSpan.FromSeconds(30), CancellationToken.None);
+        var tokens = new List<CancellationToken>();
+
+        for (var i = 0; i < 3; i++)
+        {
+            using var response = await requestTimeout.SendAsync(token =>
+            {
+                tokens.Add(token);
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+            });
+        }
+
+        Assert.Equal(3, new HashSet<CancellationToken>(tokens).Count);
+        Assert.All(tokens, token => Assert.True(token.CanBeCanceled));
+    }
+
+    [Fact]
+    public async Task ReportCallerCancellationDuringASendWithTheCallerToken()
+    {
+        using var caller = new CancellationTokenSource();
+        using var requestTimeout = new RequestTimeout(TimeSpan.FromSeconds(30), caller.Token);
+        var sending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var send = requestTimeout.SendAsync(async token =>
+        {
+            sending.SetResult();
+            await Task.Delay(Timeout.Infinite, token);
+            throw new InvalidOperationException();
+        });
+        await sending.Task.WaitAsync(Deadline);
+        caller.Cancel();
+
+        var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => send.WaitAsync(Deadline));
+        Assert.Equal(caller.Token, error.CancellationToken);
+        Assert.IsNotType<TimeoutException>(error.InnerException);
+    }
+
+    [Fact]
+    public async Task ReportCallerCancellationDuringAReadWithTheCallerToken()
+    {
+        using var caller = new CancellationTokenSource();
+        using var requestTimeout = new RequestTimeout(TimeSpan.FromSeconds(30), caller.Token);
+        using var response = await requestTimeout.SendAsync(_ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)));
+        var reading = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var read = requestTimeout.ReadAsync<string>(async token =>
+        {
+            reading.SetResult();
+            await Task.Delay(Timeout.Infinite, token);
+            throw new InvalidOperationException();
+        });
+        await reading.Task.WaitAsync(Deadline);
+        caller.Cancel();
+
+        var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => read.WaitAsync(Deadline));
+        Assert.Equal(caller.Token, error.CancellationToken);
+        Assert.IsNotType<TimeoutException>(error.InnerException);
+    }
+
+    [Fact]
+    public async Task PassTheCallerTokenWithoutADeadline()
+    {
+        using var caller = new CancellationTokenSource();
+        using var requestTimeout = new RequestTimeout(Timeout.InfiniteTimeSpan, caller.Token);
+        var sent = CancellationToken.None;
+
+        using var response = await requestTimeout.SendAsync(token =>
+        {
+            sent = token;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+        });
+
+        Assert.Equal(caller.Token, sent);
+        Assert.Equal(caller.Token, requestTimeout.Token);
+    }
+
+    private static void AssertReleased<T>(DeadlineStream<T> stream)
+    {
+        Assert.Equal(0, stream.LinkedSources);
+        Assert.True(stream.DeadlineDisposed);
+    }
+
+    private static Task<DeadlineStream<string>> OpenStream(Stream body, TimeSpan timeout, CancellationToken cancellationToken, Action<CancellationToken>? onSend = null, string contentType = "text/event-stream")
+    {
+        var content = new StreamContent(body);
+        content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+        return OpenStream(content, timeout, cancellationToken, onSend);
+    }
+
+    private static async Task<DeadlineStream<string>> OpenStream(HttpContent content, TimeSpan timeout, CancellationToken cancellationToken, Action<CancellationToken>? onSend = null)
+    {
+        var requestTimeout = new RequestTimeout(timeout, cancellationToken);
+        var response = await requestTimeout.SendAsync(token =>
+        {
+            onSend?.Invoke(token);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
+        });
+        var stream = requestTimeout.TakeStream(token => response.AsAsyncEnumerable(TimeoutEventJsonContext.Default.String, cancellationToken: token));
+        requestTimeout.Dispose();
+        return Assert.IsType<DeadlineStream<string>>(stream);
+    }
+
+    private sealed class LateEndStream : MemoryStream
+    {
+        private readonly TimeSpan _delay;
+
+        public LateEndStream(string prefix, TimeSpan delay) : base(Encoding.UTF8.GetBytes(prefix)) => _delay = delay;
+
+        public override async Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+        {
+            var read = await base.ReadAsync(buffer, offset, count, CancellationToken.None);
+            if (read == 0)
+            {
+                await Task.Delay(_delay);
+            }
+            return read;
+        }
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            var read = await base.ReadAsync(buffer, CancellationToken.None);
+            if (read == 0)
+            {
+                await Task.Delay(_delay);
+            }
+            return read;
+        }
+    }
+
+    private sealed class FailingStream : MemoryStream
+    {
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            Task.FromException<int>(new IOException("read failed"));
+
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            new ValueTask<int>(Task.FromException<int>(new IOException("read failed")));
+    }
+
+    [JsonSerializable(typeof(string))]
+    private partial class TimeoutEventJsonContext : JsonSerializerContext
+    {
+    }
+}
+{{ end -}}
