@@ -1,6 +1,6 @@
 {{- if .Global.Config.PresenceAwareJSONSerialization -}}
 #nullable enable
-namespace {{getScopeNamespace "utils"}}
+namespace {{if isCsharpV2}}{{getModelNamespace ""}}{{else}}{{getScopeNamespace "utils"}}{{end}}
 {
     using System;
 
@@ -84,7 +84,11 @@ namespace {{getScopeNamespace "utils"}}
 {{- end }}
 
         public override string ToString() =>
+{{- if isCsharpV2}}
+            !IsSet ? "absent" : (value is null ? "null" : $"\"{value}\"");
+{{- else}}
             !IsSet ? "absent" : value is null ? "null" : $"\"{value}\"";
+{{- end}}
     }
 }
 {{- end }}

@@ -185,7 +185,7 @@ public class HooksShould
         Assert.Equal(OAuth2Scope.StoreManage, OAuth2ScopeExtension.ToEnum("store_manage"));
 
         // Unknown values
-        var ex = Assert.Throws<Exception>(() => OAuth2ScopeExtension.ToEnum("unknown"));
-        Assert.Equal("Unknown value unknown for enum OAuth2Scope", ex.Message);
+        var ex = Compat.AssertThrowsUnknownEnumValue(() => OAuth2ScopeExtension.ToEnum("unknown"));
+        Assert.StartsWith("Unknown value unknown for enum OAuth2Scope", ex.Message);
     }
 }

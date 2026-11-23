@@ -125,6 +125,29 @@ const cSharpReservedKeywords = [
   "BuildHttpRequestMessage",
 ];
 
+const cSharpObjectMemberNames = [
+  "Equals",
+  "GetHashCode",
+  "GetType",
+  "MemberwiseClone",
+  "ReferenceEquals",
+  "ToString",
+];
+
+const cSharpSDKConfigMemberNames = [
+  ...cSharpObjectMemberNames,
+  "Clone",
+  "Create",
+];
+
+const cSharpOpenEnumMemberNames = [
+  ...cSharpObjectMemberNames,
+  "IsKnown",
+  "Of",
+  "Value",
+  "Values",
+];
+
 const cSharpReservedClasses = [
   "Console",
   "Enum",
@@ -424,6 +447,10 @@ function sanitizeFieldName(name: string, className: string = ""): string {
   name = sanitizeName(name);
   name = caser().ToPascal(name);
 
+  if (isCsharpV2() && cSharpObjectMemberNames.includes(name)) {
+    name = `${name}Value`;
+  }
+
   if (className == name) {
     name = `${name}Value`;
   }
@@ -434,11 +461,85 @@ function sanitizeFieldName(name: string, className: string = ""): string {
 registerTemplateFunc("sanitizeFieldName", sanitizeFieldName);
 
 // @ts-ignore
+function sanitizeSDKConfigFieldName(name: string): string {
+  const fieldName = sanitizeClassName(name);
+  if (!isCsharpV2() || !cSharpSDKConfigMemberNames.includes(fieldName)) {
+    return sanitizeFieldName(name);
+  }
+
+  const fields = context.Global.AST.MainSDK.Globals?.Fields ?? [];
+  const occupied = new Set(
+    fields.map((field) => sanitizeClassName(field.Name)),
+  );
+  const allocated = new Map<string, string>();
+
+  for (const original of fields.map((field) => field.Name).sort()) {
+    const sanitized = sanitizeClassName(original);
+    if (!cSharpSDKConfigMemberNames.includes(sanitized)) continue;
+
+    const baseName = `${sanitized}Value`;
+    let candidate = baseName;
+    let suffix = 2;
+    while (occupied.has(candidate)) {
+      candidate = `${baseName}${suffix++}`;
+    }
+    occupied.add(candidate);
+    allocated.set(original, candidate);
+  }
+
+  return allocated.get(name) ?? `${fieldName}Value`;
+}
+
+registerTemplateFunc("sanitizeSDKConfigFieldName", sanitizeSDKConfigFieldName);
+
+// @ts-ignore
+function sanitizeSDKConfigFieldType(typeDef: TypeDef): string {
+  if (typeDef.IsCustomType()) {
+    return `${sanitizeClass(typeDef, "", true)}?`;
+  }
+
+  return sanitizeType(typeDef, true, "");
+}
+
+registerTemplateFunc("sanitizeSDKConfigFieldType", sanitizeSDKConfigFieldType);
+
+// @ts-ignore
 function sanitizeField(field: FieldDef, parent?: TypeDef): string {
   return sanitizeFieldName(field.Name, sanitizeClassName(parent?.Name ?? ""));
 }
 
 registerTemplateFunc("sanitizeField", sanitizeField);
+
+// @ts-ignore
+function sanitizeOwnedFieldName(name: string, owner?: TypeDef): string {
+  return sanitizeFieldName(
+    name,
+    isCsharpV2() ? sanitizeClassName(owner?.Name ?? "") : "",
+  );
+}
+
+registerTemplateFunc("sanitizeOwnedFieldName", sanitizeOwnedFieldName);
+
+// @ts-ignore
+function sanitizeUnionVariantFieldName(
+  variant: TypeDef,
+  union: TypeDef,
+): string {
+  const name = sanitizeUnionTypeName(variant);
+  if (!isUnionOfErrors(union)) {
+    return sanitizeOwnedFieldName(name, union);
+  }
+
+  const fieldName = `${sanitizeFieldName(name)}Payload`;
+  return isCsharpV2() && fieldName == sanitizeClassName(union.Name)
+    ? `${fieldName}Value`
+    : fieldName;
+}
+
+registerTemplateFunc(
+  "sanitizeUnionVariantFieldName",
+  sanitizeUnionVariantFieldName,
+);
 
 // @ts-ignore
 function sanitizePrivateFieldName(name: string): string {
@@ -515,6 +616,16 @@ function sanitizeTypeName(
     case "date-time":
       return "DateTime";
     case "event-stream":
+      if (isCsharpV2()) {
+        addUsageImport("System.Collections.Generic");
+        return `IAsyncEnumerable<${sanitizeItemType(
+          typeDef,
+          usageLocation,
+          containingClass,
+          isUsage,
+        )}>`;
+      }
+
       addUsageImport("Utils.Sse", true);
       return `EventStream<${sanitizeItemType(
         typeDef,
@@ -634,7 +745,7 @@ registerTemplateFunc("getEnumName", getEnumName);
 function getEnumNamesFromValues(values: string[]): string[] {
   if (!values) return [];
   return disambiguateEnumNames(values, getEnumName).map((name) =>
-    sanitizeFieldName(name),
+    sanitizeClassName(name),
   );
 }
 
@@ -688,10 +799,9 @@ function sanitizeClass(
     (className == containingClass ||
       doesTypeConflict(className, typeDef.OutputLocation))
   ) {
-    return `${getModelNamespace(
-      typeDef.OutputLocation,
-      isUsage || usingGlobalImports() || hasNamespaceConflict(),
-    )}.${className}`;
+    const useFQN =
+      isUsage || usingGlobalImports() || hasNamespaceConflict() || isCsharpV2();
+    return `${getModelNamespace(typeDef.OutputLocation, useFQN)}.${className}`;
   }
 
   addUsageImportForType(typeDef);

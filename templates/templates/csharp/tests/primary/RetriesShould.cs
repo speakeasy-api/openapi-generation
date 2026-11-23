@@ -7,7 +7,6 @@ using Openapi.Utils.Retries;
 using Xunit;
 using System.Net;
 using System.Collections.Generic;
-using System.Threading;
 using Openapi.Hooks;
 using Openapi.Utils;
 
@@ -97,7 +96,7 @@ public class RetriesShould
             return request;
         }
 
-        public override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken? cancellationToken = null)
+        public override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, SdkCancellationToken cancellationToken = default)
         {
             Requests.Add(request);
             Assert.NotNull(request.Content);

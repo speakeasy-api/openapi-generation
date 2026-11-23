@@ -36,8 +36,8 @@ function templateDefaultError(full: boolean = true): string {
     return className;
   }
 
-  const useFull = full || hasNamespaceConflict();
-  const namespace = getScopeNamespace("errors", useFull);
+  full = full || hasNamespaceConflict() || isCsharpV2();
+  const namespace = getScopeNamespace("errors", full);
   return namespace ? `${namespace}.${className}` : className;
 }
 
@@ -67,7 +67,10 @@ function getErrorMessageAccessorString(
   let nullable = false;
   let owner: TypeDef = type;
   fields.forEach((f, i) => {
-    const name = sanitizeFieldName(f.Name, i == 0 ? className : "");
+    const name =
+      i == 0
+        ? sanitizeFieldName(f.Name, className)
+        : sanitizeOwnedFieldName(f.Name, owner);
     const access = `${expr}${nullable ? "?." : "."}${name}`;
     const wrapped = needsOptionalNullableWrapper(f, owner);
     owner = f.Type;
@@ -76,7 +79,11 @@ function getErrorMessageAccessorString(
         i == fields.length - 1
           ? "string"
           : sanitizeType(f.Type, false, usageLocation);
-      expr = `((${inner}?)Utilities.UnwrapValue(${access}))`;
+      if (isCsharpV2()) {
+        expr = `((${inner}?)${access}${nullable ? "?" : ""}.ValueOrDefault)`;
+      } else {
+        expr = `((${inner}?)Utilities.UnwrapValue(${access}))`;
+      }
       nullable = true;
     } else {
       expr = access;
@@ -93,6 +100,17 @@ function getErrorMessageAccessorString(
 registerTemplateFunc(
   "getErrorMessageAccessorString",
   getErrorMessageAccessorString,
+);
+
+function errorMessageReferencesDeprecated(type: TypeDef): boolean {
+  return (getOrInferErrorMessageFieldDeep(type) ?? []).some(
+    (f) => !!f.Comments?.Deprecated || typeReferencesDeprecated(f.Type),
+  );
+}
+
+registerTemplateFunc(
+  "errorMessageReferencesDeprecated",
+  errorMessageReferencesDeprecated,
 );
 
 // @ts-ignore

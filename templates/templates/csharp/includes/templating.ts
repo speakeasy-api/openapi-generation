@@ -13,6 +13,26 @@ function templatePartialModifier(): string {
 registerTemplateFunc("templatePartialModifier", templatePartialModifier);
 
 // @ts-ignore
+function preserveUnknownFields(): boolean {
+  return false;
+}
+
+registerTemplateFunc("preserveUnknownFields", preserveUnknownFields);
+
+// @ts-ignore
+function templateUnknownFieldsMember(
+  _typeDef: TypeDef,
+  _indent: number,
+): string {
+  return "";
+}
+
+registerTemplateFunc(
+  "templateUnknownFieldsMember",
+  templateUnknownFieldsMember,
+);
+
+// @ts-ignore
 function sanitizeScopeName(name: string) {
   return caser().ToPascal(name);
 }
@@ -33,8 +53,8 @@ function templateEnums(typeDef: TypeDef): string {
       );
     }
 
-    if (typeDef.Enum.Type.Type.toString() == "string") {
-      lines.push(`[JsonProperty("${value.replaceAll(`\\`, `\\\\`)}")]`);
+    if (typeDef.Enum.Type.Type.toString() == "string" && !isCsharpV2()) {
+      lines.push(templateJsonPropertyAttribute(`${value}`));
     }
 
     const assignment =
@@ -149,13 +169,15 @@ function getMethodArguments(operation: Operation): MethodArgument[] {
   const args: MethodArgument[] = [];
 
   getMethodParameters(operation).forEach((field) => {
+    const bodyDefault = hasMethodBodyDefault(field);
     args.push({
       Type: sanitizeType(field.Type, false, ""),
       Name: sanitizeMethodParamName(field.Name),
-      Optional: field.Optional || field.Nullable,
-      Default: canFieldHaveDefaultValue(field)
-        ? templateConstOrDefaultValue(field)
-        : "",
+      Optional: field.Optional || field.Nullable || bodyDefault,
+      Default:
+        canFieldHaveDefaultValue(field) && !bodyDefault
+          ? templateConstOrDefaultValue(field)
+          : "",
       Description: extractParamDescription(
         field.Comments,
         getFieldFallbackDescription(field, ""),
@@ -198,8 +220,8 @@ function getMethodArguments(operation: Operation): MethodArgument[] {
     args.push({
       Type: "CancellationToken",
       Name: "cancellationToken",
-      Optional: true,
-      Default: "null",
+      Optional: !isCsharpV2(),
+      Default: isCsharpV2() ? "default" : "null",
       Description:
         "An optional cancellation token to signal when the operation should be aborted.",
     });
@@ -261,7 +283,12 @@ function templateMethodExceptionComments(
   };
 
   // Deserialization failures
-  if (op.Response.Responses.some((subResp) => subResp.Content.length > 0)) {
+  const hasResponseBody = op.Response.Responses.some(
+    (subResp) => subResp.Content.length > 0,
+  );
+  const defaultErrorOnDeserializationFailure =
+    hasResponseBody && isCsharpV2() && schemaValidationLenient();
+  if (hasResponseBody && !defaultErrorOnDeserializationFailure) {
     exceptions["ResponseValidationException"] = {
       codes: [],
       description: "The response body could not be deserialized.",
@@ -280,7 +307,7 @@ function templateMethodExceptionComments(
         if (content.Content) {
           let errorType = "";
           if (content.Content.Type.Type.toString() == "union") {
-            errorType = sanitizeFieldName(
+            errorType = sanitizeClassName(
               sanitizeUnionTypeName(content.Content.Type),
             );
           } else {
@@ -313,6 +340,17 @@ function templateMethodExceptionComments(
       codes: defaultExceptionCodes,
       description: "Default API Exception. ",
     };
+  }
+  if (defaultErrorOnDeserializationFailure) {
+    const defaultError = getDefaultErrorClassName();
+    if (!exceptions[defaultError]) {
+      exceptions[defaultError] = {
+        codes: [],
+        description: "Default API Exception. ",
+      };
+    }
+    exceptions[defaultError].description +=
+      "Thrown when the response body could not be deserialized. ";
   }
 
   // Format <exception> tags
@@ -513,7 +551,7 @@ function templateMethodOverloads(
           i === bodyIndex ? `${bodyArg.Type}.${c.FactoryCall(name)}` : a.Name,
         )
         .join(", ");
-      const call = `await ${methodName}(${forwarded});`;
+      const call = `await ${methodName}(${forwarded})${configureAwait()};`;
       const bodyLines = [
         ...(nullable ? [templateArgumentNullCheck(name)] : []),
         op.Response.Type ? `return ${call}` : call,
@@ -534,6 +572,43 @@ function canFieldHaveDefaultValue(field: FieldDef): boolean {
     )
   );
 }
+
+// v2: default arguments must be compile-time constants (CS1736), so these defaults are applied in the method body.
+// Required date parameters stay required arguments.
+function hasMethodBodyDefault(field: FieldDef): boolean {
+  if (!isCsharpV2() || field.Default?.Value == null) {
+    return false;
+  }
+  const type = field.Type.Type.toString();
+  if (type === "enum") {
+    return !!field.Type.Enum?.Open && getEnumFormat(field.Type) !== "union";
+  }
+  if (type === "bigint") {
+    return true;
+  }
+  return (
+    ["date", "date-time"].includes(type) && (field.Optional || field.Nullable)
+  );
+}
+
+// @ts-ignore
+function templateMethodParamDefaultFallback(field: FieldDef): string {
+  if (!hasMethodBodyDefault(field)) {
+    return "";
+  }
+  const globalParameter = context.Global.AST.MainSDK.Globals?.Fields.find(
+    (parameter) => isGlobalParameterField(parameter, field),
+  );
+  const configured = globalParameter
+    ? ` ?? SDKConfiguration.${sanitizeSDKConfigFieldName(globalParameter.Name)}`
+    : "";
+  return `${configured} ?? ${templateConstOrDefaultValue(field)}`;
+}
+
+registerTemplateFunc(
+  "templateMethodParamDefaultFallback",
+  templateMethodParamDefaultFallback,
+);
 
 function canTypeBeNull(typeDef: TypeDef): boolean {
   return ![
@@ -622,7 +697,11 @@ function templateUsageSDKParams(
               if (globalSecurity) {
                 params.push(
                   useBuilderInit
-                    ? `.With${globalSecurity.fieldName}(${globalSecurity.value})`
+                    ? `.With${
+                        isCsharpV2()
+                          ? sanitizeFieldName(globalSecurity.fieldName)
+                          : globalSecurity.fieldName
+                      }(${globalSecurity.value})`
                     : `${globalSecurity.fieldName}: ${globalSecurity.value}`,
                 );
                 hasSecurity = true;
@@ -648,7 +727,7 @@ function templateUsageSDKParams(
             );
 
             if (server.ID) {
-              const serverName = `SDKConfig.Server.${sanitizeFieldName(
+              const serverName = `SDKConfig.Server.${sanitizeClassName(
                 server.ID,
               )}`;
               params.push(
@@ -667,7 +746,7 @@ function templateUsageSDKParams(
             if (server.Variables) {
               server.Variables.forEach((v: ServerVariable) => {
                 const fieldName = sanitizePrivateFieldName(v.Name);
-                const exampleValue = `"${getUsageServerVariableValue(v)}"`;
+                const exampleValue = templateUsageServerVariableValue(v);
                 params.push(
                   useBuilderInit
                     ? `.With${sanitizeFieldName(v.Name)}(${exampleValue})`
@@ -913,6 +992,34 @@ function templateType(
   return `new ${type}() `;
 }
 
+function isConstOrDefaultDefinition(
+  fieldDef: FieldDef,
+  additionalContext?: TemplateValueContext,
+): boolean {
+  return !!(fieldDef.Const || fieldDef.Default) && !additionalContext?.isUsage;
+}
+
+// v2: a model property may share the first identifier of a name used in its initializer.
+function qualifyInitializerName(
+  fieldDef: FieldDef,
+  additionalContext: TemplateValueContext | undefined,
+  name: string,
+  fullName: string = name,
+): string {
+  return isCsharpV2() && isConstOrDefaultDefinition(fieldDef, additionalContext)
+    ? `global::${fullName}`
+    : name;
+}
+
+function invariantCultureArgument(
+  fieldDef: FieldDef,
+  additionalContext?: TemplateValueContext,
+): string {
+  return isCsharpV2() && isConstOrDefaultDefinition(fieldDef, additionalContext)
+    ? ", global::System.Globalization.CultureInfo.InvariantCulture"
+    : "";
+}
+
 // @ts-ignore
 function templateIntValue(
   val: number,
@@ -927,7 +1034,15 @@ function templateIntValue(
   switch (t) {
     case "bigint":
       addUsageImport("System.Numerics");
-      return `BigInteger.Parse("${val}")`;
+      return `${qualifyInitializerName(
+        fieldDef,
+        additionalContext,
+        "BigInteger",
+        "System.Numerics.BigInteger",
+      )}.Parse("${val}"${invariantCultureArgument(
+        fieldDef,
+        additionalContext,
+      )})`;
     default:
       return `${val}`;
   }
@@ -960,10 +1075,27 @@ function templateDateValue(
 ): string {
   if (useNodatime()) {
     addUsageImport("NodaTime");
-    return `LocalDate.FromDateTime(System.DateTime.Parse("${val}"))`;
+    return `${qualifyInitializerName(
+      fieldDef,
+      additionalContext,
+      "LocalDate",
+      "NodaTime.LocalDate",
+    )}.FromDateTime(${qualifyInitializerName(
+      fieldDef,
+      additionalContext,
+      "System.DateTime",
+    )}.Parse("${val}"${invariantCultureArgument(
+      fieldDef,
+      additionalContext,
+    )}))`;
   } else {
     addUsageImport("System");
-    return `DateOnly.Parse("${val}")`;
+    return `${qualifyInitializerName(
+      fieldDef,
+      additionalContext,
+      "DateOnly",
+      "System.DateOnly",
+    )}.Parse("${val}"${invariantCultureArgument(fieldDef, additionalContext)})`;
   }
 }
 
@@ -974,7 +1106,16 @@ function templateDateTimeValue(
   additionalContext?: TemplateValueContext,
 ): string {
   addUsageImport("System");
-  return `System.DateTime.Parse("${val}").ToUniversalTime()`;
+  const dateTime = qualifyInitializerName(
+    fieldDef,
+    additionalContext,
+    "System.DateTime",
+  );
+  if (isCsharpV2() && isConstOrDefaultDefinition(fieldDef, additionalContext)) {
+    const styles = "global::System.Globalization.DateTimeStyles";
+    return `${dateTime}.Parse("${val}", global::System.Globalization.CultureInfo.InvariantCulture, ${styles}.AdjustToUniversal | ${styles}.AssumeUniversal)`;
+  }
+  return `${dateTime}.Parse("${val}").ToUniversalTime()`;
 }
 
 // @ts-ignore
@@ -1009,11 +1150,16 @@ function getEnumNames(t: TypeDef): string[] {
 
   // Open enums are classes, where a member sharing the class name is CS0542;
   // closed enums stay untouched since enum members may legally shadow the type.
+  // v2 also reserves the names the open-enum class declares (CS0102).
   if (t.Enum?.Open) {
     const className = sanitizeClassName(t.Name, false);
-    const taken = new Set(names);
+    const reserved = new Set([
+      className,
+      ...(isCsharpV2() ? cSharpOpenEnumMemberNames : []),
+    ]);
+    const taken = new Set([...names, ...reserved]);
     names = names.map((n) => {
-      if (n !== className) {
+      if (!reserved.has(n)) {
         return n;
       }
       let candidate = `${n}Value`;
@@ -1035,17 +1181,16 @@ function templateEnumValue(
   idx: number,
   additionalContext?: TemplateValueContext,
 ): string {
-  const definition =
-    !!(fieldDef.Const || fieldDef.Default) && !additionalContext?.isUsage;
-
   const enumType = sanitizeClass(
     fieldDef.Type,
     "",
-    definition,
+    isConstOrDefaultDefinition(fieldDef, additionalContext),
     additionalContext?.isUsage,
   );
 
-  return `${enumType}.${getEnumNames(fieldDef.Type)[idx]}`;
+  return `${qualifyInitializerName(fieldDef, additionalContext, enumType)}.${
+    getEnumNames(fieldDef.Type)[idx]
+  }`;
 }
 
 // @ts-ignore
@@ -1483,9 +1628,21 @@ function getTypeFallbackDescription(
   return "";
 }
 
+function isGlobalParameterField(parameter: FieldDef, field: FieldDef): boolean {
+  return (
+    parameter.Name == field.Name &&
+    parameter.Type.Type == field.Type.Type &&
+    (!isCsharpV2() ||
+      (field.Annotations.Get("param") as ParamAnnotation | null)?.HasGlobal ===
+        true)
+  );
+}
+
 // @ts-ignore
-function getGlobalParametersToSet(request?: RequestDef): string[] {
-  let params = [];
+function getGlobalParametersToSet(
+  request?: RequestDef,
+): { Field: string; ConfigField: string }[] {
+  let params: { Field: string; ConfigField: string }[] = [];
 
   if (
     !context.Global.AST.MainSDK.Globals ||
@@ -1498,11 +1655,11 @@ function getGlobalParametersToSet(request?: RequestDef): string[] {
 
   for (const parameter of context.Global.AST.MainSDK.Globals.Fields) {
     for (const field of sortMethodParams(request.Field.Type.Fields)) {
-      if (
-        parameter.Name == field.Name &&
-        parameter.Type.Type == field.Type.Type
-      ) {
-        params.push(sanitizeFieldName(field.Name));
+      if (isGlobalParameterField(parameter, field)) {
+        params.push({
+          Field: sanitizeOwnedFieldName(field.Name, request.Field.Type),
+          ConfigField: sanitizeSDKConfigFieldName(parameter.Name),
+        });
       }
     }
   }
@@ -1700,3 +1857,24 @@ function templateAllowEmptyValue(op: Operation): string {
 }
 
 registerTemplateFunc("templateAllowEmptyValue", templateAllowEmptyValue);
+
+// @ts-ignore
+function templateSerializeRequestBody(op: Operation): string {
+  if (!op.Request || !op.SerializationMethod) return "";
+  const req = op.Request;
+  const fieldName = sanitizeFieldName(
+    req.RequestBody!.Name,
+    sanitizeClassName(req.Field!.Type!.Name, false),
+  );
+  const method = `${op.SerializationMethod}`;
+  const nullable = req.RequestBody!.Nullable ? "true" : "false";
+  const optional = req.RequestBody!.Optional ? "true" : "false";
+  const format = getDataTypeFormat(req);
+  const formatArg = format ? `, "${format}"` : "";
+  return `var serializedBody = RequestBodySerializer.Serialize(request, "${fieldName}", "${method}", ${nullable}, ${optional}${formatArg});`;
+}
+
+registerTemplateFunc(
+  "templateSerializeRequestBody",
+  templateSerializeRequestBody,
+);

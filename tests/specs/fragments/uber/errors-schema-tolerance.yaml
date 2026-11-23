@@ -14,15 +14,16 @@ paths:
     get:
       operationId: getMalformedErrorResponse
       description: >-
-        Returns deliberately non-conforming bodies. For 4XX/5XX it exercises the
-        errorSchemaValidation flag: when enabled (default) a schema mismatch
-        surfaces ResponseValidationError/SDKValidationError; when disabled the
-        SDK falls back to the default error class carrying the raw body. For 200
-        with the `wrong-type`/`missing-required` shapes it returns valid JSON
-        that violates the success response schema, exercising the
-        responseSchemaValidation flag on the success path: when enabled (default)
-        a mismatch raises ResponseValidationError; when disabled the SDK silently
-        returns the raw decoded JSON.
+        Returns the requested status code and an `application/json` content type
+        with a body that does not match the declared response schema. The `sse`,
+        `plain`, `html`, `malformed-json` and `empty` shapes return an event
+        stream, plain text, HTML, truncated JSON and no body. The other shapes
+        return valid JSON that violates a schema: `wrong-type-error` sends an
+        error body whose string field holds an object, `wrong-type` sends a
+        success body whose integer field holds a string, and `missing-required`
+        sends a success body without its required field. Checks how the SDK
+        reports a response body it cannot parse or validate against the declared
+        schema.
       tags:
         - errors
       parameters:
@@ -78,11 +79,8 @@ paths:
         Returns an error status whose body is a discriminated error union whose
         discriminator selects a known, mapped variant but whose payload violates
         that variant's schema (a typed field carries the wrong JSON type).
-        Exercises response body validation on a discriminated error union: the
-        discriminator resolves to a mapped variant that then fails schema
-        validation, distinguishing lenient handling (surface the typed error
-        variant and retain the strict failure) from degrading to a generic
-        fallback error.
+        Checks how the SDK reports an error body whose discriminator resolves to
+        a mapped variant that then fails schema validation.
       tags:
         - errors
       responses:

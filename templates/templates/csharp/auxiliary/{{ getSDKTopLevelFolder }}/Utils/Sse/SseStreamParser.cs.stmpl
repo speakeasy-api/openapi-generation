@@ -11,7 +11,7 @@ namespace {{getScopeNamespace "utils"}}.Sse
     /// <summary>
     /// Parses Server-Sent Events according to section 9.2.6 of the HTML Living Standard.
     /// </summary>
-    public class SseStreamParser
+    {{if isCsharpV2}}internal{{else}}public{{end}} class SseStreamParser
     {
         private readonly SseEventBuffer _eventBuffer;
         private readonly string? _sentinelValue;
@@ -98,7 +98,7 @@ namespace {{getScopeNamespace "utils"}}.Sse
             }
 
             // If line starts with a colon, it is ignored (comment)
-            if (line.StartsWith(":"))
+            if (line.StartsWith(":"{{if isCsharpV2}}, StringComparison.Ordinal{{end}}))
             {
                 return false;
             }
@@ -110,7 +110,7 @@ namespace {{getScopeNamespace "utils"}}.Sse
                 field = line.Substring(0, colonIndex);
                 value = colonIndex + 1 < line.Length ? line.Substring(colonIndex + 1) : "";
 
-                if (value.StartsWith(" "))
+                if (value.StartsWith(" "{{if isCsharpV2}}, StringComparison.Ordinal{{end}}))
                 {
                     value = value.Substring(1);
                 }
@@ -160,7 +160,7 @@ namespace {{getScopeNamespace "utils"}}.Sse
 
                 case "retry":
                     // If value consists of only ASCII digits, set retry
-                    if (int.TryParse(value, out var retryValue) && retryValue >= 0)
+                    if (int.TryParse(value, {{if isCsharpV2}}System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, {{end}}out var retryValue) && retryValue >= 0)
                     {
                         eventBuffer.Retry = retryValue;
                     }

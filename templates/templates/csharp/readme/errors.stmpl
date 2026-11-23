@@ -43,7 +43,7 @@ Some exceptions in this SDK include an additional `Payload` field, which will co
 {{- range $groups.LessCommonErrors}}
   * {{templateErrorGroup . $totalCount}}
 {{- end }}
-  * {{templateErrorMarkdownLink "ResponseValidationError"}}: Thrown when the response data could not be deserialized into the expected type.
+  * {{if isCsharpV2}}{{templateErrorMarkdownLink "ResponseValidationException"}}{{else}}{{templateErrorMarkdownLink "ResponseValidationError"}}{{end}}: Thrown when the response data could not be deserialized into the expected type.
 </details>
 
 {{- if $groups.HasErrorsApplicableToNotAllOperations}}

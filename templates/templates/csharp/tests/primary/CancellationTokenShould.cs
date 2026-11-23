@@ -10,20 +10,20 @@ using Xunit;
 using System.Net;
 using System;
 
-public class CancellationTokenShould
+public partial class CancellationTokenShould
 {
 
     [Fact]
     public async Task CancellationTokenNoCancellation()
     {
         // Tests that HTTP client handles non-cancelling tokens correctly
-        // Both null and CancellationToken.None should complete successfully
+        // Both default and CancellationToken.None should complete successfully
         CommonHelpers.RecordTest("cancellation-token-no-cancellation");
 
         var sdk = new SDK(serverUrl: Helpers.HttpBinUrl);
 
-        // Test 1: Explicit null cancellation token
-        var res1 = await sdk.Cancellation.CancelledRequestAsync(1, cancellationToken: null);
+        // Test 1: Default cancellation token
+        var res1 = await sdk.Cancellation.CancelledRequestAsync(1, cancellationToken: default);
         Assert.Equal(HttpStatusCode.OK, res1.HttpMeta.Response.StatusCode);
         Assert.NotNull(res1);
 
