@@ -1,12 +1,11 @@
 #nullable enable
 namespace {{getScopeNamespace "utils"}}
 {
-    using System.Diagnostics.CodeAnalysis;
-    using System.Net.Http;
-    using System.Text;
-    using System.Text.Json;
-    using System.Text.Json.Serialization.Metadata;
-    using {{getScopeNamespace "utils"}}.Serialization;
+    using global::System.Net.Http;
+    using global::System.Text;
+    using global::System.Text.Json;
+    using global::System.Text.Json.Serialization.Metadata;
+    using global::{{getScopeNamespace "utils"}}.Serialization;
 
     internal static class RequestBodySerializer
     {
@@ -20,21 +19,9 @@ namespace {{getScopeNamespace "utils"}}
         }
 
         // Writes top-level decimal and BigInteger values as JSON strings.
-{{- if isNetstandard2}}
-#if NET8_0_OR_GREATER
-{{- end}}
-        [RequiresUnreferencedCode("format=\"string\" re-resolves JsonTypeInfo<T> at runtime. Avoid under trim.")]
-{{- if isNetstandard2}}
-#endif
-#if NET8_0_OR_GREATER
-{{- end}}
-        [RequiresDynamicCode("format=\"string\" re-resolves JsonTypeInfo<T> at runtime. Avoid under AOT.")]
-{{- if isNetstandard2}}
-#endif
-{{- end}}
-        public static HttpContent SerializeJsonBodyAsString<T>(T body, JsonTypeInfo<T> typeInfo)
+        public static HttpContent SerializeJsonBodyAsString<T>(T body)
         {
-            var stringTypeInfo = (JsonTypeInfo<T>)_stringFormatOptions.GetTypeInfo(typeof(T));
+            var stringTypeInfo = (JsonTypeInfo<T>)StringFormatOptions.GetTypeInfo(typeof(T));
             var json = JsonSerializer.Serialize(body, stringTypeInfo);
             return new StringContent(json, Encoding.UTF8, JsonMediaType);
         }
@@ -50,26 +37,7 @@ namespace {{getScopeNamespace "utils"}}
         public static HttpContent SerializeString(object body) =>
             StringRequestSerializer.Serialize(body);
 
-{{- if isNetstandard2}}
-#if NET8_0_OR_GREATER
-{{- end}}
-        [RequiresUnreferencedCode("Untyped JSON request body uses runtime reflection over the body's concrete type. Register the body type in a source-gen JsonSerializerContext to remove this warning.")]
-{{- if isNetstandard2}}
-#endif
-#if NET8_0_OR_GREATER
-{{- end}}
-        [RequiresDynamicCode("Untyped JSON request body uses runtime reflection over the body's concrete type. Register the body type in a source-gen JsonSerializerContext to remove this warning.")]
-{{- if isNetstandard2}}
-#endif
-{{- end}}
-        public static HttpContent SerializeJsonBodyUntyped(object body, string format = "")
-        {
-            var options = format == "string" ? _stringFormatOptions : {{getJsonContextNamespace ""}}.JsonOptions.SerializerOptions;
-            var json = JsonSerializer.Serialize(body, body.GetType(), options);
-            return new StringContent(json, Encoding.UTF8, JsonMediaType);
-        }
-
-        private static readonly JsonSerializerOptions _stringFormatOptions = BuildStringFormatOptions();
+        public static readonly JsonSerializerOptions StringFormatOptions = BuildStringFormatOptions();
 
         private static JsonSerializerOptions BuildStringFormatOptions()
         {

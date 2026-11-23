@@ -1,0 +1,50 @@
+{{- if eq .Global.AST.MainSDK.TestGroup "quaternary" -}}
+#nullable enable
+using Company.Product.Feature.Subnamespace.Models.Shared;
+using Company.Product.Feature.Subnamespace.Utils.Json;
+using NodaTime;
+using System;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
+
+// Program.cs is written by the usage test, so these checks run from a module initializer.
+internal static class NativeJsonResolverDateChecks
+{
+    [ModuleInitializer]
+    internal static void Run()
+    {
+        var options = new JsonSerializerOptions { TypeInfoResolver = JsonSerialization.TypeInfoResolver };
+        var info = (JsonTypeInfo<DateCollections>)options.GetTypeInfo(typeof(DateCollections));
+        var date = new LocalDate(2024, 1, 2);
+
+        var list = JsonSerializer.Deserialize("[\"2024-01-02\"]", info)!;
+        Require(list.Type.Value == "arrayOfDate" && list.ArrayOfDate?[0] == date, "list of dates");
+        Require(JsonSerializer.Serialize(list, info) == "[\"2024-01-02\"]", "written list of dates");
+
+        var map = JsonSerializer.Deserialize("{\"k\":\"2024-01-02\"}", info)!;
+        Require(map.Type.Value == "mapOfDate" && map.MapOfDate?["k"] == date, "map of dates");
+
+        var nested = JsonSerialization.Deserialize<NestedDateCollections>("[[\"2024-01-02\"]]")!;
+        Require(nested.Type.Value == "arrayOfArrayOfDate" && nested.ArrayOfArrayOfDate?[0][0] == date, "dates two lists deep");
+        try
+        {
+            JsonSerializer.Deserialize(
+                "[[\"2024-01-02\"]]",
+                (JsonTypeInfo<NestedDateCollections>)options.GetTypeInfo(typeof(NestedDateCollections)));
+            Require(false, "dates two lists deep through the resolver");
+        }
+        catch (JsonException)
+        {
+        }
+    }
+
+    private static void Require(bool condition, string description)
+    {
+        if (!condition)
+        {
+            throw new InvalidOperationException("Native JSON resolver check failed: " + description);
+        }
+    }
+}
+{{- end}}

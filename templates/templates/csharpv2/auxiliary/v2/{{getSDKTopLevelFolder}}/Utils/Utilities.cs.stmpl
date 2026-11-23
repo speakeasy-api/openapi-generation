@@ -146,6 +146,27 @@ namespace {{getScopeNamespace "utils"}}
             return value.ToString() ?? "";
         }
 
+        public static string? UnknownPrimitiveToString(global::System.Text.Json.JsonElement? raw)
+        {
+            if (raw == null)
+            {
+                return null;
+            }
+
+            var element = raw.Value;
+            switch (element.ValueKind)
+            {
+                case global::System.Text.Json.JsonValueKind.String:
+                    return element.GetString();
+                case global::System.Text.Json.JsonValueKind.Number:
+                case global::System.Text.Json.JsonValueKind.True:
+                case global::System.Text.Json.JsonValueKind.False:
+                    return element.GetRawText();
+                default:
+                    return null;
+            }
+        }
+
         public static string ToString(object? obj)
         {
             if (obj == null)

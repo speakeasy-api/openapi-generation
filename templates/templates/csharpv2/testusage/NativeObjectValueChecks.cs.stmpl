@@ -1,0 +1,94 @@
+{{- if or (eq .Global.AST.MainSDK.TestGroup "primary") (eq .Global.AST.MainSDK.TestGroup "quaternary") -}}
+#nullable enable
+using {{getScopeNamespace "shared" true}};
+using {{getJsonContextNamespace}};
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Net;
+using System.Net.Http;
+using System.Numerics;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+// Program.cs is written by the usage test, so these checks run from a module initializer.
+internal static class NativeObjectValueChecks
+{
+    [ModuleInitializer]
+    internal static void Run()
+    {
+        RoundTrip(new Uri("https://example.com/path"), "{\"b\":\"https://example.com/path\"}", "Uri in an object property");
+        RoundTrip(new Version(1, 2), "{\"b\":\"1.2\"}", "Version in an object property");
+        RoundTrip(HttpStatusCode.OK, "{\"b\":200}", "HttpStatusCode in an object property");
+        RoundTrip(HttpVersionPolicy.RequestVersionExact, "{\"b\":2}", "HttpVersionPolicy in an object property");
+        RoundTrip(HttpMethod.Get, "{\"b\":{\"Method\":\"GET\"}}", "HttpMethod in an object property");
+        RoundTrip(
+            new KeyValuePair<string, IEnumerable<string>>("k", new[] { "v" }),
+            "{\"b\":{\"Key\":\"k\",\"Value\":[\"v\"]}}",
+            "header pair in an object property");
+        RoundTrip(new object(), "{\"b\":{}}", "bare object in an object property");
+        RoundTrip(
+            new Dictionary<string, object?> { ["k"] = new object() },
+            "{\"b\":{\"k\":{}}}",
+            "bare object in a dictionary in an object property");
+        RoundTrip(new List<object?> { new object() }, "{\"b\":[{}]}", "bare object in a list in an object property");
+{{- if eq .Global.AST.MainSDK.TestGroup "primary"}}
+        Check(
+            JsonSerialization.Serialize(new Loose { Name = "n", Meta = new Dictionary<string, object> { ["k"] = new object() } }),
+            "{\"meta\":{\"k\":{}},\"name\":\"n\"}",
+            "bare object in a map-of-any property");
+{{- end}}
+
+        foreach (var literal in new[] { "9223372036854775808", "18446744073709551615", "-123456789012345678901234567890" })
+        {
+            var model = JsonSerialization.Deserialize<SmartUnionAnyFieldB>("{\"b\":" + literal + "}")!;
+            if (!(model.B is BigInteger read) || read != BigInteger.Parse(literal, CultureInfo.InvariantCulture))
+            {
+                throw new InvalidOperationException("Native object value check failed: integer read " + literal);
+            }
+            CheckExact(model.B, literal, "integer write " + literal);
+        }
+        const string nested = "{\"m\":[9223372036854775807,[18446744073709551616]],\"d\":1.5}";
+        CheckExact(JsonSerialization.Deserialize<SmartUnionAnyFieldB>("{\"b\":" + nested + "}")!.B, nested, "nested integers");
+        CheckExact(new JsonObject(), "{}", "empty JsonObject");
+        CheckExact(JsonNode.Parse(nested)!, nested, "JsonNode");
+        CheckExact(new DateTime(2024, 1, 2, 3, 4, 5, DateTimeKind.Unspecified), "\"2024-01-02T03:04:05.0000000Z\"", "DateTime");
+        CheckExact(new System.TimeSpan(1, 2, 3), "\"01:02:03\"", "TimeSpan");
+        CheckExact(DayOfWeek.Monday, "1", "enum");
+        try
+        {
+            JsonSerialization.Serialize(new SmartUnionAnyFieldB { B = new { a = 1 } });
+            throw new InvalidOperationException("Native object value check failed: anonymous object was written");
+        }
+        catch (NotSupportedException e) when (e.Message.Contains("free-form JSON"))
+        {
+        }
+    }
+
+    private static void RoundTrip(object value, string expected, string description)
+    {
+        var json = JsonSerialization.Serialize(new SmartUnionAnyFieldB { B = value });
+        var reread = JsonSerialization.Serialize(JsonSerialization.Deserialize<SmartUnionAnyFieldB>(json)!);
+        Check(json, expected, description);
+        Check(reread, expected, description);
+    }
+
+    private static void CheckExact(object value, string expectedRaw, string description)
+    {
+        using var doc = JsonDocument.Parse(JsonSerialization.Serialize(new SmartUnionAnyFieldB { B = value }));
+        if (doc.RootElement.GetProperty("b").GetRawText() != expectedRaw)
+        {
+            throw new InvalidOperationException("Native object value check failed: " + description);
+        }
+    }
+
+    private static void Check(string json, string expected, string description)
+    {
+        if (!JsonNode.DeepEquals(JsonNode.Parse(json), JsonNode.Parse(expected)))
+        {
+            throw new InvalidOperationException("Native object value check failed: " + description);
+        }
+    }
+}
+{{- end}}

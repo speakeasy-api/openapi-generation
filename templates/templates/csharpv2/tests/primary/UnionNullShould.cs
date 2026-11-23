@@ -126,6 +126,22 @@ public class UnionNullShould
         Assert.False(stream.CanRead);
     }
 
+    [Fact]
+    public void WriteAndReadNullForANullableReferenceDeclaredAfterANonNullableOne()
+    {
+        var holder = new ReferenceOrderHolder { First = ReferenceOrderChoice.CreateStr("a"), Second = null };
+
+        Assert.Equal("{\"first\":\"a\",\"second\":null}", JsonSerialization.Serialize(holder));
+        Assert.Null(JsonSerialization.Deserialize<ReferenceOrderHolder>("{\"first\":\"a\",\"second\":null}")!.Second);
+    }
+
+    [Fact]
+    public void KeepRejectingNullForTheNonNullableReference()
+    {
+        Assert.Throws<JsonException>(() => JsonSerialization.Serialize(new ReferenceOrderHolder { First = null! }));
+        Assert.Throws<JsonException>(() => JsonSerialization.Deserialize<ReferenceOrderHolder>("{\"first\":null,\"second\":\"b\"}"));
+    }
+
     private static void AssertRejectedNullRead<T>()
     {
         var ex = Assert.Throws<JsonException>(() => JsonSerialization.Deserialize<T>("null"));

@@ -32,5 +32,10 @@ function getModelJobs(types: BucketedTypes, path: string): Job[] {
 }
 
 function getCsharpV2Jobs(): Job[] {
-  return [...getJsonContextJobs(), ...getJsonOptionsJobs()];
+  const registrations = jsonContextRegistrations();
+  return [
+    ...getJsonContextJobs(registrations),
+    ...getJsonOptionsJobs(),
+    ...getMethodOptionsJobs(),
+  ];
 }

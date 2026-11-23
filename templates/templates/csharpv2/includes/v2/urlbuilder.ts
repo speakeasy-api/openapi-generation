@@ -50,23 +50,6 @@ function urlBuilderObjectFieldsSorted(typeDef: TypeDef): FieldDef[] {
   return fields;
 }
 
-function urlBuilderDictValueExpr(propAccess: string, field: FieldDef): string {
-  if (field.Type.Type.toString() === "enum") {
-    const enumType = field.Type.Enum?.Type?.Type?.toString();
-    const supported =
-      enumType === "string" ||
-      enumType === "int32" ||
-      enumType === "int64" ||
-      enumType === "integer";
-    if (supported) {
-      const acc =
-        field.Nullable || field.Optional ? `${propAccess}?` : propAccess;
-      return field.Type.Enum?.Open ? `${acc}.Value` : `${acc}.Value()`;
-    }
-  }
-  return propAccess;
-}
-
 function urlBuilderEmitObjectDict(
   dictVar: string,
   sourceExpr: string,
@@ -82,7 +65,7 @@ function urlBuilderEmitObjectDict(
       `${sourceExpr}.${sanitizeField(f, objType)}`,
       f,
     );
-    const valueExpr = urlBuilderDictValueExpr(propAccess, f);
+    const valueExpr = scalarValueExpr(propAccess, f);
     const assign = `${dictVar}["${escaped}"] = ${valueExpr};`;
     if (canFieldBeNull(f)) {
       lines.push(`if (${propAccess} != null) { ${assign} }`);
@@ -97,18 +80,55 @@ function urlBuilderIsObjectParam(field: FieldDef): boolean {
   return field.Type.Type.toString() === "class";
 }
 
-// A class-based open enum is not a C# enum, so Utilities.ToString cannot stringify it as a
-// scalar path/query/header param. Emit its underlying `.Value` (a primitive) at the call
-// site. Native (closed) enums are real C# enums and serialize fine as-is.
-function urlBuilderScalarParamExpr(
-  propAccess: string,
-  field: FieldDef,
-): string {
-  if (field.Type.Type.toString() === "enum" && field.Type.Enum?.Open) {
-    const nullSafe = field.Nullable || field.Optional ? "?" : "";
-    return `${propAccess}${nullSafe}.Value`;
+function urlBuilderEmitUnionParam(
+  access: string,
+  unionType: TypeDef,
+  append: (valueExpr: string) => string,
+  unknown: (union: string) => string,
+  dictVar: string,
+  local: () => string,
+): string[] {
+  const union = local();
+  const branches = unionVariants(unionType).map(({ property, variant }) => {
+    const variantAccess = `${union}.${property}`;
+    let body: string[];
+    switch (variant.Type.toString()) {
+      case "union":
+        body = urlBuilderEmitUnionParam(
+          variantAccess,
+          variant,
+          append,
+          unknown,
+          dictVar,
+          local,
+        );
+        break;
+      case "class":
+        body = [
+          ...urlBuilderEmitObjectDict(dictVar, variantAccess, variant),
+          append(dictVar),
+        ];
+        break;
+      default:
+        body = [append(formValueExpr(variantAccess, variant, true))];
+    }
+    return `if (${variantAccess} != null)
+{
+${indentString(body.join("\n"), 1)}
+}`;
+  });
+  if (unionType.IsUnionOpen) {
+    branches.push(`{
+    ${unknown(union)}
+}`);
   }
-  return propAccess;
+  return [
+    `var ${union} = ${access};
+if (${union} != null)
+{
+${indentString(branches.join("\nelse "), 1)}
+}`,
+  ];
 }
 
 // @ts-ignore
@@ -130,8 +150,9 @@ function templateBuildURL(op: Operation): string {
       op.Request.Field.Type,
     )}`;
     const style = param.Style || "simple";
+    const allowReserved = param.AllowReserved ? ", true" : "";
     const templateReplacement = (d: string) =>
-      `urlString = ${ub}.ReplacePathParam(urlString, "${param.Name}", ${d}, "${style}", ${param.Explode});`;
+      `urlString = ${ub}.ReplacePathParam(urlString, "${param.Name}", ${d}, "${style}", ${param.Explode}${allowReserved});`;
     if (param.Serialization === "json") {
       lines.push(
         `urlString = ${ub}.ReplacePathParamJson(urlString, "${
@@ -153,9 +174,7 @@ ${dict}
 }`,
       );
     } else {
-      lines.push(
-        templateReplacement(urlBuilderScalarParamExpr(propAccess, field)),
-      );
+      lines.push(templateReplacement(scalarValueExpr(propAccess, field)));
     }
   }
 
@@ -165,7 +184,10 @@ ${dict}
       if (qp.Field?.Name)
         allowEmptyByField.set(qp.Field.Name, qp.AllowEmptyValue);
     }
-    lines.push(`var __qs = new System.Collections.Generic.List<string>();`);
+    lines.push(
+      `var __qs = new global::System.Collections.Generic.List<string>();`,
+    );
+    let queryUnions = 0;
     for (const { field, param } of query) {
       const propAccess = `${reqAccess}${sanitizeField(
         field,
@@ -173,8 +195,9 @@ ${dict}
       )}`;
       const style = param.Style || "form";
       const allowEmpty = allowEmptyByField.get(field.Name) ? "true" : "false";
+      const allowReserved = param.AllowReserved ? ", true" : "";
       const templateAppend = (d: string) =>
-        `${ub}.AppendQueryParam(__qs, "${param.Name}", ${d}, "${style}", ${param.Explode}, ${allowEmpty});`;
+        `${ub}.AppendQueryParam(__qs, "${param.Name}", ${d}, "${style}", ${param.Explode}, ${allowEmpty}${allowReserved});`;
       if (param.Serialization === "json") {
         lines.push(
           `${ub}.AppendQueryParamJson(__qs, "${
@@ -193,9 +216,31 @@ ${dict}
     ${templateAppend(dictVar)}
 }`,
         );
+      } else if (isUnionType(field.Type)) {
+        lines.push(
+          ...urlBuilderEmitUnionParam(
+            propAccess,
+            field.Type,
+            templateAppend,
+            (union) =>
+              style === "deepObject"
+                ? `throw new global::System.ArgumentException("Query parameter '${escapeString(
+                    param.Name,
+                  )}' holds an unknown union value, which style deepObject cannot serialize.");`
+                : templateAppend(unknownPrimitiveExpr(union)),
+            "__paramDict",
+            () => `__queryUnion${queryUnions++}`,
+          ),
+        );
       } else {
         lines.push(
-          templateAppend(urlBuilderScalarParamExpr(propAccess, field)),
+          templateAppend(
+            formValueExpr(
+              propAccess,
+              field.Type,
+              field.Nullable || field.Optional,
+            ),
+          ),
         );
       }
     }
@@ -217,6 +262,7 @@ function templateApplyHeaders(op: Operation): string {
   const reqAccess = isRequestOptional(op.Request) ? "request?." : "request.";
 
   const lines: string[] = [];
+  let headerUnions = 0;
   for (const { field, param } of headers) {
     const propAccess = `${reqAccess}${sanitizeField(
       field,
@@ -237,8 +283,27 @@ ${dict}
     ${templateAppend(dictVar)}
 }`,
       );
+    } else if (isUnionType(field.Type)) {
+      lines.push(
+        ...urlBuilderEmitUnionParam(
+          propAccess,
+          field.Type,
+          templateAppend,
+          (union) => templateAppend(unknownPrimitiveExpr(union)),
+          "__hdrDict",
+          () => `__headerUnion${headerUnions++}`,
+        ),
+      );
     } else {
-      lines.push(templateAppend(urlBuilderScalarParamExpr(propAccess, field)));
+      lines.push(
+        templateAppend(
+          formValueExpr(
+            propAccess,
+            field.Type,
+            field.Nullable || field.Optional,
+          ),
+        ),
+      );
     }
   }
   return lines.join("\n            ");

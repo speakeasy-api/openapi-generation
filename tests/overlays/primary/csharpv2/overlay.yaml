@@ -670,6 +670,26 @@ actions:
               description: OK
   - target: $.components.schemas
     update:
+      WorkItemStatus:
+        type: string
+        description: A closed enum whose wire values differ from their member names.
+        enum:
+          - in-progress
+          - done
+      WorkItemPriority:
+        type: string
+        description: An open enum whose wire values differ from their member names.
+        x-speakeasy-unknown-values: allow
+        enum:
+          - low-priority
+          - high-priority
+      WorkItemFilter:
+        type: object
+        properties:
+          statuses:
+            type: array
+            items:
+              $ref: "#/components/schemas/WorkItemStatus"
       WidgetUpload:
         type: object
         properties:
@@ -687,6 +707,55 @@ actions:
             type: integer
   - target: $.paths
     update:
+      /anything/optionalEnumListParams:
+        get:
+          operationId: optionalEnumListParamsGet
+          description: >
+            Every parameter is optional, so the request object is optional too.
+            Enum arrays and an enum-valued map are sent in query and header
+            parameters and must be serialized as enum wire values.
+          tags:
+            - parameters
+          parameters:
+            - name: statuses
+              in: query
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkItemStatus"
+            - name: priorities
+              in: query
+              explode: false
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkItemPriority"
+            - name: statusByKey
+              in: query
+              schema:
+                type: object
+                additionalProperties:
+                  $ref: "#/components/schemas/WorkItemStatus"
+            - name: filter
+              in: query
+              style: deepObject
+              schema:
+                $ref: "#/components/schemas/WorkItemFilter"
+            - name: X-Statuses
+              in: header
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkItemStatus"
+            - name: X-Priorities
+              in: header
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkItemPriority"
+          responses:
+            "200":
+              description: OK
       /anything/isolatedNamespaceGamma:
         post:
           operationId: isolatedNamespaceGammaPost
@@ -839,6 +908,51 @@ actions:
           responses:
             "200":
               description: OK
+      /auth/customsecurity/customSchemeTypedFields:
+        get:
+          operationId: customSchemeTypedFields
+          description: >
+            A custom security scheme whose required fields are an integer, an enum, a boolean and a string, with an
+            optional integer field that has no default.
+          tags:
+            - authNew
+          servers:
+            - url: http://localhost:35456
+          security:
+            - customSchemeTypedFields: []
+          responses:
+            "200":
+              description: OK
+            "401":
+              description: Unsuccessful authentication.
+  - target: $.components.securitySchemes
+    update:
+      customSchemeTypedFields:
+        type: http
+        scheme: custom
+        x-speakeasy-custom-security-scheme:
+          usesScopes: false
+          schema:
+            type: object
+            properties:
+              accountId:
+                type: integer
+              accessLevel:
+                type: string
+                enum:
+                  - reader
+                  - editor
+              active:
+                type: boolean
+              token:
+                type: string
+              quota:
+                type: integer
+            required:
+              - accountId
+              - accessLevel
+              - active
+              - token
   - target: $.components.schemas
     update:
       JsonEncodedPartKind:
@@ -927,6 +1041,210 @@ actions:
           responses:
             "200":
               description: OK
+  - target: $.components.schemas
+    update:
+      LegacyGadget:
+        description: Deprecated object referenced by properties, collections and unions that are not deprecated.
+        deprecated: true
+        type: object
+        required: [kind, name]
+        properties:
+          kind:
+            type: string
+          name:
+            type: string
+      ModernGadget:
+        type: object
+        required: [kind, name]
+        properties:
+          kind:
+            type: string
+          name:
+            type: string
+      LegacyGadgetKind:
+        description: Deprecated enum used by a query parameter and a list property that are not deprecated.
+        deprecated: true
+        type: string
+        x-speakeasy-unknown-values: disallow
+        enum:
+          - small
+          - large
+      GadgetChoice:
+        description: Union with a deprecated object member.
+        oneOf:
+          - $ref: "#/components/schemas/LegacyGadget"
+          - type: string
+      TaggedGadget:
+        description: Discriminated union with a deprecated object member.
+        oneOf:
+          - $ref: "#/components/schemas/LegacyGadget"
+          - $ref: "#/components/schemas/ModernGadget"
+        discriminator:
+          propertyName: kind
+          mapping:
+            legacy: "#/components/schemas/LegacyGadget"
+            modern: "#/components/schemas/ModernGadget"
+      GadgetCollection:
+        description: >-
+          Object whose properties are not deprecated but reference deprecated schemas: a list of a deprecated
+          object, a list of a deprecated enum, a map of a deprecated object, a union with a deprecated member and a
+          discriminated union with a deprecated member.
+        type: object
+        properties:
+          gadgets:
+            type: array
+            items:
+              $ref: "#/components/schemas/LegacyGadget"
+          kinds:
+            type: array
+            items:
+              $ref: "#/components/schemas/LegacyGadgetKind"
+          byName:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/LegacyGadget"
+          choice:
+            $ref: "#/components/schemas/GadgetChoice"
+          tagged:
+            $ref: "#/components/schemas/TaggedGadget"
+      GadgetMessageError:
+        description: Error whose inferred message property is deprecated.
+        type: object
+        properties:
+          message:
+            type: string
+            deprecated: true
+      NestedGadgetError:
+        description: Error whose nested error.message property is deprecated.
+        type: object
+        properties:
+          error:
+            type: object
+            properties:
+              message:
+                type: string
+                deprecated: true
+      LegacyGadgetDetail:
+        description: Deprecated object that carries the message of LegacyGadgetDetailError.
+        deprecated: true
+        type: object
+        properties:
+          message:
+            type: string
+      LegacyGadgetDetailError:
+        description: Error whose error property is a deprecated object holding the message.
+        type: object
+        properties:
+          error:
+            $ref: "#/components/schemas/LegacyGadgetDetail"
+  - target: $.paths
+    update:
+      /anything/gadgetCollection:
+        post:
+          operationId: gadgetCollectionPost
+          description: >
+            Sends an object whose properties reference deprecated schemas, with a query parameter whose schema is
+            a deprecated enum, and reads the echoed object and query arguments back.
+          tags:
+            - requestBodies
+          parameters:
+            - name: kind
+              in: query
+              schema:
+                $ref: "#/components/schemas/LegacyGadgetKind"
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/GadgetCollection"
+          responses:
+            "400":
+              description: Error whose message property is deprecated.
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/GadgetMessageError"
+            "409":
+              description: Error whose error property is a deprecated object.
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/LegacyGadgetDetailError"
+            "422":
+              description: Error whose nested message property is deprecated.
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/NestedGadgetError"
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      json:
+                        $ref: "#/components/schemas/GadgetCollection"
+                      args:
+                        type: object
+                        additionalProperties:
+                          type: string
+                    required:
+                      - json
+                      - args
+      /anything/gadgetSecurity/basic:
+        get:
+          operationId: gadgetSecurityBasic
+          description: Operation secured only by a deprecated HTTP basic scheme.
+          tags:
+            - auth
+          security:
+            - legacyGadgetBasic: []
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      headers:
+                        type: object
+                        additionalProperties:
+                          type: string
+                    required:
+                      - headers
+      /anything/gadgetSecurity/composite:
+        get:
+          operationId: gadgetSecurityComposite
+          description: Operation secured by a deprecated HTTP basic scheme combined with an API key scheme.
+          tags:
+            - auth
+          security:
+            - legacyGadgetBasic: []
+              apiKeyAuthNew: []
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      headers:
+                        type: object
+                        additionalProperties:
+                          type: string
+                    required:
+                      - headers
+  - target: $.components.securitySchemes
+    update:
+      legacyGadgetBasic:
+        description: Deprecated HTTP basic scheme.
+        deprecated: true
+        type: http
+        scheme: basic
   - target: $.components.schemas
     update:
       InheritedMemberNames:
@@ -1187,6 +1505,56 @@ actions:
                 application/json:
                   schema:
                     $ref: "#/components/schemas/InheritedMemberNamesError"
+  - target: $.components.schemas
+    update:
+      Timer:
+        x-speakeasy-include: true
+        description: >-
+          An enum whose name matches a type from a namespace that consoles
+          import implicitly.
+        type: string
+        enum:
+          - started
+          - stopped
+      LabeledRecord:
+        x-speakeasy-include: true
+        description: >-
+          A discriminated union whose mapping keys differ from the display
+          labels set by x-speakeasy-discriminator: factory names derive from
+          the mapping keys.
+        oneOf:
+          - $ref: "#/components/schemas/LabeledNote"
+          - $ref: "#/components/schemas/LabeledPhoto"
+        discriminator:
+          propertyName: kind
+          mapping:
+            note.v1: "#/components/schemas/LabeledNote"
+            photo.v1: "#/components/schemas/LabeledPhoto"
+        x-speakeasy-discriminator:
+          note.v1: note
+          photo.v1: photo
+      LabeledNote:
+        x-speakeasy-name-override: LabeledNote
+        type: object
+        required:
+          - kind
+          - text
+        properties:
+          kind:
+            type: string
+          text:
+            type: string
+      LabeledPhoto:
+        x-speakeasy-name-override: LabeledPhoto
+        type: object
+        required:
+          - kind
+          - url
+        properties:
+          kind:
+            type: string
+          url:
+            type: string
   - target: $.paths
     update:
       /delay/{seconds}#operationTimeout:
@@ -1230,6 +1598,421 @@ actions:
                       - delay_seconds
             "400":
               description: Invalid delay seconds parameter
+  - target: $.components.schemas
+    update:
+      PageCursorStage:
+        x-speakeasy-include: true
+        description: An integer enum used as a pagination cursor.
+        type: integer
+        enum:
+          - 1
+          - 2
+          - 3
+  - target: $.paths
+    update:
+      /pagination/cursor#dateTimeCursor:
+        get:
+          operationId: paginationCursorDateTime
+          description: >-
+            Cursor pagination whose cursor is a date-time query parameter read
+            from the response body.
+          tags:
+            - pagination
+          parameters:
+            - name: cursor
+              in: query
+              schema:
+                type: string
+                format: date-time
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      next:
+                        type:
+                          - string
+                          - "null"
+                        format: date-time
+                      items:
+                        type: array
+                        items:
+                          type: integer
+          x-speakeasy-pagination:
+            type: cursor
+            inputs:
+              - name: cursor
+                in: parameters
+                type: cursor
+            outputs:
+              nextCursor: $.next
+              results: $.items
+      /pagination/cursor#enumCursor:
+        get:
+          operationId: paginationCursorEnum
+          description: >-
+            Cursor pagination whose cursor is an integer enum query parameter
+            read from the response body.
+          tags:
+            - pagination
+          parameters:
+            - name: cursor
+              in: query
+              schema:
+                $ref: "#/components/schemas/PageCursorStage"
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      next:
+                        $ref: "#/components/schemas/PageCursorStage"
+                      items:
+                        type: array
+                        items:
+                          type: integer
+          x-speakeasy-pagination:
+            type: cursor
+            inputs:
+              - name: cursor
+                in: parameters
+                type: cursor
+            outputs:
+              nextCursor: $.next
+              results: $.items
+      /pagination/cursor#bigintBodyCursor:
+        post:
+          operationId: paginationCursorBigIntBody
+          description: >-
+            Cursor pagination whose cursor is a big integer request body field
+            read from the response body.
+          tags:
+            - pagination
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  type: object
+                  properties:
+                    cursor:
+                      type: integer
+                      format: bigint
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      next:
+                        type: integer
+                        format: bigint
+                      items:
+                        type: array
+                        items:
+                          type: integer
+          x-speakeasy-pagination:
+            type: cursor
+            inputs:
+              - name: cursor
+                in: requestBody
+                type: cursor
+            outputs:
+              nextCursor: $.next
+              results: $.items
+  - target: $.components.schemas
+    update:
+      NullableItemsRecord:
+        x-speakeasy-include: true
+        type: object
+        properties:
+          name:
+            type: string
+  - target: $.paths
+    update:
+      /anything/nullableReferenceItems#json:
+        post:
+          operationId: nullableReferenceItemsJson
+          description: >-
+            Collections whose items are nullable strings or nullable objects,
+            sent as a JSON-encoded query parameter and a JSON body and returned
+            as a JSON map.
+          tags:
+            - requestBodies
+          parameters:
+            - name: filter
+              in: query
+              content:
+                application/json:
+                  schema:
+                    type: array
+                    items:
+                      type:
+                        - string
+                        - "null"
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  type: array
+                  items:
+                    oneOf:
+                      - $ref: "#/components/schemas/NullableItemsRecord"
+                      - type: "null"
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    additionalProperties:
+                      oneOf:
+                        - $ref: "#/components/schemas/NullableItemsRecord"
+                        - type: "null"
+      /anything/nullableReferenceItems#form:
+        post:
+          operationId: nullableReferenceItemsForm
+          description: >-
+            Form fields encoded as JSON whose values are collections of
+            nullable strings or nullable objects.
+          tags:
+            - requestBodies
+          requestBody:
+            required: true
+            content:
+              application/x-www-form-urlencoded:
+                schema:
+                  type: object
+                  properties:
+                    tags:
+                      type: array
+                      items:
+                        type:
+                          - string
+                          - "null"
+                    records:
+                      type: object
+                      additionalProperties:
+                        oneOf:
+                          - $ref: "#/components/schemas/NullableItemsRecord"
+                          - type: "null"
+                encoding:
+                  tags:
+                    contentType: application/json
+                  records:
+                    contentType: application/json
+          responses:
+            "200":
+              description: OK
+      /anything/nullableReferenceItems#multipart:
+        post:
+          operationId: nullableReferenceItemsMultipart
+          description: >-
+            Multipart parts encoded as JSON whose values are collections of
+            nullable strings or nullable objects.
+          tags:
+            - requestBodies
+          requestBody:
+            required: true
+            content:
+              multipart/form-data:
+                schema:
+                  type: object
+                  properties:
+                    tags:
+                      type: array
+                      items:
+                        type:
+                          - string
+                          - "null"
+                    records:
+                      type: array
+                      items:
+                        oneOf:
+                          - $ref: "#/components/schemas/NullableItemsRecord"
+                          - type: "null"
+                encoding:
+                  tags:
+                    contentType: application/json
+                  records:
+                    contentType: application/json
+          responses:
+            "200":
+              description: OK
+  - target: $.components.schemas
+    update:
+      ReferenceOrderChoice:
+        x-speakeasy-unknown-values: disallow
+        oneOf:
+          - type: string
+          - title: ReferenceOrderRecord
+            type: object
+            properties:
+              name:
+                type: string
+      ReferenceOrderHolder:
+        x-speakeasy-include: true
+        description: >-
+          References the same union first as a required non-nullable property,
+          then as a required nullable property: the nullable reference must
+          accept null whatever the declaration order.
+        type: object
+        required:
+          - first
+          - second
+        properties:
+          first:
+            $ref: "#/components/schemas/ReferenceOrderChoice"
+          second:
+            oneOf:
+              - $ref: "#/components/schemas/ReferenceOrderChoice"
+              - type: "null"
+  - target: $.paths
+    update:
+      /anything/unionParams:
+        get:
+          operationId: unionParams
+          description: >-
+            Union-typed header and deepObject query parameters serialize the
+            variant they hold with the parameter's style.
+          tags:
+            - parameters
+          parameters:
+            - name: X-Union-Header
+              in: header
+              required: true
+              schema:
+                title: UnionHeaderValue
+                oneOf:
+                  - type: string
+                  - type: array
+                    items:
+                      type: integer
+                  - title: UnionHeaderObject
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                      count:
+                        type: integer
+            - name: filter
+              in: query
+              style: deepObject
+              explode: true
+              required: true
+              schema:
+                title: UnionDeepObjectFilter
+                oneOf:
+                  - title: NameFilter
+                    type: object
+                    required:
+                      - name
+                    properties:
+                      name:
+                        type: string
+                  - title: RangeFilter
+                    type: object
+                    required:
+                      - min
+                      - max
+                    properties:
+                      min:
+                        type: integer
+                      max:
+                        type: integer
+          responses:
+            "200":
+              description: OK
+  - target: $.components.schemas
+    update:
+      JsonTokenType:
+        description: >-
+          Named like a System.Text.Json type: SDK classes must still refer to
+          the model unambiguously.
+        type: object
+        properties:
+          name:
+            type: string
+      FormSerializer:
+        description: >-
+          Named like an SDK utility type: SDK classes must still refer to the
+          model unambiguously.
+        type: object
+        properties:
+          name:
+            type: string
+      SDKBuilder:
+        description: >-
+          Named like a type declared by the SDK class: SDK classes must still
+          refer to the model, not to their own type.
+        type: object
+        properties:
+          name:
+            type: string
+  - target: $.paths
+    update:
+      /anything/sdkScopeTypeNames/jsonTokenType:
+        post:
+          operationId: sdkScopeTypeNameJsonTokenType
+          tags:
+            - requestBodies
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/JsonTokenType"
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/JsonTokenType"
+      /anything/sdkScopeTypeNames/formSerializer:
+        post:
+          operationId: sdkScopeTypeNameFormSerializer
+          tags:
+            - requestBodies
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/FormSerializer"
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/FormSerializer"
+      /anything/sdkScopeTypeNames/sdkBuilder:
+        post:
+          operationId: sdkScopeTypeNameSDKBuilder
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/SDKBuilder"
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/SDKBuilder"
   - target: $.components.schemas
     update:
       Index:
@@ -1276,3 +2059,40 @@ actions:
               mapping:
                 index: "#/components/schemas/Index"
                 label: "#/components/schemas/IndexLabel"
+  - target: $.components.schemas
+    update:
+      date_Time:
+        x-speakeasy-name-override: Time
+        x-speakeasy-model-namespace: date
+        description: >-
+          Object whose model namespace and name concatenate to the name of the
+          date-time scalar type.
+        type: object
+        properties:
+          zone:
+            type: string
+        required:
+          - zone
+      MomentLabel:
+        description: Object used next to a date-time member in a union.
+        type: object
+        properties:
+          label:
+            type: string
+        required:
+          - label
+      ScalarNamedModelHolder:
+        x-speakeasy-include: true
+        description: >-
+          Holds a model whose model namespace and name spell a scalar type name,
+          next to a union with a date-time member.
+        type: object
+        properties:
+          time:
+            $ref: "#/components/schemas/date_Time"
+          moment:
+            title: ScalarNamedModelUnion
+            oneOf:
+              - $ref: "#/components/schemas/MomentLabel"
+              - type: string
+                format: date-time

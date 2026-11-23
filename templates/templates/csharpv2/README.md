@@ -406,6 +406,8 @@ wrong parameters.
 - Responses are validated for presence: a missing required field or an explicit `null` for a non-nullable field
   raises `ResponseValidationException` (v1 accepted both when `presenceAwareJsonSerialization` was `false`). The inner
   exception of a body that cannot be deserialized is a `System.Text.Json.JsonException`.
+- Requests are validated for presence too: serializing a model whose required, non-nullable property is `null` throws
+  `JsonException`, so the operation fails before the request is sent. v1 sent the request without the property.
 - Undiscriminated unions are always resolved by scoring the fields present in the payload. A payload v1 assigned to
   the first member that deserialized (`left-to-right`) may resolve to another member.
 - Property names are matched case-sensitively on read: a JSON field whose name differs from the schema's only in case
@@ -416,6 +418,9 @@ wrong parameters.
 - Form-encoded (`application/x-www-form-urlencoded`) arrays with `explode: true` repeat the field name for each item
   (`tags=a&tags=b`), as OpenAPI `style: form` defines. v1 appended `[]` to a field name with more than one value
   (`tags[]=a&tags[]=b`) and not to a one-item array (`tags=a`).
+- Union query and header parameters are sent as the member they hold, with the parameter's style (`v=a&v=b` for a
+  list member of a `form` query parameter); a `deepObject` union of objects is sent as the object it holds. v1 did not
+  send them.
 - The default HTTP client has no timeout (`HttpClient.Timeout` is `Timeout.InfiniteTimeSpan`): without a configured
   timeout (see Timeouts under Public API) a call waits until the server responds or the token is cancelled. v1's
   default client limited sending the request and receiving the response headers to 100 seconds.
@@ -495,6 +500,12 @@ cancellation token, request and response envelopes, hook interfaces and `SDKHook
 - An operation whose parameters are all `const` and that has no request body does not compile, with either
   `methodSignature`. With `positional`, any `const` parameter fails the same way, also next to other parameters or a
   body (CS0200, CS0103): the method assigns it to the read-only request property. v1 fails the same way.
+- An operation with a header, or a query parameter with a style other than `deepObject`, whose schema is a list or map
+  of lists, maps or objects, or with a `deepObject` parameter that is not an object or a map (including a union with a
+  member that is not) or that is a map whose values are not scalars, unions whose members are all scalars, or lists of
+  scalars, is skipped with a warning at generation; declare such a query parameter with `content: application/json`.
+  A `deepObject` map of lists is sent (`filter[a]=1&filter[a]=2`). v1 generates the operation, sends the CLR type name
+  of each inner list (``System.Collections.Generic.List`1[System.Int64]``) and does not send the `deepObject` parameter.
 - Integer open enums reject some exact numeric spellings rather than risk rounding, including `0e0` and decimal or
   exponent spellings longer than 28 characters.
 - JSON serialization of a response union with an event-stream variant can request stream metadata that is not
@@ -505,6 +516,8 @@ cancellation token, request and response envelopes, hook interfaces and `SDKHook
   model docs.
 - JSON request bodies are always sent as `application/json`; a declared media type such as
   `application/merge-patch+json` is not used. v1 sent the declared type for operations that also take parameters.
+- `null` passed as a required JSON request body whose schema is an open enum is sent as JSON `null`; v1 throws
+  `ArgumentNullException`.
 - An optional, non-nullable constant equal to its type's default value (`false`, `0`, the first enum member) is never
   written. v1 wrote it.
 - Pagination reads a string, number or boolean next cursor as the JSON type of the cursor parameter (other cursor
@@ -519,6 +532,12 @@ cancellation token, request and response envelopes, hook interfaces and `SDKHook
   same.
 - On netstandard2.0, cancelling while a server-sent event stream is being opened does not dispose a stream that
   arrives after the cancellation; it stays open until garbage collection.
+- The OAuth2 client credentials hook reads the token response's `expires_in` from a JSON number or a numeric string
+  (a fraction is truncated; `null` or an empty string means the token does not expire). A value with more than about
+  28 significant digits is rounded to `decimal` precision before it is truncated (`60.99999999999999999999999999999`
+  reads as 61). A boolean, object or array fails the token request. v1 read `true` as 1. The token response is read
+  with the hook's own JSON context, not the SDK's serializer options, and its failures are reported as `Exception`, as
+  in v1.
 - In an undiscriminated union of scalars, a JSON string that holds a number (`"123"`) can select an integer or number
   member, because numbers are also read from JSON strings.
 - Union selection does not score the value of an undeclared key against a member's typed `additionalProperties`: the

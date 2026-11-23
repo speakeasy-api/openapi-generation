@@ -38,3 +38,4 @@ csharp:
   baseErrorName: APIBaseException
   httpClientPrefix: Default
   useNodatime: false
+  bodyVariantOverloads: true

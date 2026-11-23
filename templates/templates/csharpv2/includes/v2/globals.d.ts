@@ -128,9 +128,50 @@ declare global {
   function getDataTypeFormat(request: RequestDef): string;
   function canTypeBeNull(typeDef: TypeDef): boolean;
   function canFieldBeNull(field: FieldDef): boolean;
+  function bodyVariantOverloadTargets(op: Operation): {
+    bodyIndex: number;
+    conversions: UnionConversion[];
+  };
+  interface UnionConversion {
+    Member: TypeDef;
+    MemberName: string;
+    ParamType: string;
+    ParamTypeIgnoringNullableReferences: string;
+    IsValueType: boolean;
+    MutatesArgument: boolean;
+    FactoryCall: (arg: string) => string;
+  }
+  function bodyVariantOverloadConversions(
+    body: FieldDef | undefined,
+  ): UnionConversion[];
+  function getMethodComments(op: Operation): CommentDef | null | undefined;
+  function templateMethodOverloads(
+    op: Operation,
+    owningClassName: string,
+    indent: number,
+    isDeclaration?: boolean,
+    methodComments?: CommentDef | null,
+  ): string;
+  function templateBodyVariantOverloads(
+    op: Operation,
+    owningClassName: string,
+    indent: number,
+    isDeclaration: boolean,
+    methodComments: CommentDef | null | undefined,
+    canonical: MethodArgument[],
+    bodyIndex: number,
+    conversions: UnionConversion[],
+    nonNullNames: string[],
+  ): string;
 
   // models.ts (csharp v1, presence-aware serialization)
   function needsOptionalNullableWrapper(fieldDef: FieldDef): boolean;
+  function getJsonAnnotation(fieldDef: FieldDef): JSONAnnotation | undefined;
+
+  // annotations.ts (csharp v1)
+  function requiredState(
+    fieldDef: FieldDef,
+  ): "Always" | "AllowNull" | "DisallowNull" | "Default";
 
   // sanitization.ts (csharp v1)
   function isValueType(typeDef: TypeDef): boolean;
@@ -138,7 +179,11 @@ declare global {
   // form.ts (csharpv2 v2)
   function templateApplyFormBody(op: Operation): string;
   function jsonTypeInfoRef(typeDef: TypeDef): string;
-  function csharpTypeForJsonContext(typeDef: TypeDef): string;
+  function registeredJsonContextType(typeDef: TypeDef): string;
+  function csharpTypeForJsonContext(
+    typeDef: TypeDef,
+    annotateNullableReferenceItems?: boolean,
+  ): string;
 
   // multipart.ts (csharpv2 v2)
   function templateApplyMultipartBody(op: Operation): string;

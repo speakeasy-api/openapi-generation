@@ -54,3 +54,20 @@ actions:
                     properties:
                       label:
                         $ref: "#/components/schemas/settings_String"
+      /anything/nullableReferenceItems:
+        get:
+          operationId: nullableReferenceItemsGet
+          description: >-
+            Returns a JSON array of nullable strings, read through the lenient
+            response reader.
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: array
+                    items:
+                      type:
+                        - string
+                        - "null"

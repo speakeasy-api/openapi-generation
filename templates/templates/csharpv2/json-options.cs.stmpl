@@ -1,11 +1,12 @@
-{{- $utils := getScopeNamespace "utils" true -}}
-
 #nullable enable
 
 using System;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Numerics;
+{{- if requiresNodatime}}
+using NodaTime;
+{{- end}}
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
@@ -34,18 +35,93 @@ internal static class JsonOptions
                     prop.CustomConverter = _objectConverter;
                 }
             }
-        });
+        }).WithAddedModifier(RejectExplicitNull);
 
     internal static readonly JsonSerializerOptions SerializerOptions = new JsonSerializerOptions
     {
-        TypeInfoResolver = _resolverChain,
+        TypeInfoResolver = StrictResolver(),
+        NumberHandling = JsonNumberHandling.{{.Local.NumberHandling}},
         Encoder = global::System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
         Converters =
         {
-            _objectConverter,
-            new {{$utils}}.BigIntegerJsonConverterFactory(),
-            new {{$utils}}.DecimalJsonConverterFactory(),
-            new {{$utils}}.DateTimeJsonConverterFactory(),
+{{- range .Local.Converters}}
+            {{.}},
+{{- end}}
         }
     };
+
+    private static readonly Dictionary<Type, (string JsonName, bool Required)[]> _nullCheckedFields =
+        new Dictionary<Type, (string JsonName, bool Required)[]>
+        {
+{{- range .Local.NullCheckedTypes}}
+{{- if jsonTypeReferencesDeprecated .Type}}
+#pragma warning disable 0618
+{{- end}}
+            [typeof({{.Type}})] = new[] { {{- range $i, $f := .Fields}}{{if $i}},{{end}} ("{{$f.JsonName}}", {{$f.Required}}){{end}} },
+{{- if jsonTypeReferencesDeprecated .Type}}
+#pragma warning restore 0618
+{{- end}}
+{{- end}}
+        };
+
+    private static void RejectExplicitNull(JsonTypeInfo typeInfo)
+    {
+        if (!_nullCheckedFields.TryGetValue(typeInfo.Type, out var fields)) return;
+        foreach (var prop in typeInfo.Properties)
+        {
+            if (prop.Set is not { } set) continue;
+            if (prop.PropertyType.IsValueType && Nullable.GetUnderlyingType(prop.PropertyType) is null) continue;
+            foreach (var (jsonName, required) in fields)
+            {
+                if (prop.Name != jsonName) continue;
+                var message = required
+                    ? $"Required property '{jsonName}' expects a value but got null."
+                    : $"Property '{jsonName}' expects a non-null value but got null.";
+                prop.Set = (obj, value) =>
+                {
+                    if (IsJsonNull(value)) throw new JsonException(message);
+                    set(obj, value);
+                };
+                break;
+            }
+        }
+    }
+
+    private static bool IsJsonNull(object? value) =>
+        value is null
+        || (value is JsonElement element && element.ValueKind == JsonValueKind.Null)
+        || (value is JsonDocument document && document.RootElement.ValueKind == JsonValueKind.Null)
+{{- if .Local.HasOpenUnion}}
+        || value is global::{{getModelNamespace ""}}.IOpenUnion union && union.GetUnknownRaw() is { ValueKind: JsonValueKind.Null }
+{{- end}};
+
+    private static IJsonTypeInfoResolver StrictResolver() =>
+        _resolverChain
+            .WithAddedModifier(RejectNullOnWrite);
+
+    private static void RejectNullOnWrite(JsonTypeInfo typeInfo)
+    {
+        if (!_nullCheckedFields.TryGetValue(typeInfo.Type, out var fields)) return;
+        foreach (var prop in typeInfo.Properties)
+        {
+            foreach (var (jsonName, required) in fields)
+            {
+                if (required && prop.Name == jsonName)
+                {
+                    RequireValueOnWrite(prop);
+                    break;
+                }
+            }
+        }
+    }
+
+    private static void RequireValueOnWrite(JsonPropertyInfo prop)
+    {
+        var shouldSerialize = prop.ShouldSerialize;
+        var message = $"Required property '{prop.Name}' expects a value but got null.";
+        prop.ShouldSerialize = (obj, value) =>
+            IsJsonNull(value) ? throw new JsonException(message) : shouldSerialize?.Invoke(obj, value) ?? true;
+    }
+
+    internal static JsonTypeInfo<T> GetTypeInfo<T>() => (JsonTypeInfo<T>)SerializerOptions.GetTypeInfo(typeof(T));
 }

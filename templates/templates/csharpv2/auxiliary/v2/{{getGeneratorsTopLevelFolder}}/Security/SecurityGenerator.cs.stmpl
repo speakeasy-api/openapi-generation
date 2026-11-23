@@ -16,14 +16,15 @@ public class SecurityGenerator : IIncrementalGenerator
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var props = context.SyntaxProvider
-            .ForAttributeWithMetadataName(
-                AttributeFullName,
-                predicate: static (s, _) => s is PropertyDeclarationSyntax,
-                transform: static (ctx, _) => ExtractModel(ctx)
-            )
-            .Where(static m => m is not null)
-            .Collect();
+        var props =
+            context.SyntaxProvider
+                .ForAttributeWithMetadataName(
+                    AttributeFullName,
+                    predicate: static (s, _) => s is PropertyDeclarationSyntax,
+                    transform: static (ctx, _) => ExtractModel(ctx)
+                )
+                .Where(static m => m is not null)
+                .Collect();
 
         context.RegisterSourceOutput(props, static (spc, models) => Emit(models!, spc));
     }
@@ -57,7 +58,7 @@ public class SecurityGenerator : IIncrementalGenerator
 
         // Unwrap Nullable<T> for value types; reference types are already unwrapped.
         var rawType = prop.Type;
-        if (rawType is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
+        if (rawType is INamedTypeSymbol nullable && nullable.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
             rawType = nullable.TypeArguments[0];
 
         string? propTypeName = null;
@@ -94,9 +95,10 @@ public class SecurityGenerator : IIncrementalGenerator
 
     private static void Emit(ImmutableArray<SecurityPropModel> allModels, SourceProductionContext spc)
     {
-        var byType = allModels
-            .GroupBy(m => m.ContainingTypeFqn)
-            .ToList();
+        var byType =
+            allModels
+                .GroupBy(m => m.ContainingTypeFqn)
+                .ToList();
 
         foreach (var group in byType)
         {
@@ -107,7 +109,7 @@ public class SecurityGenerator : IIncrementalGenerator
                 first.ContainingTypeFqn,
                 first.ContainingTypeNsDecl,
                 props);
-            spc.AddSource(HintName(first.ContainingTypeFqn + "Applier"), source);
+            spc.AddSource(HintName(first.ContainingTypeFqn + "Applier"), GeneratedSource(source));
         }
     }
 
@@ -117,8 +119,7 @@ public class SecurityGenerator : IIncrementalGenerator
         string typeNsDecl,
         global::System.Collections.Generic.List<SecurityPropModel> props)
     {
-        var isBasicLeaf = props.All(p =>
-            !p.Scheme && !p.Option && (p.HeaderQueryName == "username" || p.HeaderQueryName == "password"));
+        var isBasicLeaf = props.All(p => !p.Scheme && !p.Option && (p.HeaderQueryName == "username" || p.HeaderQueryName == "password"));
         var isFlatBasic = props.Count > 0 && props.All(p =>
             p.Scheme && p.SubType == "basic" && p.PropTypeName == null);
 
@@ -138,7 +139,7 @@ public class SecurityGenerator : IIncrementalGenerator
                 {
                     var security = source();
                     if (security == null) return request;
-            {{interp "body"}}        return request;
+            {{interp "Indent(body, 2)"}}        return request;
                 }
             }
             #pragma warning restore 0618
@@ -152,27 +153,12 @@ public class SecurityGenerator : IIncrementalGenerator
         if (options.Count == 0) return string.Empty;
 
         var lines = new global::System.Text.StringBuilder();
-        lines.AppendLine("        if (allowedFields != null)");
-        lines.AppendLine("        {");
-        lines.AppendLine("            foreach (var __af in allowedFields)");
-        lines.AppendLine("            {");
-        lines.AppendLine("                switch (__af)");
-        lines.AppendLine("                {");
+        AppendAllowedFieldsSwitch(lines, options, p => p.PropName, (b, p) =>
+            AppendLine(b, 5, $"return {p.PropApplierFqn}.Apply(() => security.{p.PropName}, request);"));
         foreach (var prop in options)
         {
-            lines.AppendLine($"                    case \"{prop.PropName}\":");
-            lines.AppendLine($"                        if (security.{prop.PropName} != null)");
-            lines.AppendLine($"                            return {prop.PropTypeName}Applier.Apply(() => security.{prop.PropName}, request);");
-            lines.AppendLine("                        break;");
-        }
-        lines.AppendLine("                }");
-        lines.AppendLine("            }");
-        lines.AppendLine("            return request;");
-        lines.AppendLine("        }");
-        foreach (var prop in options)
-        {
-            lines.AppendLine($"        if (security.{prop.PropName} != null)");
-            lines.AppendLine($"            return {prop.PropTypeName}Applier.Apply(() => security.{prop.PropName}, request);");
+            AppendLine(lines, 0, $"if (security.{prop.PropName} != null)");
+            AppendLine(lines, 1, $"return {prop.PropApplierFqn}.Apply(() => security.{prop.PropName}, request);");
         }
         return lines.ToString();
     }
@@ -192,57 +178,71 @@ public class SecurityGenerator : IIncrementalGenerator
                 var inner = SchemeApplicationBody(prop);
                 if (string.IsNullOrEmpty(inner)) continue;
 
-                sb.AppendLine($"        if (security.{prop.PropName} != null && (allowedFields == null || allowedFields.Contains(\"{prop.PropName}\")))");
-                sb.AppendLine("        {");
-                sb.Append(inner);
-                if (!inner.EndsWith("\n")) sb.AppendLine();
-                sb.AppendLine("        }");
+                AppendLine(sb, 0, $"if (security.{prop.PropName} != null && (allowedFields == null || allowedFields.Contains(\"{prop.PropName}\")))");
+                AppendLine(sb, 0, "{");
+                AppendLine(sb, 1, inner);
+                AppendLine(sb, 0, "}");
             }
             return sb.ToString();
         }
 
-        var emittable = schemeProps
-            .Select(p => (Prop: p, Inner: SchemeApplicationBody(p)))
-            .Where(t => !string.IsNullOrEmpty(t.Inner))
-            .ToList();
+        var emittable =
+            schemeProps
+                .Select(p => (Prop: p, Inner: SchemeApplicationBody(p)))
+                .Where(t => !string.IsNullOrEmpty(t.Inner))
+                .ToList();
         if (emittable.Count == 0) return string.Empty;
 
-        sb.AppendLine("        if (allowedFields != null)");
-        sb.AppendLine("        {");
-        sb.AppendLine("            foreach (var __af in allowedFields)");
-        sb.AppendLine("            {");
-        sb.AppendLine("                switch (__af)");
-        sb.AppendLine("                {");
-        foreach (var (prop, inner) in emittable)
+        AppendAllowedFieldsSwitch(sb, emittable, t => t.Prop.PropName, (b, t) =>
         {
-            sb.AppendLine($"                    case \"{prop.PropName}\":");
-            sb.AppendLine($"                        if (security.{prop.PropName} != null)");
-            sb.AppendLine("                        {");
-            sb.Append(inner);
-            if (!inner.EndsWith("\n")) sb.AppendLine();
-            sb.AppendLine("                            return request;");
-            sb.AppendLine("                        }");
-            sb.AppendLine("                        break;");
-        }
-        sb.AppendLine("                }");
-        sb.AppendLine("            }");
-        sb.AppendLine("            return request;");
-        sb.AppendLine("        }");
+            AppendLine(b, 4, "{");
+            AppendLine(b, 5, t.Inner);
+            AppendLine(b, 5, "return request;");
+            AppendLine(b, 4, "}");
+        });
 
         var first = true;
         foreach (var prop in schemeProps)
         {
             var inner = SchemeApplicationBody(prop);
             if (string.IsNullOrEmpty(inner)) continue;
-            sb.AppendLine($"        {(first ? "if" : "else if")} (security.{prop.PropName} != null)");
-            sb.AppendLine("        {");
-            sb.Append(inner);
-            if (!inner.EndsWith("\n")) sb.AppendLine();
-            sb.AppendLine("        }");
+            AppendLine(sb, 0, $"{(first ? "if" : "else if")} (security.{prop.PropName} != null)");
+            AppendLine(sb, 0, "{");
+            AppendLine(sb, 1, inner);
+            AppendLine(sb, 0, "}");
             first = false;
         }
         return sb.ToString();
     }
+
+    private static void AppendAllowedFieldsSwitch<T>(
+        global::System.Text.StringBuilder sb,
+        global::System.Collections.Generic.IEnumerable<T> cases,
+        global::System.Func<T, string> propName,
+        global::System.Action<global::System.Text.StringBuilder, T> appendCase)
+    {
+        AppendLine(sb, 0, "if (allowedFields != null)");
+        AppendLine(sb, 0, "{");
+        AppendLine(sb, 1, "foreach (var __af in allowedFields)");
+        AppendLine(sb, 1, "{");
+        AppendLine(sb, 2, "switch (__af)");
+        AppendLine(sb, 2, "{");
+        foreach (var c in cases)
+        {
+            var name = propName(c);
+            AppendLine(sb, 3, $"case \"{name}\":");
+            AppendLine(sb, 4, $"if (security.{name} != null)");
+            appendCase(sb, c);
+            AppendLine(sb, 4, "break;");
+        }
+        AppendLine(sb, 2, "}");
+        AppendLine(sb, 1, "}");
+        AppendLine(sb, 1, "return request;");
+        AppendLine(sb, 0, "}");
+    }
+
+    private static void AppendLine(global::System.Text.StringBuilder sb, int level, string text) =>
+        sb.Append(Indent(text.TrimEnd('\n'), level)).Append('\n');
 
     private static string GenerateBasicAuthBody(global::System.Collections.Generic.List<SecurityPropModel> props)
     {
@@ -255,8 +255,8 @@ public class SecurityGenerator : IIncrementalGenerator
 
         // clang-format off
         return $$"""
-                    var auth = System.Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes($"{security.{{interp "userName"}}}:{security.{{interp "passName"}}}"));
-                    request.Headers.Add("Authorization", $"Basic {auth}");
+            var auth = global::System.Convert.ToBase64String(global::System.Text.Encoding.UTF8.GetBytes($"{security.{{interp "userName"}}}:{security.{{interp "passName"}}}"));
+            request.Headers.Add("Authorization", $"Basic {auth}");
 
             """;
         // clang-format on
@@ -271,16 +271,13 @@ public class SecurityGenerator : IIncrementalGenerator
         return (prop.SecType, prop.SubType) switch
         {
             ("http", "bearer")      => BearerBody(key, propName),
-            ("http", "basic")       => prop.PropTypeName != null
-                                           ? NestedBasicBody(propName)
-                                           : string.Empty,
+            ("http", "basic")       => prop.PropTypeName != null ? NestedBasicBody(propName) : string.Empty,
             ("http", "custom")      => string.Empty,
-            ("apiKey", "header")    => $$"""            request.Headers.Add("{{interp "key"}}", security.{{interp "propName"}});""",
-            ("apiKey", "cookie")    => $$"""            request.Headers.Add("cookie", $"{{interp "key"}}={security.{{interp "propName"}}}");""",
+            ("apiKey", "header")    => $$"""request.Headers.Add({{interp "Literal(key)"}}, security.{{interp "propName"}});""",
+            ("apiKey", "cookie")    => $$"""request.Headers.Add("cookie", {{interp "Literal(key + '=')"}} + security.{{interp "propName"}});""",
             ("apiKey", "query")     => QueryParamBody(key, propName),
             ("openIdConnect", _)    => BearerBody(key, propName),
-            ("oauth2", var st) when st != "client_credentials"
-                                    => BearerBody(key, propName),
+            ("oauth2", var st) when st != "client_credentials" => BearerBody(key, propName),
             _                       => string.Empty,
         };
         // clang-format on
@@ -289,32 +286,32 @@ public class SecurityGenerator : IIncrementalGenerator
     // clang-format off
     private static string BearerBody(string key, string propName) =>
         $$"""
-                    var __v = security.{{interp "propName"}}!;
-                    if (!__v.StartsWith("bearer ", System.StringComparison.OrdinalIgnoreCase))
-                        __v = $"Bearer {__v}";
-                    request.Headers.Add("{{interp "key"}}", __v);
+        var __v = security.{{interp "propName"}}!;
+        if (!__v.StartsWith("bearer ", global::System.StringComparison.OrdinalIgnoreCase))
+            __v = $"Bearer {__v}";
+        request.Headers.Add({{interp "Literal(key)"}}, __v);
         """;
     // clang-format on
 
     // clang-format off
     private static string NestedBasicBody(string propName) =>
         $$"""
-                    var __auth = System.Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes($"{security.{{interp "propName"}}!.Username}:{security.{{interp "propName"}}!.Password}"));
-                    request.Headers.Add("Authorization", $"Basic {__auth}");
+        var __auth = global::System.Convert.ToBase64String(global::System.Text.Encoding.UTF8.GetBytes($"{security.{{interp "propName"}}!.Username}:{security.{{interp "propName"}}!.Password}"));
+        request.Headers.Add("Authorization", $"Basic {__auth}");
         """;
     // clang-format on
 
     // clang-format off
     private static string QueryParamBody(string key, string propName) =>
         $$"""
-                    if (request.RequestUri != null)
-                    {
-                        var __ub = new System.UriBuilder(request.RequestUri);
-                        var __q = System.Web.HttpUtility.ParseQueryString(__ub.Query);
-                        __q.Add("{{interp "key"}}", security.{{interp "propName"}});
-                        __ub.Query = __q.ToString();
-                        request.RequestUri = __ub.Uri;
-                    }
+        if (request.RequestUri != null)
+        {
+            var __ub = new global::System.UriBuilder(request.RequestUri);
+            var __q = global::System.Web.HttpUtility.ParseQueryString(__ub.Query);
+            __q.Add({{interp "Literal(key)"}}, security.{{interp "propName"}});
+            __ub.Query = __q.ToString();
+            request.RequestUri = __ub.Uri;
+        }
         """;
     // clang-format on
 

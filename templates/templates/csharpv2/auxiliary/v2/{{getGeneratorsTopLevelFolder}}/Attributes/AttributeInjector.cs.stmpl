@@ -1,6 +1,7 @@
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using {{getGeneratorsPackageId}}.Enum;
+using static {{getGeneratorsPackageId}}.Helpers;
 
 namespace {{getGeneratorsPackageId}}.Attributes;
 
@@ -25,7 +26,7 @@ public class AttributeInjector : IIncrementalGenerator
         string.Join(
             ",\n",
             System.Enum.GetNames(enumType).Select(name =>
-                $"    {name} = {System.Convert.ToInt32(System.Enum.Parse(enumType, name))}"
+                $"{name} = {System.Convert.ToInt32(System.Enum.Parse(enumType, name))}"
             )
         );
 
@@ -64,7 +65,7 @@ public class AttributeInjector : IIncrementalGenerator
                 """);
 
             // ── Serialization ─────────────────────────────────────────────────────
-            ctx.AddSource("FormFieldAttribute.g.cs", $$"""
+            ctx.AddSource("FormFieldAttribute.g.cs", GeneratedSource($$"""
                 #nullable enable
                 using System;
 
@@ -78,10 +79,10 @@ public class AttributeInjector : IIncrementalGenerator
                     public string Style { get; set; } = "form";
                     public bool Explode { get; set; } = true;
                 }
-                """);
+                """));
 
             // IsContent=true → treated as binary file part; IsJson=true → JSON-encoded part.
-            ctx.AddSource("MultipartFieldAttribute.g.cs", $$"""
+            ctx.AddSource("MultipartFieldAttribute.g.cs", GeneratedSource($$"""
                 #nullable enable
                 using System;
 
@@ -94,13 +95,12 @@ public class AttributeInjector : IIncrementalGenerator
                     public bool IsContent { get; set; }
                     public bool IsJson { get; set; }
                 }
-                """);
+                """));
 
             // ── Union converters ──────────────────────────────────────────────────
-            // [DiscriminatorValue("type_value")]
-            // Applied to: property on a discriminated union class, names the variant.
-            // Used by: UnionGenerator
-            ctx.AddSource("DiscriminatorValueAttribute.g.cs", $$"""
+            ctx.AddSource("DiscriminatorValueAttribute.g.cs", GeneratedSource($$"""
+                #nullable enable
+
                 namespace {{getGeneratorsPackageId}}.Union;
 
                 [global::System.AttributeUsage(global::System.AttributeTargets.Property, AllowMultiple = true)]
@@ -108,11 +108,13 @@ public class AttributeInjector : IIncrementalGenerator
                 {
                     public string Value { get; }
 
+                    public string? Factory { get; set; }
+
                     public DiscriminatorValueAttribute(string value) => Value = value;
                 }
-                """);
+                """));
 
-            ctx.AddSource("GenerateDiscriminatedUnionConverterAttribute.g.cs", $$"""
+            ctx.AddSource("GenerateDiscriminatedUnionConverterAttribute.g.cs", GeneratedSource($$"""
                 namespace {{getGeneratorsPackageId}}.Union;
 
                 [global::System.AttributeUsage(global::System.AttributeTargets.Class)]
@@ -123,9 +125,9 @@ public class AttributeInjector : IIncrementalGenerator
                     public bool Open { get; set; } = false;
                     public string UnknownMember { get; set; } = "Unknown";
                 }
-                """);
+                """));
 
-            ctx.AddSource("GenerateUndiscriminatedUnionConverterAttribute.g.cs", $$"""
+            ctx.AddSource("GenerateUndiscriminatedUnionConverterAttribute.g.cs", GeneratedSource($$"""
                 namespace {{getGeneratorsPackageId}}.Union;
 
                 [global::System.AttributeUsage(global::System.AttributeTargets.Class)]
@@ -135,7 +137,7 @@ public class AttributeInjector : IIncrementalGenerator
                     public bool Open { get; set; } = false;
                     public string UnknownMember { get; set; } = "Unknown";
                 }
-                """);
+                """));
 
             // ── BigInteger converter ──────────────────────────────────────────────
             // [assembly: GenerateBigIntegerConverter]
@@ -171,7 +173,7 @@ public class AttributeInjector : IIncrementalGenerator
                 """);
 
             // ── Parameter binding ─────────────────────────────────────────────────
-            ctx.AddSource("PathParamAttribute.g.cs", $$"""
+            ctx.AddSource("PathParamAttribute.g.cs", GeneratedSource($$"""
                 #nullable enable
                 namespace {{getGeneratorsPackageId}}.Params;
 
@@ -183,9 +185,9 @@ public class AttributeInjector : IIncrementalGenerator
                     public bool Explode { get; set; } = false;
                     public string? Serialization { get; set; }
                 }
-                """);
+                """));
 
-            ctx.AddSource("QueryParamAttribute.g.cs", $$"""
+            ctx.AddSource("QueryParamAttribute.g.cs", GeneratedSource($$"""
                 #nullable enable
                 namespace {{getGeneratorsPackageId}}.Params;
 
@@ -197,9 +199,9 @@ public class AttributeInjector : IIncrementalGenerator
                     public bool Explode { get; set; } = true;
                     public string? Serialization { get; set; }
                 }
-                """);
+                """));
 
-            ctx.AddSource("HeaderParamAttribute.g.cs", $$"""
+            ctx.AddSource("HeaderParamAttribute.g.cs", GeneratedSource($$"""
                 namespace {{getGeneratorsPackageId}}.Params;
 
                 [global::System.AttributeUsage(global::System.AttributeTargets.Property)]
@@ -209,9 +211,9 @@ public class AttributeInjector : IIncrementalGenerator
                     public string Style { get; set; } = "simple";
                     public bool Explode { get; set; } = false;
                 }
-                """);
+                """));
 
-            ctx.AddSource("SecurityParamAttribute.g.cs", $$"""
+            ctx.AddSource("SecurityParamAttribute.g.cs", GeneratedSource($$"""
                 #nullable enable
                 namespace {{getGeneratorsPackageId}}.Params;
 
@@ -225,9 +227,9 @@ public class AttributeInjector : IIncrementalGenerator
                     public bool Composite { get; set; } = false;
                     public string Name { get; set; } = "";
                 }
-                """);
+                """));
 
-            ctx.AddSource("RequestBodyAttribute.g.cs", $$"""
+            ctx.AddSource("RequestBodyAttribute.g.cs", GeneratedSource($$"""
                 #nullable enable
                 namespace {{getGeneratorsPackageId}}.Params;
 
@@ -236,7 +238,7 @@ public class AttributeInjector : IIncrementalGenerator
                 {
                     public string MediaType { get; set; } = "";
                 }
-                """);
+                """));
             // clang-format on
         });
     }

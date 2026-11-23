@@ -935,3 +935,61 @@ function getMethodOptionsJobs(): Job[] {
     },
   );
 }
+
+function methodSignatureBodyVariantTargets(op: Operation): {
+  bodyIndex: number;
+  conversions: UnionConversion[];
+} {
+  if (!isMethodSignatureParamsObject()) {
+    return bodyVariantOverloadTargets(op);
+  }
+  const projection = methodSignatureProjection(
+    op,
+    sanitizeSDKName(op.OwningSDK.Type.Name),
+  );
+  const conversions = bodyVariantOverloadConversions(projection.Body?.Field);
+  if (conversions.length === 0) {
+    return { bodyIndex: -1, conversions: [] };
+  }
+  return {
+    bodyIndex: methodSignaturePositionals(projection).indexOf(projection.Body!),
+    conversions,
+  };
+}
+
+function templateMethodOverloadsV2(
+  op: Operation,
+  owningClassName: string,
+  indent: number,
+  isDeclaration: boolean = false,
+  methodComments: CommentDef | null | undefined = getMethodComments(op),
+): string {
+  if (!isMethodSignatureParamsObject()) {
+    return templateMethodOverloads(
+      op,
+      owningClassName,
+      indent,
+      isDeclaration,
+      methodComments,
+    );
+  }
+  const { bodyIndex, conversions } = methodSignatureBodyVariantTargets(op);
+  if (conversions.length === 0) {
+    return "";
+  }
+  const projection = methodSignatureProjection(op, owningClassName);
+  return templateBodyVariantOverloads(
+    op,
+    owningClassName,
+    indent,
+    isDeclaration,
+    methodComments,
+    methodSignatureArguments(projection),
+    bodyIndex,
+    conversions,
+    methodSignatureNonNullNames(projection),
+  );
+}
+
+unregisterTemplateFunc("templateMethodOverloads");
+registerTemplateFunc("templateMethodOverloads", templateMethodOverloadsV2);

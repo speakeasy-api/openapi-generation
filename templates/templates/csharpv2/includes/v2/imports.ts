@@ -6,8 +6,6 @@ function templateSDKImports(sdk: SDK, main: boolean): string {
   imports = addImport(imports, "Utils", true);
   imports = addImport(imports, "Generators.Enum", true);
   imports = addImport(imports, getScopeNamespace("errors", true), false);
-  imports = addImport(imports, "System.Text.Json", false);
-  imports = addImport(imports, "System.Text.Json.Serialization", false);
 
   if (main || sdk.Operations.length > 0) {
     imports = addImport(imports, "System.Threading.Tasks", false);
@@ -41,6 +39,11 @@ function templateSDKImports(sdk: SDK, main: boolean): string {
       }
 
       imports = getTypeImports(imports, op.Request.Field.Type, "", false);
+
+      for (const c of methodSignatureBodyVariantTargets(op).conversions) {
+        imports = getTypeImports(imports, c.Member, "", false);
+      }
+
       imports = addImport(imports, "System.Net.Http.Headers", false);
     }
 

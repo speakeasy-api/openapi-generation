@@ -80,12 +80,16 @@ function templateJSONHandler(
     const displayType = targetType.replaceAll(/global::(?:\w+\.)*/g, "");
     const errorMessage = `Failed to deserialize response body into ${displayType}.`;
     const typeInfoRef = jsonTypeInfoRef(typeDef);
+    const deserialize = `global::System.Text.Json.JsonSerializer.Deserialize(httpResponseBody, ${typeInfoRef})`;
+    const assignment = isValueType(typeDef)
+      ? deserialize
+      : `${deserialize} ?? throw new global::System.Text.Json.JsonException("Deserialization error: ${targetType} cannot be null.")`;
 
     return `var httpResponseBody = ${templateReadAsString()};
 ${targetType} ${varName};
 try
 {
-    ${varName} = JsonSerializer.Deserialize(httpResponseBody, ${typeInfoRef})!;
+    ${varName} = ${assignment};
 }
 catch (global::System.Exception ex)
 {
