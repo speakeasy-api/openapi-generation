@@ -1,0 +1,1947 @@
+lockVersion: 2.0.0
+id: review-sdk-test-id
+management:
+  docChecksum: dd982b4f4b37f4155da107717836388f
+  docVersion: 0.1.0
+  speakeasyVersion: internal
+  generationVersion: internal
+  releaseVersion: 0.0.1
+  configChecksum: 4d0199571af46481f4eade54917600e1
+  repoURL: https://github.com/speakeasy-sdks/test-sdk
+  installationURL: https://github.com/speakeasy-sdks/test-sdk
+features:
+  csharp:
+    additionalDependencies: 0.1.0
+    additionalProperties: 0.0.3
+    bigint: 0.2.1
+    constsAndDefaults: 0.0.3
+    core: 3.15.34
+    customSecuritySchemes: 0.1.0
+    decimal: 0.1.0
+    deprecations: 2.81.2
+    docs: 0.5.5
+    enums: 2.83.2
+    errorUnions: 0.1.1
+    errors: 1.1.0
+    examples: 2.81.8
+    flattening: 2.81.3
+    globalSecurity: 2.83.11
+    globalSecurityCallbacks: 0.1.0
+    globalServerURLs: 2.83.1
+    globals: 2.82.2
+    groups: 2.81.3
+    includes: 2.81.1
+    intellisenseMarkdownSupport: 0.1.0
+    methodArguments: 0.2.1
+    methodSecurity: 2.82.5
+    methodServerURLs: 2.82.2
+    mockServer: 0.1.4
+    nameOverrides: 2.81.4
+    nullables: 0.1.1
+    oauth2ClientCredentials: 1.1.5
+    openEnums: 0.2.1
+    pagination: 0.2.12
+    responseFormat: 0.0.4
+    retries: 0.0.4
+    sdkHooks: 0.3.0
+    serverEvents: 0.3.0
+    serverEventsSentinels: 0.2.0
+    serverIDs: 2.82.1
+    tests: 0.1.6
+    unions: 1.2.5
+    webhooks: 1.0.0
+trackedFiles:
+  .gitattributes:
+    last_write_checksum: sha1:6cf623aa5081ea7f1e32b99d74fac393718a29cf
+  Speakeasy.OpenAPI.sln:
+    last_write_checksum: sha1:d1653c5550e42c2173e2570267561d00265c40a4
+  Tests/CommonHelpers.cs:
+    last_write_checksum: sha1:1a432735d7aca3507852da4f21909c1f3b890996
+  Tests/ConflictsTests.cs:
+    last_write_checksum: sha1:a6f8b28ae3dcfb25eb1da6ce6e117d4a008da33b
+  Tests/SDKTests.cs:
+    last_write_checksum: sha1:404d5a400f4ca582a06a4a4df653676d7057bf8d
+  Tests/SinglebarTests.cs:
+    last_write_checksum: sha1:f59f42c9f27c76662eed0b49c224edb4a168b9c8
+  Tests/SinglefooTests.cs:
+    last_write_checksum: sha1:94fba3aba9cd1ec754c8517df05dc0f62cd8e6c8
+  Tests/Tag1Tests.cs:
+    last_write_checksum: sha1:1fd5b49373b589e0a52c376ee5165e8c4ab96bd1
+  Tests/Tag2Tests.cs:
+    last_write_checksum: sha1:a2d9f293766f1b437e50e887073a71e78f3cad30
+  Tests/TestHelpers.cs:
+    last_write_checksum: sha1:89fd49907c9d632951533f12a47bfbe6ee54f957
+  Tests/Tests.csproj:
+    last_write_checksum: sha1:78747dc449141ba80c96164217fdbc0004c96429
+  Tests/TypesTests.cs:
+    last_write_checksum: sha1:8a72754f20bb0737e9d002a6e51a52e4dd44fa35
+  Tests/mockserver/.gitignore:
+    last_write_checksum: sha1:228e1b05712a973948fd771323a2140a3b355ff4
+  Tests/mockserver/Dockerfile:
+    last_write_checksum: sha1:72b74bf83cc79b4436ffe1a33211198ea447f06a
+  Tests/mockserver/Makefile:
+    last_write_checksum: sha1:f2619d7634d211c3c01dd68668635b0ebdbfc1ea
+  Tests/mockserver/README.md:
+    last_write_checksum: sha1:aa2bb9124570a1c12a3c81d728100c305a59220c
+  Tests/mockserver/go.mod:
+    last_write_checksum: sha1:e60cd88b747c397c0032d108a4e099e8b365721e
+  Tests/mockserver/go.sum:
+    last_write_checksum: sha1:cdeb52f5f4c63d07ba612730867a95b0ddb14b2d
+  Tests/mockserver/internal/handler/assert/contenttype.go:
+    last_write_checksum: sha1:2d059a68e53e70b269ddf897f8c6017f94434e18
+  Tests/mockserver/internal/handler/assert/header.go:
+    last_write_checksum: sha1:a0866dfd740d218b5b94741ac92db4cdf5a2acd9
+  Tests/mockserver/internal/handler/assert/parameter.go:
+    last_write_checksum: sha1:0df39c0981a929c99ae767201b628d8c9e31f288
+  Tests/mockserver/internal/handler/assert/pointer.go:
+    last_write_checksum: sha1:48714196fb47649be28e8df031761038a9e10ee6
+  Tests/mockserver/internal/handler/assert/security.go:
+    last_write_checksum: sha1:3cee6e3d2babea02486fd2df08eb00840f5ddea9
+  Tests/mockserver/internal/handler/doc.go:
+    last_write_checksum: sha1:a49b83f9fc775d3cc6f558b0f52b2fc9cf04f863
+  Tests/mockserver/internal/handler/generated_handler.go:
+    last_write_checksum: sha1:32101ddff940c59f43a805af303cf645a2bcca0d
+  Tests/mockserver/internal/handler/generated_handlers.go:
+    last_write_checksum: sha1:f96b92352b7b0d62e9d93178a2426d4f8518f7d4
+  Tests/mockserver/internal/handler/pathdeleteuserid.go:
+    last_write_checksum: sha1:13a62b3771e986bce1ce332f39616e3e422a6db5
+  Tests/mockserver/internal/handler/pathgetauthlogin.go:
+    last_write_checksum: sha1:0092c43e3b17bb6aba35e8c15ceffc72c9b06735
+  Tests/mockserver/internal/handler/pathgetauthvalidate.go:
+    last_write_checksum: sha1:e632261348783ad512b03007b537f3156f647688
+  Tests/mockserver/internal/handler/pathgetbinarydefaultresponse.go:
+    last_write_checksum: sha1:769bbd53cb3d69902311558d6cf5610118e98e8c
+  Tests/mockserver/internal/handler/pathgetdeprecated.go:
+    last_write_checksum: sha1:aa47451ad33cbdaa3ccc4e5f6190862d7637fd48
+  Tests/mockserver/internal/handler/pathgetduplicateexportcollision.go:
+    last_write_checksum: sha1:ef2e820fb7c117f55300194e56302260d79c1e7c
+  Tests/mockserver/internal/handler/pathgetemptyobjecterror.go:
+    last_write_checksum: sha1:c1a8709599cb129a98c555bc973ca7619df127b5
+  Tests/mockserver/internal/handler/pathgeterroronlyexample.go:
+    last_write_checksum: sha1:f56136cde27e691e2a4152b87257fef16cf3ec7b
+  Tests/mockserver/internal/handler/pathgetnamedprimitiveunion.go:
+    last_write_checksum: sha1:fbb4c34555023799813224079d9ba42f2827bc7d
+  Tests/mockserver/internal/handler/pathgetnamespaceanimal.go:
+    last_write_checksum: sha1:cfe85ce8d8543bb9b96d8c0074a14bf34ae60b99
+  Tests/mockserver/internal/handler/pathgetnamespaceconflict.go:
+    last_write_checksum: sha1:6f60dced6b28a4c52b83936e90c32ebf54c1a40a
+  Tests/mockserver/internal/handler/pathgetnamespaceorganization.go:
+    last_write_checksum: sha1:6b09624fb4fd866abfc480110aaedcc150629042
+  Tests/mockserver/internal/handler/pathgetnamespacetypes.go:
+    last_write_checksum: sha1:671c5e38f7835844ec84441374c1ea38c406e78c
+  Tests/mockserver/internal/handler/pathgetnamespacevehicle.go:
+    last_write_checksum: sha1:88fe5786158e190d9db75f19c58fbf151ae7d08d
+  Tests/mockserver/internal/handler/pathgetnestedintegerstring.go:
+    last_write_checksum: sha1:7894be1e981bd1c290bd69e367690eb2ed1656a7
+  Tests/mockserver/internal/handler/pathgetpetowners.go:
+    last_write_checksum: sha1:4cae23860490ab45bae1d1b473cf14a3c5030a47
+  Tests/mockserver/internal/handler/pathgetpolymorphism.go:
+    last_write_checksum: sha1:8b589af667d298be4df6696bf833a9652ff3963c
+  Tests/mockserver/internal/handler/pathgetrequestbodyflattenedaway.go:
+    last_write_checksum: sha1:223ae0aa6a32112897b909f52fba0d74e4b7d198
+  Tests/mockserver/internal/handler/pathgetsinglenamespacebarpet.go:
+    last_write_checksum: sha1:d06921d7ecc7d63faab444d2ce03a55edff1ef9f
+  Tests/mockserver/internal/handler/pathgetsinglenamespacefoopet.go:
+    last_write_checksum: sha1:d552c1a45fce2fcf86aea5eb9aeef6ef786a02cb
+  Tests/mockserver/internal/handler/pathgettest1page.go:
+    last_write_checksum: sha1:7be45873b893e095f8c8ef679553c98383446940
+  Tests/mockserver/internal/handler/pathgettriplenamespaceconflict.go:
+    last_write_checksum: sha1:60764b01bda96ed48ef23ed0101d1da1306a2d87
+  Tests/mockserver/internal/handler/pathgetunionerrors.go:
+    last_write_checksum: sha1:e7874a45aaa7d602194df55e43ad0aaed0017caa
+  Tests/mockserver/internal/handler/pathgetuserid.go:
+    last_write_checksum: sha1:42b16dc7e0ab8b2e33fc097a66dc04f49c2b33ee
+  Tests/mockserver/internal/handler/pathpostenumformats.go:
+    last_write_checksum: sha1:d60b962e3cac40352434aa34ceee7d46f27d9652
+  Tests/mockserver/internal/handler/pathpostfile.go:
+    last_write_checksum: sha1:52c1a386cd8f10a07f94b3ba9896a376c5f29259
+  Tests/mockserver/internal/handler/pathpostfilewithencoding.go:
+    last_write_checksum: sha1:26bd9ef4d89c3fced22e4d7d3f9797fb12579459
+  Tests/mockserver/internal/handler/pathpostfullyflattenedrequest.go:
+    last_write_checksum: sha1:9a424c86eb626ad9d2165d0e267f2761a7662f7a
+  Tests/mockserver/internal/handler/pathpostjobsjobid.go:
+    last_write_checksum: sha1:49f0a421dd94e05be68131848b686247bf2dafdd
+  Tests/mockserver/internal/handler/pathpostnamespaceconflict.go:
+    last_write_checksum: sha1:1f262428818c23b82251ca4d17464e01f30f4419
+  Tests/mockserver/internal/handler/pathpostsinglenamespacefoopet.go:
+    last_write_checksum: sha1:200f237a444954b16597261e3306881817c1156e
+  Tests/mockserver/internal/handler/pathposttest2.go:
+    last_write_checksum: sha1:ee70bcde1e94a81fd69303ba932edcbed54b3099
+  Tests/mockserver/internal/handler/pathpostunionrequestbody.go:
+    last_write_checksum: sha1:6b51938e2a5d41ab45441fcd6d4830f5cf18ab52
+  Tests/mockserver/internal/handler/pathpostuserid.go:
+    last_write_checksum: sha1:09ed13d909bd0bc1870006fad869d84714e58282
+  Tests/mockserver/internal/handler/pathputuser.go:
+    last_write_checksum: sha1:ff8ae1a966355fa4a8cbdb6e3f21b42634704f53
+  Tests/mockserver/internal/handler/values/files.go:
+    last_write_checksum: sha1:e1e9d78c165e2a35d165f120bd8dcd7b42c33a33
+  Tests/mockserver/internal/logging/doc.go:
+    last_write_checksum: sha1:63a119620f179826356304b8205756248caa370e
+  Tests/mockserver/internal/logging/formats.go:
+    last_write_checksum: sha1:e84e84e6e62a4dc3b9ad3a7f2a95eb77374f2fcd
+  Tests/mockserver/internal/logging/http_file.go:
+    last_write_checksum: sha1:e948142b98821c23bd21c128e007e79a193114a2
+  Tests/mockserver/internal/logging/http_logger.go:
+    last_write_checksum: sha1:7a2267a61cb1282405ed7f406f9bd95fbf796b5b
+  Tests/mockserver/internal/logging/levels.go:
+    last_write_checksum: sha1:164f3aee47030d3534e4ef2df31192304e9ea97b
+  Tests/mockserver/internal/logging/logger.go:
+    last_write_checksum: sha1:92027a7d11dd84831bc444aa2d018cbb7195542f
+  Tests/mockserver/internal/logging/oas_operation.go:
+    last_write_checksum: sha1:af9187f31972ef308fb4bc82de73d6dd71b9fb64
+  Tests/mockserver/internal/logging/oas_operation_call.go:
+    last_write_checksum: sha1:1ec2244b5fc171dfe7e4e339420b2b17f0df48c9
+  Tests/mockserver/internal/sdk/models/bar/bike.go:
+    last_write_checksum: sha1:673dc5677d65fed4a2550fea402ee398fc2d67db
+  Tests/mockserver/internal/sdk/models/bar/car.go:
+    last_write_checksum: sha1:04b075715ddd07ea338052650b137f9aaeffc245
+  Tests/mockserver/internal/sdk/models/bar/pet.go:
+    last_write_checksum: sha1:94385a320e54360b483963a504e476dc04ea9eca
+  Tests/mockserver/internal/sdk/models/bar/petowner.go:
+    last_write_checksum: sha1:a465ff722c85544e5192bf94656fc18a8bd7b175
+  Tests/mockserver/internal/sdk/models/bar/petstatus.go:
+    last_write_checksum: sha1:d4fcbde91ce9d218a82dcb8e1a80f10c2360dc29
+  Tests/mockserver/internal/sdk/models/bar/vehicle.go:
+    last_write_checksum: sha1:00b9c5ca1e8776c9dde28238fd94113ad3c67ba6
+  Tests/mockserver/internal/sdk/models/baz/namespaced.go:
+    last_write_checksum: sha1:01900b399ef20cbfcdf1a2d8a469836e3740557c
+  Tests/mockserver/internal/sdk/models/baz/pet.go:
+    last_write_checksum: sha1:245fd374153e15527e2a1fd98165e71e1b4160e1
+  Tests/mockserver/internal/sdk/models/components/aloof.go:
+    last_write_checksum: sha1:7bb787d39e63421a974ddad76e81ee45d91495c4
+  Tests/mockserver/internal/sdk/models/components/approvalconfig.go:
+    last_write_checksum: sha1:968ab660745f46f908d8c162b810f87b24111ba7
+  Tests/mockserver/internal/sdk/models/components/assetimageblock.go:
+    last_write_checksum: sha1:b6900e7845ad0740a379d1584bac8587bb319055
+  Tests/mockserver/internal/sdk/models/components/assetnotestep.go:
+    last_write_checksum: sha1:97f9a4588da525885e2c6c37b81143fdd99acce4
+  Tests/mockserver/internal/sdk/models/components/assetoutputstep.go:
+    last_write_checksum: sha1:cc43defdd53dee8ea17d4e5000851e888a9220d0
+  Tests/mockserver/internal/sdk/models/components/assetresult.go:
+    last_write_checksum: sha1:f2eaa196a580b1e35de714a794c2219c3d203489
+  Tests/mockserver/internal/sdk/models/components/assettextblock.go:
+    last_write_checksum: sha1:39b45fd5cf551f179162d68607f7621288b1217f
+  Tests/mockserver/internal/sdk/models/components/badrequestresponseerror.go:
+    last_write_checksum: sha1:a1d11e4d35f19260a8cdc1e31d4c9b04b1b11141
+  Tests/mockserver/internal/sdk/models/components/baseuser.go:
+    last_write_checksum: sha1:52c4997704473038090f2f8193af733d75961315
+  Tests/mockserver/internal/sdk/models/components/boole.go:
+    last_write_checksum: sha1:35cd68ac4aeb16a04934299c4d23d5a7a8877053
+  Tests/mockserver/internal/sdk/models/components/chatagentrequest.go:
+    last_write_checksum: sha1:1fa075361dc44bd47cf6fe97b340882cb691f363
+  Tests/mockserver/internal/sdk/models/components/chatmodelrequest.go:
+    last_write_checksum: sha1:0beeb2f254dc967afe71a339886d2b730045e193
+  Tests/mockserver/internal/sdk/models/components/circle.go:
+    last_write_checksum: sha1:f59bfa8e1be914affc0606670c2097c53cf6e4c1
+  Tests/mockserver/internal/sdk/models/components/circularunion.go:
+    last_write_checksum: sha1:5e10f4fd248b3d5efe83c412b16d85fdaba2e9a5
+  Tests/mockserver/internal/sdk/models/components/color.go:
+    last_write_checksum: sha1:d73282b709bbfcbde3a6f067764703d522142eab
+  Tests/mockserver/internal/sdk/models/components/disriminatedunionwithonemember.go:
+    last_write_checksum: sha1:a86f006be5681c2d322fe96a9dd4f0b0247f2cdd
+  Tests/mockserver/internal/sdk/models/components/enum.go:
+    last_write_checksum: sha1:67ab4ea6146ffc403776a804541c215d532c78b3
+  Tests/mockserver/internal/sdk/models/components/errortype2.go:
+    last_write_checksum: sha1:b524c0ca72e5cf36d702262f58cf4100cf416fed
+  Tests/mockserver/internal/sdk/models/components/escalation.go:
+    last_write_checksum: sha1:c5aa83c9d40b0a795c7af0c4f69b4571902baab3
+  Tests/mockserver/internal/sdk/models/components/exhaustiveobject.go:
+    last_write_checksum: sha1:489127e2f9182c654df68b0a5df6e1b85e5b79f2
+  Tests/mockserver/internal/sdk/models/components/file.go:
+    last_write_checksum: sha1:a8eb000d20a81070b5266d149fc190b9f87661e1
+  Tests/mockserver/internal/sdk/models/components/gender.go:
+    last_write_checksum: sha1:6b5b03eb4d72e110057c28689e1b941a1e353f7d
+  Tests/mockserver/internal/sdk/models/components/httpmetadata.go:
+    last_write_checksum: sha1:9e4b58e3bb54db4360421109c2e169741499be16
+  Tests/mockserver/internal/sdk/models/components/mcppolicy.go:
+    last_write_checksum: sha1:2bcdd28c2797c779e7c4e8efa0e54ccd025176bd
+  Tests/mockserver/internal/sdk/models/components/metadata.go:
+    last_write_checksum: sha1:e6dae71b55c3fde90915c154aec1acbcdd62a726
+  Tests/mockserver/internal/sdk/models/components/metadataany.go:
+    last_write_checksum: sha1:3cf587d6c3fb2b57e4d89f5baaf79b172bff2a8e
+  Tests/mockserver/internal/sdk/models/components/namespaceconflicttest.go:
+    last_write_checksum: sha1:64a27e97b8ddc18330a3f7bc340c3a61cf482ee1
+  Tests/mockserver/internal/sdk/models/components/namespacetypestest.go:
+    last_write_checksum: sha1:eb7b0aaf5e9c424aa94fdbf317721c29a7fc3c34
+  Tests/mockserver/internal/sdk/models/components/objwithrenamedproperties.go:
+    last_write_checksum: sha1:0f802cd676b7110876d547ca401ad560657f4a8e
+  Tests/mockserver/internal/sdk/models/components/oneofwithfactoredoutproperties.go:
+    last_write_checksum: sha1:c9a3c38c1e82ef26b0291391486ffa7fc6fcd00b
+  Tests/mockserver/internal/sdk/models/components/policystep.go:
+    last_write_checksum: sha1:fbe39a10465e5150c315ab1f29bc21f27bcbdf29
+  Tests/mockserver/internal/sdk/models/components/rectangle.go:
+    last_write_checksum: sha1:0060fa72430a51cc09b7ab9c503efea75fcc82a5
+  Tests/mockserver/internal/sdk/models/components/recursiveformfield.go:
+    last_write_checksum: sha1:38e5b5da8e0ae6c3384a2b30c3b99fe406ae09d7
+  Tests/mockserver/internal/sdk/models/components/reviewtask.go:
+    last_write_checksum: sha1:6307b9681565aa2921e4c8ce4885cf256020526e
+  Tests/mockserver/internal/sdk/models/components/security.go:
+    last_write_checksum: sha1:a2f48138dc300fdafb5a132faa4568407450fcb4
+  Tests/mockserver/internal/sdk/models/components/shape.go:
+    last_write_checksum: sha1:a5681815325712dfbabfe6a0813a6a1bc6b5a274
+  Tests/mockserver/internal/sdk/models/components/shaperequest.go:
+    last_write_checksum: sha1:84f9a2e4f285704779dc141a5e21e2ddd4a8205d
+  Tests/mockserver/internal/sdk/models/components/simpleobject.go:
+    last_write_checksum: sha1:25fb9b1f98654af76ffa25ddc803be297594237d
+  Tests/mockserver/internal/sdk/models/components/someunion.go:
+    last_write_checksum: sha1:072e126922fe8eadd5c9b13e60aae4270ad06cb0
+  Tests/mockserver/internal/sdk/models/components/taggederror1.go:
+    last_write_checksum: sha1:afafda28c0a6df5c91b329f2c4cd88ef0a14ca51
+  Tests/mockserver/internal/sdk/models/components/taggederror2.go:
+    last_write_checksum: sha1:63472ffccd3b22f0e8840f725d86108cee59f7a6
+  Tests/mockserver/internal/sdk/models/components/taskresponse.go:
+    last_write_checksum: sha1:1853ed99c9300e4916f92f2a9e86149c73210b3c
+  Tests/mockserver/internal/sdk/models/components/templatebracestest.go:
+    last_write_checksum: sha1:db2dce5059873779e78a08b24887ef7098dac4af
+  Tests/mockserver/internal/sdk/models/components/test2request.go:
+    last_write_checksum: sha1:e50807dd9105c62c1330d60509eaccec5fdc791d
+  Tests/mockserver/internal/sdk/models/components/test2response.go:
+    last_write_checksum: sha1:600ae7f707978020f79ce541ba1ed3da9bcd25da
+  Tests/mockserver/internal/sdk/models/components/triplenamespaceconflicttest.go:
+    last_write_checksum: sha1:6f051f6bf4d483b19c5eb5c3f829d4eef45ff101
+  Tests/mockserver/internal/sdk/models/components/user.go:
+    last_write_checksum: sha1:3a001b1ba2dbad5fabebfb5be54f11a88e820d5f
+  Tests/mockserver/internal/sdk/models/components/variantrecord.go:
+    last_write_checksum: sha1:d44922b3832e3ceec3630f9550cf601748866ee3
+  Tests/mockserver/internal/sdk/models/foo/animal.go:
+    last_write_checksum: sha1:c36e092569363487fc029dc71160bedfc57f6a81
+  Tests/mockserver/internal/sdk/models/foo/cat.go:
+    last_write_checksum: sha1:bc314ca2202e67b69439d9f205553b53c14ed946
+  Tests/mockserver/internal/sdk/models/foo/dog.go:
+    last_write_checksum: sha1:bb15363dc1115099ed975780d50bfa43d9cef520
+  Tests/mockserver/internal/sdk/models/foo/organization.go:
+    last_write_checksum: sha1:6dabeef4cb53770b2df3d2b5f99fea00a50348fc
+  Tests/mockserver/internal/sdk/models/foo/pet.go:
+    last_write_checksum: sha1:1b3e0e62262d1047e72558eec6bbcbc5ce293ff8
+  Tests/mockserver/internal/sdk/models/foo/petowner.go:
+    last_write_checksum: sha1:2a48d163db8500179186ecd4359a65cb9c857c82
+  Tests/mockserver/internal/sdk/models/foo/petspecies.go:
+    last_write_checksum: sha1:b201788833b1f4380fbbb277f06f90c4d70f246c
+  Tests/mockserver/internal/sdk/models/operations/auth.go:
+    last_write_checksum: sha1:7da455a48033fea2d622a98597fa36a90b0b9b60
+  Tests/mockserver/internal/sdk/models/operations/binaryandstringupload.go:
+    last_write_checksum: sha1:abbd174263b69f5b19baaec3685c1cfd4375aea6
+  Tests/mockserver/internal/sdk/models/operations/chat.go:
+    last_write_checksum: sha1:760b8c08c260359b12687db102ad6d4dafbf9413
+  Tests/mockserver/internal/sdk/models/operations/createnamespaceconflict.go:
+    last_write_checksum: sha1:c78a9d0dbb60e9e2e14aeb9d8d9ac5a6faf3c001
+  Tests/mockserver/internal/sdk/models/operations/createsinglenamespacefoopet.go:
+    last_write_checksum: sha1:3ea5c64c91268f51168dbb11faee27ea15da2233
+  Tests/mockserver/internal/sdk/models/operations/createuser.go:
+    last_write_checksum: sha1:a0fdcd0729e054c6dada6c53884f0d99bed4c2ac
+  Tests/mockserver/internal/sdk/models/operations/createwithunion.go:
+    last_write_checksum: sha1:7a819715f99cb337701d808cc11cacb10fae953f
+  Tests/mockserver/internal/sdk/models/operations/deleteuser.go:
+    last_write_checksum: sha1:b0665ff7c41ebdb6839fbaa6656bea219db9dbb7
+  Tests/mockserver/internal/sdk/models/operations/deprecated1.go:
+    last_write_checksum: sha1:c2581269371cdfe81cfd8e15ca0960ca9e20b53f
+  Tests/mockserver/internal/sdk/models/operations/getasset.go:
+    last_write_checksum: sha1:49d3d2514069c4f78653865dad1c113075863779
+  Tests/mockserver/internal/sdk/models/operations/getbinarydefaultresponse.go:
+    last_write_checksum: sha1:331cef575236e31d4bf3ae9a8b283b59f0f0ce03
+  Tests/mockserver/internal/sdk/models/operations/getduplicateexportcollision.go:
+    last_write_checksum: sha1:a81cf4f996bada748cb4a10762c2515aa7243c37
+  Tests/mockserver/internal/sdk/models/operations/getemptyobjecterror.go:
+    last_write_checksum: sha1:32be70baf90911ec34663d2ccf877b083a8be99f
+  Tests/mockserver/internal/sdk/models/operations/geterrorinunion.go:
+    last_write_checksum: sha1:8161fa7985685f14020c67fb299f0889d6be3734
+  Tests/mockserver/internal/sdk/models/operations/geterroronlyexample.go:
+    last_write_checksum: sha1:324898c608861ec1891bc1b73ed0e5b3cf4fdde3
+  Tests/mockserver/internal/sdk/models/operations/getfullyflattenedrequest.go:
+    last_write_checksum: sha1:a140237f1484275006a354ff129e124486b85ad8
+  Tests/mockserver/internal/sdk/models/operations/getnamedprimitiveunion.go:
+    last_write_checksum: sha1:fa54b1ac419add19e68fc4e152e38b21a4d22e50
+  Tests/mockserver/internal/sdk/models/operations/getnamespaceanimal.go:
+    last_write_checksum: sha1:94bb62bad73b53ecfa1adc456e9b9bf524809a22
+  Tests/mockserver/internal/sdk/models/operations/getnamespaceconflict.go:
+    last_write_checksum: sha1:a8f378eea7f69944bf1cbb089f98ea1df0af981d
+  Tests/mockserver/internal/sdk/models/operations/getnamespaceorganization.go:
+    last_write_checksum: sha1:c900fef31a4a86df9a9b3e86a8ca703425d4e55c
+  Tests/mockserver/internal/sdk/models/operations/getnamespacetypes.go:
+    last_write_checksum: sha1:ef41db0a67171144594cf89657e0e23e599a526e
+  Tests/mockserver/internal/sdk/models/operations/getnamespacevehicle.go:
+    last_write_checksum: sha1:131b7d70228788066f8b4a2cef37d18181138f50
+  Tests/mockserver/internal/sdk/models/operations/getnestedintegerstring.go:
+    last_write_checksum: sha1:b28228a5c8bc612c53461f24de2b48306b3a1e03
+  Tests/mockserver/internal/sdk/models/operations/getpetowners.go:
+    last_write_checksum: sha1:7f269ef15fa48bf3481db6d8a66732027dd71cd3
+  Tests/mockserver/internal/sdk/models/operations/getpolymorphism.go:
+    last_write_checksum: sha1:194ec701e708f199e804255f1ca1844a8804b959
+  Tests/mockserver/internal/sdk/models/operations/getpositionaldefault.go:
+    last_write_checksum: sha1:9cb84c706939ce7b31a730a9c7d2c5490538686e
+  Tests/mockserver/internal/sdk/models/operations/getrequestbodyflattenedaway.go:
+    last_write_checksum: sha1:c9cf0d9205aab37c1a78a4eddba95a23438c5cc1
+  Tests/mockserver/internal/sdk/models/operations/getsinglenamespacebarpet.go:
+    last_write_checksum: sha1:8feb5970564c85bb8eb6e72203c2958feee7c8fd
+  Tests/mockserver/internal/sdk/models/operations/getsinglenamespacefoopet.go:
+    last_write_checksum: sha1:9b681d56ad2cd757783c611dcfc557bcc9d0df74
+  Tests/mockserver/internal/sdk/models/operations/gettriplenamespaceconflict.go:
+    last_write_checksum: sha1:4ce47047f9afbc63bf37f792e113f299964c30f2
+  Tests/mockserver/internal/sdk/models/operations/getunionerrors.go:
+    last_write_checksum: sha1:9e5c19d7561929f6566c19dc20c09b772fe92a05
+  Tests/mockserver/internal/sdk/models/operations/getuser.go:
+    last_write_checksum: sha1:9c67b9418a1091a7a687f2a5d80fc3e824770a9b
+  Tests/mockserver/internal/sdk/models/operations/listtest1.go:
+    last_write_checksum: sha1:1bd6a36e09e3ab85d3b1161d33fba71a134ee26f
+  Tests/mockserver/internal/sdk/models/operations/login.go:
+    last_write_checksum: sha1:71c3b73bf16edf6a067a61f75fee8fec5efd19f8
+  Tests/mockserver/internal/sdk/models/operations/nestedgroupop.go:
+    last_write_checksum: sha1:4fe1d0dffdde6130099ed577fc5770514ab28d6d
+  Tests/mockserver/internal/sdk/models/operations/operationwithleadingandtrailingunderscores.go:
+    last_write_checksum: sha1:89503141d25abf9fdb13418aa53264b79721fccd
+  Tests/mockserver/internal/sdk/models/operations/parenthesesinpathallowed.go:
+    last_write_checksum: sha1:5a5624228e50a8258b4d1b4c730e302cd6b963d6
+  Tests/mockserver/internal/sdk/models/operations/postfile.go:
+    last_write_checksum: sha1:a300eff2fd5abd753f5e4224dcb63dedb2e073fb
+  Tests/mockserver/internal/sdk/models/operations/postfilewithencoding.go:
+    last_write_checksum: sha1:4e253bbd63947bf09118cc96e6de71758cd4ac11
+  Tests/mockserver/internal/sdk/models/operations/posttest2.go:
+    last_write_checksum: sha1:35f2b762d462ab50892979f46aae611e3b4e2304
+  Tests/mockserver/internal/sdk/models/operations/putnamespaceconflict.go:
+    last_write_checksum: sha1:215ad5510995ed33b561108377cf92ebe25c557c
+  Tests/mockserver/internal/sdk/models/operations/renderasset.go:
+    last_write_checksum: sha1:fdfd8b7d8c8d68be9347be9427d98df24337c129
+  Tests/mockserver/internal/sdk/models/operations/rootgroupop.go:
+    last_write_checksum: sha1:912e9685ab8e556f4b481a0637b5453f41e776d4
+  Tests/mockserver/internal/sdk/models/operations/subgroupop.go:
+    last_write_checksum: sha1:4bf46599b9f0c1cfa33399c873b64069efa5d966
+  Tests/mockserver/internal/sdk/models/operations/testendpoint.go:
+    last_write_checksum: sha1:308babae6a1fb2e6114d1bcaa84646a6d6d40514
+  Tests/mockserver/internal/sdk/models/operations/testenumformats.go:
+    last_write_checksum: sha1:a9674f11dd98366dc8156b5fff03fad60bf57f0a
+  Tests/mockserver/internal/sdk/models/operations/updateuser.go:
+    last_write_checksum: sha1:f8f0d0ac06d72e4604943b3bd4e8f603b711548d
+  Tests/mockserver/internal/sdk/models/operations/urlvalidationstresstest.go:
+    last_write_checksum: sha1:834fed46ba1ec6da00b794ee4d94c1d9b46abaf0
+  Tests/mockserver/internal/sdk/models/operations/validate.go:
+    last_write_checksum: sha1:0dd4f2c6ab9fe25f8fddbfc1d852b0d051eee2b8
+  Tests/mockserver/internal/sdk/models/sdkerrors/badrequestresponseerror.go:
+    last_write_checksum: sha1:38c6aa4849bbdd5a39e0f040ef0a32309b522b77
+  Tests/mockserver/internal/sdk/models/sdkerrors/error.go:
+    last_write_checksum: sha1:fc2bb5d6f6ae9744affabe9e9b43ed3531a74820
+  Tests/mockserver/internal/sdk/models/sdkerrors/errortype1.go:
+    last_write_checksum: sha1:b351b483259e6ffb71d4ddbb990454c4f01f1cf7
+  Tests/mockserver/internal/sdk/models/sdkerrors/errortype2.go:
+    last_write_checksum: sha1:9ea6e81c58a796604d8f871f7f61631f2e5f82c9
+  Tests/mockserver/internal/sdk/models/sdkerrors/failedresponseerror.go:
+    last_write_checksum: sha1:e0853306a2c94cadfac3ff65032e0ac0e837d06e
+  Tests/mockserver/internal/sdk/models/sdkerrors/geterrorinunion.go:
+    last_write_checksum: sha1:3c8d4367795419eb9212e73677784ebce9c01c48
+  Tests/mockserver/internal/sdk/models/sdkerrors/getunionerrors.go:
+    last_write_checksum: sha1:52c567c65961272decd67749942f62f444194dae
+  Tests/mockserver/internal/sdk/models/sdkerrors/requesttimeouterror.go:
+    last_write_checksum: sha1:e7ac819e142cacbe4a87fa1ff3bc2bd1a1ecb7de
+  Tests/mockserver/internal/sdk/models/sdkerrors/taggederror1.go:
+    last_write_checksum: sha1:0341a8338fa8b790bd1a8af644ca88d46f465dae
+  Tests/mockserver/internal/sdk/models/sdkerrors/taggederror2.go:
+    last_write_checksum: sha1:a2dad41a456387b6ce39674490353f38d4703550
+  Tests/mockserver/internal/sdk/models/sdkerrors/test2responseerror.go:
+    last_write_checksum: sha1:50272c105368b303ea403d0a971da44c464ef2ca
+  Tests/mockserver/internal/sdk/models/webhooks/paymentcreated.go:
+    last_write_checksum: sha1:7f1a4931743137b143a5abd572896a4de68881a1
+  Tests/mockserver/internal/sdk/models/webhooks/paymentupdated.go:
+    last_write_checksum: sha1:362f947f1bdffa84db39c905024a81f58308b2d3
+  Tests/mockserver/internal/sdk/optionalnullable/optionalnullable.go:
+    last_write_checksum: sha1:58d775c91b1a5ef5149b625286e4f35b96bb6f7f
+  Tests/mockserver/internal/sdk/optionalnullable/optionalnullable_test.go:
+    last_write_checksum: sha1:bc65a2684a85ad0d79c7643836c17a222adf1082
+  Tests/mockserver/internal/sdk/types/bigint.go:
+    last_write_checksum: sha1:49b004005d0461fb04b846eca062b070b0360b31
+  Tests/mockserver/internal/sdk/types/date.go:
+    last_write_checksum: sha1:3036a2e1ed15a1d484c093367eba000c38f384d0
+  Tests/mockserver/internal/sdk/types/datetime.go:
+    last_write_checksum: sha1:196d050af6450669214e9ae4fd28e56263ae2b5d
+  Tests/mockserver/internal/sdk/types/decimal.go:
+    last_write_checksum: sha1:54f1f8c0d89d6ef048805121f97c6937404c5d51
+  Tests/mockserver/internal/sdk/types/jsonl/jsonl.go:
+    last_write_checksum: sha1:15fb778e0fa6c7b4c228431af3d03b9819b8fd94
+  Tests/mockserver/internal/sdk/types/pointers.go:
+    last_write_checksum: sha1:fc2275ea006257ba9ba4ff6f2a2cdb6205371eef
+  Tests/mockserver/internal/sdk/types/stream/stream.go:
+    last_write_checksum: sha1:c48811a5243fa7f9e23c67966b140c52614b58bd
+  Tests/mockserver/internal/sdk/utils/json.go:
+    last_write_checksum: sha1:22904cb9788737f288acdab97255bc78d37531bc
+  Tests/mockserver/internal/sdk/utils/reflect.go:
+    last_write_checksum: sha1:1e3a0ca0387685b6b21c0a6a75650b8611c76ee3
+  Tests/mockserver/internal/sdk/utils/sort.go:
+    last_write_checksum: sha1:a9d390de086ad13841c7d154e97d314e6ae2d285
+  Tests/mockserver/internal/server/doc.go:
+    last_write_checksum: sha1:71ca1bebc409ffcb7ed573f4bfc85f1d2cb76252
+  Tests/mockserver/internal/server/generated_handlers.go:
+    last_write_checksum: sha1:dbaa2e7beedda2a3e0ef373939f0424577cb2666
+  Tests/mockserver/internal/server/internal_handlers.go:
+    last_write_checksum: sha1:6b31fdc2a316735bd028bb822859a175d837fc5f
+  Tests/mockserver/internal/server/server.go:
+    last_write_checksum: sha1:d97000314c64b937ff7a243cbc051c5591ab8722
+  Tests/mockserver/internal/server/server_option.go:
+    last_write_checksum: sha1:f787e17525cbaed4d6881d02562da66a1deda9c0
+  Tests/mockserver/internal/server/templates/log/index.html.tmpl:
+    last_write_checksum: sha1:7c3fc6e6b03d80e05bc586ade52ddcb8adaee148
+  Tests/mockserver/internal/server/templates/log/operation.html.tmpl:
+    last_write_checksum: sha1:ab2894028c76b25dfe613d743a243bfd04fb279c
+  Tests/mockserver/internal/server/templates/log/style.css.tmpl:
+    last_write_checksum: sha1:474c79a94fa7d2671135e078a71c51b11f38bfae
+  Tests/mockserver/internal/tracking/requesttracker.go:
+    last_write_checksum: sha1:09963693aae5446c247cac171c284f2cdf7cfa4d
+  Tests/mockserver/main.go:
+    last_write_checksum: sha1:1267817b54decac7af35c5db3f4d865eb628547d
+  USAGE.md:
+    last_write_checksum: sha1:ba08f77ea61696060b8d7281ca03bd47fdd6e6ac
+  docs/AllOfWithFactoredOutProperties.md:
+    last_write_checksum: sha1:e58638d483990c2f2afc344af833f000f2d3d38c
+  docs/Aloof.md:
+    last_write_checksum: sha1:45010891c3cb098045fda9df893119dfd39ddbe7
+  docs/Any.md:
+    last_write_checksum: sha1:ff44902eda6babaed508179ff3a5a02059578211
+  docs/ApprovalConfig.md:
+    last_write_checksum: sha1:753b50533dc43a49e0063d565f4d2014144ae27b
+  docs/AssetImageBlock.md:
+    last_write_checksum: sha1:af0d6bef067ad8a24305d0cc6d2d89105945e041
+  docs/AssetNoteStep.md:
+    last_write_checksum: sha1:db5e5c158b695b9b98364dcd910e819200e8dbf2
+  docs/AssetOutputStep.md:
+    last_write_checksum: sha1:07ea4e9d42e4d46f21897c46bd1a296e11b48c6d
+  docs/AssetResult.md:
+    last_write_checksum: sha1:4ef25a3c23d190a7bfd9a169eadf697f70849f25
+  docs/AssetStatusStream.md:
+    last_write_checksum: sha1:a07a8665a156fec597aab1a3212e59b2b1c31ea9
+  docs/AssetStream.md:
+    last_write_checksum: sha1:df67a1e9bd99410c93aba729d3407952b3f015fc
+  docs/AssetTextBlock.md:
+    last_write_checksum: sha1:0d94af80eb950997dfbf0c002fc35eb9f090c4dc
+  docs/Attachment.md:
+    last_write_checksum: sha1:87fc5258cc7ca1f5438a5e104b7ac4420cbd6682
+  docs/AuthResponse.md:
+    last_write_checksum: sha1:8afe73a4c651f5aca3f5963919f936ef68ade8bf
+  docs/AuthSecurity.md:
+    last_write_checksum: sha1:c88e15e96cf376dd7d6ef09e3f5994c36e21e03a
+  docs/BadRequestResponseException.md:
+    last_write_checksum: sha1:6ca3330e71e462e399d3e21c0bffc69394c030d0
+  docs/Bar/Bike.md:
+    last_write_checksum: sha1:d746a92a5da88fc50b274371e606feb3f098b42b
+  docs/Bar/Car.md:
+    last_write_checksum: sha1:797252f8ea919d23685e6fa4b18b804922a9e482
+  docs/Bar/Pet.md:
+    last_write_checksum: sha1:b7e9d07c2d17945189b5a83744f457b37a8cb02b
+  docs/Bar/PetOwner.md:
+    last_write_checksum: sha1:ef834be2d4b4832acac26fe2fab4f6f99130a764
+  docs/Bar/PetStatus.md:
+    last_write_checksum: sha1:5af4af1d3f072d15ac77643b88baabb1b2c74475
+  docs/Bar/Vehicle.md:
+    last_write_checksum: sha1:de240eb9ba47188f3d713eda4c00b52027f49a44
+  docs/BaseUser.md:
+    last_write_checksum: sha1:ea9bc4057ade29e65c7b572d7afd759db53033af
+  docs/Baz/Namespaced.md:
+    last_write_checksum: sha1:015aae9b965310f7312af0dfb8c1a707706e8282
+  docs/Baz/Pet.md:
+    last_write_checksum: sha1:53c2d54e1b765e6162fc7241e869a5a8486d93cb
+  docs/BinaryAndStringUploadRequest.md:
+    last_write_checksum: sha1:caa47476b83d44251e75690538230cff0c7a8fd9
+  docs/BinaryAndStringUploadResponse.md:
+    last_write_checksum: sha1:490793eeb27ea584d1dfc8126635390616ae7d4a
+  docs/Boole.md:
+    last_write_checksum: sha1:4556580cc8afaa79a36836ffd7ae8edaaa4040f0
+  docs/ChatAgentRequest.md:
+    last_write_checksum: sha1:5757c356e54f516ae20686f0170a92156dc4a924
+  docs/ChatModelRequest.md:
+    last_write_checksum: sha1:8fbe7000afffb9750156dc7fea4bbbeb62d9aec6
+  docs/ChatRequest.md:
+    last_write_checksum: sha1:9a0efb5e8b1167548bbdd60629d6e8df2880f674
+  docs/ChatResponse.md:
+    last_write_checksum: sha1:26d241a219c4aaa1b1c9d2a6ef8bf841aa07d6f6
+  docs/ChatResponseBody.md:
+    last_write_checksum: sha1:b67a1fb4e70d3f905d121845252f72ea517a0735
+  docs/ChatStream.md:
+    last_write_checksum: sha1:7a31163386395817724594bd2cb7041cd64c9624
+  docs/Circle.md:
+    last_write_checksum: sha1:9a8f0398fb67c000ed38610d544fd0529156caa3
+  docs/CircularUnion.md:
+    last_write_checksum: sha1:fb7466f3b53b84bd1c83f653b6f6ce193ef30eff
+  docs/ClientError.md:
+    last_write_checksum: sha1:22f9bf65748c62576219ea0a13cacfe761f548af
+  docs/Color.md:
+    last_write_checksum: sha1:6808005ab8ec34643c2e3a6469a698a51fec8861
+  docs/Content.md:
+    last_write_checksum: sha1:bdd01ee2cce8cd3c90911fe8467e5d181ea25ce4
+  docs/CreateNamespaceConflictResponse.md:
+    last_write_checksum: sha1:d76b358869f458bb729a06bbd95e9e1a047bad34
+  docs/CreateSingleNamespaceFooPetResponse.md:
+    last_write_checksum: sha1:d6e26bdbd9a54cb30a2c928315897324dd09f03a
+  docs/CreateUserResponse.md:
+    last_write_checksum: sha1:2967efd17299a16e8214d88fa10023509f5c8456
+  docs/CreateWithUnionRequest.md:
+    last_write_checksum: sha1:72669999a7c660fe5b1a996ef841a4c6317250d3
+  docs/CreateWithUnionResponse.md:
+    last_write_checksum: sha1:baf70584a855a17d96fb23115cd72d689334c33e
+  docs/CreateWithUnionResponseBody.md:
+    last_write_checksum: sha1:4759317b8fe2b6a190320b63f1ca52f11acec58e
+  docs/Data.md:
+    last_write_checksum: sha1:8d4b59c7737da06b6466f3126a33551c269c3d83
+  docs/DeleteUserRequest.md:
+    last_write_checksum: sha1:9bea5fa4ba26e0984a3cc81659617a317b3475eb
+  docs/DeleteUserResponse.md:
+    last_write_checksum: sha1:6618340564614efa4fc9a5d9b9d6aaebc7093101
+  docs/Deprecated1Response.md:
+    last_write_checksum: sha1:48faa1b0bf6932a7eca244ad48c9208c3ce84580
+  docs/Detail.md:
+    last_write_checksum: sha1:5a9f45f356a8f0cbda4b7dd6d2ef1aea6b7debf3
+  docs/DetailUnion.md:
+    last_write_checksum: sha1:1f388ead1d7160105dd6880042d5641994855896
+  docs/DisriminatedUnionWithOneMember.md:
+    last_write_checksum: sha1:9d200f7370b82a6489bab133c56bbf0e47856816
+  docs/Emoji.md:
+    last_write_checksum: sha1:36f033fa72cf9dbf2aa36264fb2944ff52df1bdc
+  docs/Enum.md:
+    last_write_checksum: sha1:e40b03698b4c2aa7999911d61e9c8f9748342832
+  docs/ErrorType1.md:
+    last_write_checksum: sha1:94fcf82f3ab47432615a4789519214e8fbf880c6
+  docs/ErrorType2.md:
+    last_write_checksum: sha1:c28ad3d89f080d7a8a4ac96d710c489efab747ac
+  docs/ErrorType2Error.md:
+    last_write_checksum: sha1:98c29a48c3df4eada4e9c23d842900710015f768
+  docs/ErrorsError.md:
+    last_write_checksum: sha1:7dff8149032bab768e6371609dc739daba9748c9
+  docs/Escalation.md:
+    last_write_checksum: sha1:08143df95a90de565171387113a59d79a7a442d3
+  docs/ExhaustiveObject.md:
+    last_write_checksum: sha1:8ac4e3f07725f848d65ac3cc8c5d322b92a37582
+  docs/FailedResponseException.md:
+    last_write_checksum: sha1:22795a80a986d15591d0d6f980b5c9e3c60102f2
+  docs/File.md:
+    last_write_checksum: sha1:7d2d993163f4692560aedfcb9d194d4ffc52e398
+  docs/Foo/Address.md:
+    last_write_checksum: sha1:4726fa8a012be818d8fc6f89c937af37b4013071
+  docs/Foo/Animal.md:
+    last_write_checksum: sha1:c94df27766e2274e10453bc8f81e91d68b2bdeed
+  docs/Foo/Cat.md:
+    last_write_checksum: sha1:a607d6d2f6cc450662094d2da1ea4272e5652e88
+  docs/Foo/CatAnimalType.md:
+    last_write_checksum: sha1:8a0f4c9b1171ef11b1f38943777f4c722cb30977
+  docs/Foo/Department.md:
+    last_write_checksum: sha1:8cb847eda2f158cd1c5cbe7bf6bd6d38204afa91
+  docs/Foo/Dog.md:
+    last_write_checksum: sha1:fa5286e59d17a4e22498f8d7b2ae9a7eca16b8c1
+  docs/Foo/DogAnimalType.md:
+    last_write_checksum: sha1:f9f886b6221d9bcd600a7b8296ff918ccf54c1f3
+  docs/Foo/Location.md:
+    last_write_checksum: sha1:174c3e2472469c8ee9645da4eee6f5c9eb0480cc
+  docs/Foo/Organization.md:
+    last_write_checksum: sha1:de484d778d2b1d6f16832138ba5939745e6f521c
+  docs/Foo/Pet.md:
+    last_write_checksum: sha1:7ec40ec9d6407c66f0700a53f0def6c01a126a15
+  docs/Foo/PetOwner.md:
+    last_write_checksum: sha1:f1c92e022e455f6e80f21c2d83fe1532441111e2
+  docs/Foo/PetSpecies.md:
+    last_write_checksum: sha1:388edc7d52c889c95ed5fc63b9eb8c7929ba3200
+  docs/Gender.md:
+    last_write_checksum: sha1:b8910d5ae1408998075613f33b42b2b2fdb14cb7
+  docs/GetAssetRequest.md:
+    last_write_checksum: sha1:10eff78568e99a24b73a8c08c177af2c29a59b87
+  docs/GetAssetResponse.md:
+    last_write_checksum: sha1:aedaf277f29097d7228e45d81637b65c728c76dd
+  docs/GetBinaryDefaultResponseResponse.md:
+    last_write_checksum: sha1:2717182ecdda115e19e0385baa4f6a891042de36
+  docs/GetDuplicateExportCollisionResponse.md:
+    last_write_checksum: sha1:648b71acd0192da173b4345e2fb08c900f056acd
+  docs/GetDuplicateExportCollisionResponseBody.md:
+    last_write_checksum: sha1:455853f0670d4642b6064c112453bbbfc104918c
+  docs/GetEmptyObjectErrorResponse.md:
+    last_write_checksum: sha1:96376a1584f3f3a6c27b39d03d2ef88483345047
+  docs/GetEmptyObjectErrorResponseBody.md:
+    last_write_checksum: sha1:78d60807a6d37e4de311501225c19592aece8e4a
+  docs/GetErrorInUnionInternalServerError.md:
+    last_write_checksum: sha1:2a573f26d37b9eb22d597a0ea726a29cf8ec797d
+  docs/GetErrorInUnionResponse.md:
+    last_write_checksum: sha1:fe340b7058e8a0ca1e41ca478d878f1586df8df8
+  docs/GetErrorOnlyExampleResponse.md:
+    last_write_checksum: sha1:9bf1e50cd49cff6dc029dcb2c00390e05cd3f77c
+  docs/GetErrorOnlyExampleResponseBody.md:
+    last_write_checksum: sha1:ceb89007e7b3736230651214e60706487a8de3ae
+  docs/GetFullyFlattenedRequestRequest.md:
+    last_write_checksum: sha1:f2385a8d80b2fc3a00ccb05eca56ecac3a6accd6
+  docs/GetFullyFlattenedRequestRequestBody.md:
+    last_write_checksum: sha1:389c3db692329fc40e0b48f5334c5f2a8d9052a0
+  docs/GetFullyFlattenedRequestResponse.md:
+    last_write_checksum: sha1:7c126c35c84a35bcfae4ff9e48e387e74e988892
+  docs/GetNamedPrimitiveUnionResponse.md:
+    last_write_checksum: sha1:e9abb0e5b680eb34176414c244a80edb2503903d
+  docs/GetNamespaceAnimalResponse.md:
+    last_write_checksum: sha1:b3fdaf1434c2cda50393df4518ff3e845df562c1
+  docs/GetNamespaceConflictResponse.md:
+    last_write_checksum: sha1:ea1897ab6640f0b346d33c6deee6d0bfa0efb5fa
+  docs/GetNamespaceOrganizationResponse.md:
+    last_write_checksum: sha1:599f49022dfc3d1041b097f9cca7c9135584cfdb
+  docs/GetNamespaceTypesResponse.md:
+    last_write_checksum: sha1:2dd6f5bd7b43e86693fa55851ac1311758e8bb4f
+  docs/GetNamespaceVehicleResponse.md:
+    last_write_checksum: sha1:d58d163996634528acf10eb60d991e90799eec7b
+  docs/GetNestedIntegerStringResponse.md:
+    last_write_checksum: sha1:32dac31c708455609541c3b3d64d8e17b6c9e615
+  docs/GetPetOwnersResponse.md:
+    last_write_checksum: sha1:61878fdccf9c02a27202f84c65200b5a5e681ff0
+  docs/GetPetOwnersResponseBody.md:
+    last_write_checksum: sha1:88ef4e7f436b9fcc7bcbb1b138dd818734fa4830
+  docs/GetPolymorphismResponse.md:
+    last_write_checksum: sha1:90828e46737ae0631d9247123796b5d057c73cd3
+  docs/GetPolymorphismResponseBody.md:
+    last_write_checksum: sha1:cba7ec6e24fe207ecdd16455bbaaac35b779f053
+  docs/GetPositionalDefaultRequest.md:
+    last_write_checksum: sha1:8c51ef8cb78b31d1ccd47dcaa437a3746af9035f
+  docs/GetPositionalDefaultResponse.md:
+    last_write_checksum: sha1:a7a161926ef1f294fb72d84302cbd7949166d5ce
+  docs/GetRequestBodyFlattenedAwayRequest.md:
+    last_write_checksum: sha1:67ad04a2055e32729f6bb929cba17b64b733eb6c
+  docs/GetRequestBodyFlattenedAwayResponse.md:
+    last_write_checksum: sha1:bd1030c8ace94e4c9049f721eb570c9c4e5ff254
+  docs/GetSingleNamespaceBarPetResponse.md:
+    last_write_checksum: sha1:c2adae34d987e7f04d807b0b0baf583636fb1eb7
+  docs/GetSingleNamespaceFooPetResponse.md:
+    last_write_checksum: sha1:a403305f903547fe1ac5c612e4ef2efc5353a623
+  docs/GetTripleNamespaceConflictResponse.md:
+    last_write_checksum: sha1:a68fb06c318416068f8a0a95a86a3bd633b2e654
+  docs/GetUnionErrorsInternalServerError.md:
+    last_write_checksum: sha1:2d2666cbf93a9b5f747f9c191f66e566ad33e7bc
+  docs/GetUnionErrorsRequest.md:
+    last_write_checksum: sha1:2f8313329c90a7056f33657cce00bf01f37e7df5
+  docs/GetUnionErrorsResponse.md:
+    last_write_checksum: sha1:60a2fc4928932d5e5f7d3bfd2c3c2903d02d7234
+  docs/GetUnionErrorsResponseBody.md:
+    last_write_checksum: sha1:463cd9914fbed28f1cde7c0b454a00ffe9a6b2a5
+  docs/GetUserRequest.md:
+    last_write_checksum: sha1:0eb3a6575cb8e34b1e22656dadd480ce20ae5f59
+  docs/GetUserResponse.md:
+    last_write_checksum: sha1:16ebbbdb44cc4a27968990b3ddf72325a76ca4c1
+  docs/HTTPMetadata.md:
+    last_write_checksum: sha1:08fe4d295519e310847d7500b27fd60eb5124293
+  docs/HeroWidth.md:
+    last_write_checksum: sha1:e89fdea363fd6d32fc67d0314da2bdd3d27de972
+  docs/Icon.md:
+    last_write_checksum: sha1:7e37f9980791bf36a21b4123d3a9ff4c959fd257
+  docs/ImageRecord.md:
+    last_write_checksum: sha1:5b80e7ae9a49f9368394632bb018e9646a9e0d46
+  docs/Int32Enum.md:
+    last_write_checksum: sha1:451a4b11bd5305037d9d79c81451d364020987c8
+  docs/IntEnum.md:
+    last_write_checksum: sha1:6a14c290ffe2dd3f7ace54c32c8c300b01a718ed
+  docs/IntegerMapFormat.md:
+    last_write_checksum: sha1:4de210fd83124f08a122fcc615ecb93002785ffa
+  docs/IntegerPartialMapFormat.md:
+    last_write_checksum: sha1:952f8713d9276fc1552833130d01a0d8eaabd39f
+  docs/ListTest1Request.md:
+    last_write_checksum: sha1:622686ace727b1b292048c4697b0832cadbd13c4
+  docs/ListTest1Response.md:
+    last_write_checksum: sha1:b29bf86c61ae7151951c5d89e0d4f4174e1d63cf
+  docs/ListTest1ResponseBody.md:
+    last_write_checksum: sha1:71088b3856d8eb540db0e792d2be9f7054db37c4
+  docs/LoginResponse.md:
+    last_write_checksum: sha1:0dc4e377b3842fd4636520966292d1b043e9f8ff
+  docs/LoginResponseBody.md:
+    last_write_checksum: sha1:03a9dbaad9f6ecb6c6d9f225157a75eb9ff36091
+  docs/MCPPolicy.md:
+    last_write_checksum: sha1:766824f88059fb2738faadd04b99f8b3ac9b3029
+  docs/Metadata.md:
+    last_write_checksum: sha1:7888f395279209cbde58f21f3e9709baf33d69fb
+  docs/MetadataAny.md:
+    last_write_checksum: sha1:dd381c104bdd803d525929e855164bce4ce50583
+  docs/MyApiKey.md:
+    last_write_checksum: sha1:485d0e40dab6cbdfcf81c7cc3a337c866b2d4ba1
+  docs/MyObject.md:
+    last_write_checksum: sha1:a0431dcca6c41e4501a3d115e630d1b2249ad739
+  docs/NamespaceConflictTest.md:
+    last_write_checksum: sha1:c48168fd6fa2548c15a43746c7854c6e82308a8d
+  docs/NamespaceTypesTest.md:
+    last_write_checksum: sha1:ce143b918db1ca9be8b1d56554f9d63417aeada1
+  docs/NestedGroupOpResponse.md:
+    last_write_checksum: sha1:9115e9480f9d412d54d802ee4b7c0581d7530c87
+  docs/NullableIntEnum.md:
+    last_write_checksum: sha1:05f705783d5d2d580363e39e63d7e6cc1f44d479
+  docs/NullableStringEnum.md:
+    last_write_checksum: sha1:8461f68bb2a5da330b65f28c29c18483258a0a09
+  docs/ObjWithRenamedProperties.md:
+    last_write_checksum: sha1:bc88ddcf121d09d4d87f70c8d891fcfdc253fcf8
+  docs/OneOfWithFactoredOutProperties.md:
+    last_write_checksum: sha1:37c9e4a0c3b9e4926ef5fe80bd0921269c750dbe
+  docs/OneOfWithFactoredOutPropertiesAny.md:
+    last_write_checksum: sha1:34fdb3b80e4794404d01d38f0c9af81740614ba4
+  docs/OneOfWithFactoredOutPropertiesExhaustiveObject.md:
+    last_write_checksum: sha1:de17ab4fd96805f8009eb3325da73f00ee6c59af
+  docs/OneOfWithFactoredOutPropertiesHeroWidth.md:
+    last_write_checksum: sha1:c00b527a25a8b7ede135ab506a6df731bc5b201a
+  docs/OneOfWithFactoredOutPropertiesIcon.md:
+    last_write_checksum: sha1:aeb13e78a41d882881f4249f3005b40e26ff3009
+  docs/OneOfWithFactoredOutPropertiesInt32Enum.md:
+    last_write_checksum: sha1:7a75352f7ec14c03f39370fd5960f0402b877e5d
+  docs/OneOfWithFactoredOutPropertiesIntEnum.md:
+    last_write_checksum: sha1:ee7ba70c6bc3ed5652fa453bf3fd86ccb7570878
+  docs/OneOfWithFactoredOutPropertiesNullableIntEnum.md:
+    last_write_checksum: sha1:a0a01f7b26a3e9c34ebe73086836f0d129f6a9fb
+  docs/OneOfWithFactoredOutPropertiesNullableStringEnum.md:
+    last_write_checksum: sha1:35b666f1d9678031e731d67e6c170ed221eeb500
+  docs/OneOfWithFactoredOutPropertiesSimpleObject.md:
+    last_write_checksum: sha1:b3fb72ad6e59cbe490a393f3415d9e753d862a79
+  docs/OneOfWithUnionDescription.md:
+    last_write_checksum: sha1:0a77a9698ea7681c96e9c9b410b7ad8796f7aa2e
+  docs/OperationWithLeadingAndTrailingUnderscoresRequest.md:
+    last_write_checksum: sha1:bfa7b8c16ff1fe17e16ec10c9851818045e5fb8d
+  docs/OperationWithLeadingAndTrailingUnderscoresResponse.md:
+    last_write_checksum: sha1:96b9bbc57376a6754723bf1735a0f13dbdb130d3
+  docs/OutputModality.md:
+    last_write_checksum: sha1:b29759d6645eba8941f7d5ff63ed30c0111fcb7b
+  docs/ParenthesesInPathAllowedRequest.md:
+    last_write_checksum: sha1:7b33949ebf4fe7cd95be78ae9377f9c5d56fd72f
+  docs/ParenthesesInPathAllowedResponse.md:
+    last_write_checksum: sha1:cc1116835b2614008ef29dfa713fa6b0e20c1e71
+  docs/PaymentCreatedRequest.md:
+    last_write_checksum: sha1:113a84ef44e580dd62b43a721626a88fdb3de7b3
+  docs/PaymentCreatedResponse.md:
+    last_write_checksum: sha1:c25f735c5861ff657dca8e7bfa894cdbd5c6bf4c
+  docs/PaymentCreatedType.md:
+    last_write_checksum: sha1:71bec1d26a29db82b43f4523aa1a306169c00302
+  docs/PaymentUpdatedRequest.md:
+    last_write_checksum: sha1:158648dabbb87a22b63e399f16127d27c73745c2
+  docs/PaymentUpdatedResponse.md:
+    last_write_checksum: sha1:830d93c36950265f3acd4b2381d1f8e2d10909d8
+  docs/PaymentUpdatedType.md:
+    last_write_checksum: sha1:b58204e38c5d8b688192e217cab828b72d1f203e
+  docs/PolicyStep.md:
+    last_write_checksum: sha1:b8384019a9a05eaff65510710b2c488f1ef7d66b
+  docs/PostFileRequest.md:
+    last_write_checksum: sha1:1b4a7e11bd45363faad03be3cc0c97c5490fec40
+  docs/PostFileResponse.md:
+    last_write_checksum: sha1:9bb02372c93c91d06d829a7e976ff660156a1747
+  docs/PostFileWithEncodingFile.md:
+    last_write_checksum: sha1:11d8637c060e2ea8bc965842153c88838d98fabc
+  docs/PostFileWithEncodingMetadata.md:
+    last_write_checksum: sha1:6f69996d80176082d82d3a96c9615ebd338be689
+  docs/PostFileWithEncodingRequest.md:
+    last_write_checksum: sha1:e06e09fa134beca097f64b3108dd1b49d50626d0
+  docs/PostFileWithEncodingResponse.md:
+    last_write_checksum: sha1:2c11f1b168356148f03350e258825a8d06869651
+  docs/PostFileWithEncodingResponseBody.md:
+    last_write_checksum: sha1:e74874efb984f38f4caaef3fdbd137f21ea3c867
+  docs/PostTest2Request.md:
+    last_write_checksum: sha1:909110a294f61d163a934615af5a40080c4f015d
+  docs/PostTest2Response.md:
+    last_write_checksum: sha1:93ee2081eaed5adb519ae6af7f0c3aa1517ea673
+  docs/PutNamespaceConflictResponse.md:
+    last_write_checksum: sha1:735554faee357c751a66dc56b500e3bf22525606
+  docs/QueryParam2.md:
+    last_write_checksum: sha1:c3b6a5fff71c82b2590805bc4021c9baf530577c
+  docs/Rectangle.md:
+    last_write_checksum: sha1:a1f3072ed295c6940e0b5a0ecae4a98d49ac30d7
+  docs/RecursiveFormField.md:
+    last_write_checksum: sha1:6303e523be131e9e8cdee1ee81335cdd4638634a
+  docs/RecursiveFormFieldArray.md:
+    last_write_checksum: sha1:5c90fac91af8d0ccb65a92cc4044285b0d64f747
+  docs/RecursiveFormFieldNumber.md:
+    last_write_checksum: sha1:193b508bfddfcedf2f4c10ce573572cb1542e3f3
+  docs/RecursiveFormFieldText.md:
+    last_write_checksum: sha1:3278e406a24263e7fed901673911c4d316383833
+  docs/RenderAssetRequest.md:
+    last_write_checksum: sha1:1af45fc6d0a3a4b43d0d1b1f4b2df9caef122329
+  docs/RenderAssetResponse.md:
+    last_write_checksum: sha1:a604c5f8851e3da3ab37cd2794c08b603583dd56
+  docs/RequestTimeoutError.md:
+    last_write_checksum: sha1:6aacc8b69e267ca7873918d8bb59d5437b9439ef
+  docs/ResultArray.md:
+    last_write_checksum: sha1:f3361232c5cb9128bd6941cc7868a291156dda34
+  docs/ReviewTask.md:
+    last_write_checksum: sha1:16fd18e55c30f28da94ff5fda45a89ac1734d145
+  docs/RootGroupOpResponse.md:
+    last_write_checksum: sha1:818521af5323ec5aa89b8be1259a48b6637ab6a3
+  docs/Security.md:
+    last_write_checksum: sha1:d1c0cdca5742c444cedb4e142e8fde111a5a65db
+  docs/SecurityOption2.md:
+    last_write_checksum: sha1:0bf5839d7aa7fe5bbf1aa13e7fc34452457d9c99
+  docs/SecurityOption3.md:
+    last_write_checksum: sha1:d40898b39958c816ff46741aa3b08462d526cfa4
+  docs/SecurityOption4.md:
+    last_write_checksum: sha1:70bf864fa988289c5a4ab176a5a56e8b372be219
+  docs/SecurityOption5.md:
+    last_write_checksum: sha1:dbf898f80bf5bc0b300039861c1b85646fe7497e
+  docs/SecurityOption6.md:
+    last_write_checksum: sha1:cde2840e59c3b8d866528b5ef5ce263416467644
+  docs/Shape.md:
+    last_write_checksum: sha1:c404d732f055f6492ecac475b71409fc0c440258
+  docs/ShapeRequest.md:
+    last_write_checksum: sha1:dbdf4ebd45f8691e5bc931790de6135696936b0c
+  docs/SimpleAllOf.md:
+    last_write_checksum: sha1:fdadbd4be6396091421eaf7a35190f0563e562a9
+  docs/SimpleObject.md:
+    last_write_checksum: sha1:ffee79404d9c13155c3b1b3a1b2d09650229c532
+  docs/SomeUnion.md:
+    last_write_checksum: sha1:db13412ffb2a65e54e92fd9490db0f6d055ad7d2
+  docs/Status.md:
+    last_write_checksum: sha1:dc05f3f62cb4d8f73c3ce861e7cd4d9b614d41c6
+  docs/Step.md:
+    last_write_checksum: sha1:80c32997871281afa5e6e1d633c6aca5118f8d1d
+  docs/StringArrayFormat.md:
+    last_write_checksum: sha1:7ef76dd75951cbf251c302110e3568a9bba5b008
+  docs/StringMapFormat.md:
+    last_write_checksum: sha1:851018988e2379829e8f9fd179e45da5a66b9495
+  docs/StringPartialMapFormat.md:
+    last_write_checksum: sha1:ed4c684eed2957961ccfd871159de22e01a57879
+  docs/SubGroupOpResponse.md:
+    last_write_checksum: sha1:a427f3c18482f65ba25daa6819595d00004de583
+  docs/Tag.md:
+    last_write_checksum: sha1:e48e9e01ae71656af9c3eae1bf5f87883cf90364
+  docs/TaggedError1.md:
+    last_write_checksum: sha1:2fc2f497387254b56c5c64419153867243c91e4e
+  docs/TaggedError2.md:
+    last_write_checksum: sha1:d469b0516c6bdedfd46f820eab775742ccce02f8
+  docs/TaggedError2Error.md:
+    last_write_checksum: sha1:c69570d3827f1651f40b1025129b7e6d1a88e65d
+  docs/TaskResponse.md:
+    last_write_checksum: sha1:72776c34443e5c92c6eb43a92edc89415320cf10
+  docs/TemplateBracesTest.md:
+    last_write_checksum: sha1:ea3ad80af577d49122ccad92055d2b802330a481
+  docs/Test2Request.md:
+    last_write_checksum: sha1:89117c1812356e224fb7ef6a12ee5b2273116023
+  docs/Test2Response.md:
+    last_write_checksum: sha1:2e389bfc1472a5f01248a7a83cbdf3ef886d34e1
+  docs/Test2ResponseException.md:
+    last_write_checksum: sha1:9ec5852b4316677545f7473b9a789adec1331712
+  docs/TestEndpointRequest.md:
+    last_write_checksum: sha1:2c3b743dcd9fd3b959d4420b1d9b04dc402dcc5a
+  docs/TestEndpointRequestBody.md:
+    last_write_checksum: sha1:291c6b7fad1c2f3255b37455cb0946741362118f
+  docs/TestEndpointResponse.md:
+    last_write_checksum: sha1:3bf612d7bcfa2e4d9f42e31d8e9c8a21face3605
+  docs/TestEnumFormatsRequest.md:
+    last_write_checksum: sha1:09bb2df23feac97ae44215c8b2ecd268dd3534b9
+  docs/TestEnumFormatsResponse.md:
+    last_write_checksum: sha1:ed16d1cf6c03aa496af88fa06b32ad0bdc1be1a6
+  docs/TestEnumFormatsResponseBody.md:
+    last_write_checksum: sha1:f4f6b5d9b479e5b98ef331d95c193bca6cebf96c
+  docs/TextRecord.md:
+    last_write_checksum: sha1:0425028852755b70895c07857b48063fe572468d
+  docs/TripleNamespaceConflictTest.md:
+    last_write_checksum: sha1:557ce8c2d63609c0de8cdb6949cd4b9aba40d95c
+  docs/Type.md:
+    last_write_checksum: sha1:ff0d0913eab27fe631c4aa6ab1dec485e26a4d00
+  docs/UpdateUserRequest.md:
+    last_write_checksum: sha1:dda0014547a450262e2095e104197dcb1384386f
+  docs/UpdateUserResponse.md:
+    last_write_checksum: sha1:130a743c9c89b5a4a1c17450dca4a49442b8503e
+  docs/UrlValidationStressTestResponse.md:
+    last_write_checksum: sha1:5b6d46a560cda54d4be4417533bbc9ef4616f003
+  docs/User.md:
+    last_write_checksum: sha1:1fbca02eb4639824f9e15572e4c97c3556f1b483
+  docs/UserPassAuth.md:
+    last_write_checksum: sha1:6a001c0966cabda899a9f90a529c11bb01f54081
+  docs/ValidateResponse.md:
+    last_write_checksum: sha1:ff1c06587c7f34c9609262a2f647e069ea966956
+  docs/ValidateResponseBody.md:
+    last_write_checksum: sha1:1b4ecb85c1fa40e40efeb1fb65b605cd52e027bc
+  docs/VariantRecord.md:
+    last_write_checksum: sha1:fed274508204809b3e5ef6a65a7d460475a2641c
+  docs/sdks/conflicts/README.md:
+    last_write_checksum: sha1:ab690f10c4ca867766a7e57ff2bb6762efb6861c
+  docs/sdks/group/README.md:
+    last_write_checksum: sha1:769af896067d8c64a710c28dffd45892184c9670
+  docs/sdks/obsolete/README.md:
+    last_write_checksum: sha1:f08bfe2d18fa5f0e6d31c6a2aa2332ed2a3ee449
+  docs/sdks/sdk/README.md:
+    last_write_checksum: sha1:6f5985f1597533e1a9f8bbe9bf630ddcc72ad532
+  docs/sdks/singlebar/README.md:
+    last_write_checksum: sha1:f18d188d09d1f3b34b92d2f082adafdfc4bb824f
+  docs/sdks/singlefoo/README.md:
+    last_write_checksum: sha1:7136db9d4399e2c0acab01dbd365ab27db7f0982
+  docs/sdks/subgroup/README.md:
+    last_write_checksum: sha1:faa3fb6ea264d189f5286208bb7df53d8d2e464a
+  docs/sdks/tag1/README.md:
+    last_write_checksum: sha1:487424408b7ca768c493033a1b9fec04ea9daabf
+  docs/sdks/tag2/README.md:
+    last_write_checksum: sha1:c920e9c9310343e16de3bb12ea03221e11f99960
+  docs/sdks/tag3/README.md:
+    last_write_checksum: sha1:ba0a941697df04058a42dfc22147c92e3cba70c0
+  docs/sdks/tail/README.md:
+    last_write_checksum: sha1:d3afa4a285a05e8dbfd074cdb1acd48f30748ab5
+  docs/sdks/types/README.md:
+    last_write_checksum: sha1:e740327475a8c82b79622b3f4a66b5a73e8a01e8
+  global.json:
+    last_write_checksum: sha1:3ae61d8b19757b811358a5f8f3026b5c6f58af3a
+  src/Speakeasy/OpenAPI.Generators/AnalyzerReleases.Shipped.md:
+    last_write_checksum: sha1:ef57a37d145e1a61df51d0dd50bf9096866afe40
+  src/Speakeasy/OpenAPI.Generators/AnalyzerReleases.Unshipped.md:
+    last_write_checksum: sha1:f82228d801d6d065ff7d44631372eecfdc543d8d
+  src/Speakeasy/OpenAPI.Generators/Attributes/AttributeInjector.cs:
+    last_write_checksum: sha1:298f25a4978e600405c479c1bae18f71bad8dae7
+  src/Speakeasy/OpenAPI.Generators/Common/EquatableArray.cs:
+    last_write_checksum: sha1:aad990970f19baa014a01b18c9e0e4b230887707
+  src/Speakeasy/OpenAPI.Generators/Common/Helpers.cs:
+    last_write_checksum: sha1:0d5010a044f0bb2d010ce72da9d79f6caca9e78b
+  src/Speakeasy/OpenAPI.Generators/Common/IsExternalInit.cs:
+    last_write_checksum: sha1:3f59d542b85489646c99ec6f8c7a9e97beb100d5
+  src/Speakeasy/OpenAPI.Generators/Security/SecurityGenerator.cs:
+    last_write_checksum: sha1:4df4e5a30eae20acf4321047fb70801e0a9f97e8
+  src/Speakeasy/OpenAPI.Generators/Speakeasy.OpenAPI.Generators.csproj:
+    last_write_checksum: sha1:3b3dffb2d3116e65a567588e431941438116ecad
+  src/Speakeasy/OpenAPI.Generators/Union/DiscriminatedUnionGenerator.cs:
+    last_write_checksum: sha1:1f0518406b4dc2f8365b1dcf63538a8d976aebb6
+  src/Speakeasy/OpenAPI.Generators/Union/UndiscriminatedUnionGenerator.cs:
+    last_write_checksum: sha1:c03d4f7e00356f4058db15e8f698950c90ed34c7
+  src/Speakeasy/OpenAPI.Generators/Union/UnionGeneratorBase.cs:
+    last_write_checksum: sha1:a6b4a18aa6ff9f9f4a14023f5b8b1006072d3f1f
+  src/Speakeasy/OpenAPI/Conflicts.cs:
+    last_write_checksum: sha1:7ce67031aacb42861a086f50934f13c7be8d9aa7
+  src/Speakeasy/OpenAPI/Empty.cs:
+    last_write_checksum: sha1:a8dd630324acb9e57fe93f5f62ef33d8cc4081d4
+  src/Speakeasy/OpenAPI/Group.cs:
+    last_write_checksum: sha1:6b14194bae547eab78552a8f49cabe07031c51ea
+  src/Speakeasy/OpenAPI/Hooks/ClientCredentials/ClientCredentials.cs:
+    last_write_checksum: sha1:b1e08d04b6ba4c18a54c8b614b70558e4cfb9705
+  src/Speakeasy/OpenAPI/Hooks/HookTypes.cs:
+    last_write_checksum: sha1:190e6ce86a51f0906edc033c09c1930d7bc678bd
+  src/Speakeasy/OpenAPI/Hooks/OAuth2Scopes.cs:
+    last_write_checksum: sha1:c44da40e78a9fd0bf7259add97a437539a6d2bf1
+  src/Speakeasy/OpenAPI/Hooks/SDKHooks.cs:
+    last_write_checksum: sha1:223629268cdadea032930e0409b1866a3b04df35
+  src/Speakeasy/OpenAPI/Models/AllOfWithFactoredOutProperties.cs:
+    last_write_checksum: sha1:cc2bbb9fd2765cc8c7fa531aaf5ca286687019fc
+  src/Speakeasy/OpenAPI/Models/Aloof.cs:
+    last_write_checksum: sha1:d753d4af5c9090a8d517b50a2b009ef5768e3785
+  src/Speakeasy/OpenAPI/Models/Any.cs:
+    last_write_checksum: sha1:b4ce1581ea0c76ae61deb323ff63e5744e32f9aa
+  src/Speakeasy/OpenAPI/Models/AnyConverterFactory.cs:
+    last_write_checksum: sha1:080f109e0df9c16003b61d4cd730aef25da2582e
+  src/Speakeasy/OpenAPI/Models/ApprovalConfig.cs:
+    last_write_checksum: sha1:229d7bfe11b66f88278c0f613b7b71f6b7f6ffc8
+  src/Speakeasy/OpenAPI/Models/AssetImageBlock.cs:
+    last_write_checksum: sha1:70d5124550f754dd86a9be0c40a2b7ecdd855f70
+  src/Speakeasy/OpenAPI/Models/AssetNoteStep.cs:
+    last_write_checksum: sha1:ac24ed7dab4a7dc540dadba3774cb51e928d829e
+  src/Speakeasy/OpenAPI/Models/AssetOutputStep.cs:
+    last_write_checksum: sha1:b5f40e40f4f4d47e8e32f2f979deaa43f9c6be33
+  src/Speakeasy/OpenAPI/Models/AssetResult.cs:
+    last_write_checksum: sha1:3517f8477e6eb95a1ee14a861d705e11d72946f5
+  src/Speakeasy/OpenAPI/Models/AssetStatusStream.cs:
+    last_write_checksum: sha1:eacb38368378306217647c790dca382c816d3d6d
+  src/Speakeasy/OpenAPI/Models/AssetStream.cs:
+    last_write_checksum: sha1:38c4b008dc53742d95709a199aeb49e0a2d117f2
+  src/Speakeasy/OpenAPI/Models/AssetTextBlock.cs:
+    last_write_checksum: sha1:8838587cfd65c7e7d4bce5a53d920b1a677bea3f
+  src/Speakeasy/OpenAPI/Models/Attachment.cs:
+    last_write_checksum: sha1:912684e15960bc99e4ab5389f9830fd6988d555a
+  src/Speakeasy/OpenAPI/Models/AuthResponse.cs:
+    last_write_checksum: sha1:71e3ccecce821ba65acb2dc0939fe9df84f03b49
+  src/Speakeasy/OpenAPI/Models/AuthSecurity.cs:
+    last_write_checksum: sha1:541b033f4b66ba6a261539b3f1a52ce368faa00c
+  src/Speakeasy/OpenAPI/Models/BadRequestResponseException.cs:
+    last_write_checksum: sha1:be553b8a144e15c9155f6bdad47e94713ecb12ae
+  src/Speakeasy/OpenAPI/Models/Bar/Bike.cs:
+    last_write_checksum: sha1:fe124a3e49b6a0a4eb89fd03fbca1775a498ef72
+  src/Speakeasy/OpenAPI/Models/Bar/Car.cs:
+    last_write_checksum: sha1:875a91af4ddbac5a637e04b5e656cdba5d639c1a
+  src/Speakeasy/OpenAPI/Models/Bar/Pet.cs:
+    last_write_checksum: sha1:3b15c87b73ed24aa4e28c5c9720ee4578989c173
+  src/Speakeasy/OpenAPI/Models/Bar/PetOwner.cs:
+    last_write_checksum: sha1:aa85bfbd60ff9e6c07e0349550492e34f137642b
+  src/Speakeasy/OpenAPI/Models/Bar/PetStatus.cs:
+    last_write_checksum: sha1:567e1d7158c31acceed866bb994d1338f5fe93d9
+  src/Speakeasy/OpenAPI/Models/Bar/Vehicle.cs:
+    last_write_checksum: sha1:481587293133731245be1eb70dd68b7a8b061367
+  src/Speakeasy/OpenAPI/Models/Bar/VehicleConverterFactory.cs:
+    last_write_checksum: sha1:a157cf49da2ed00660e419650945a0ecdd66b1f7
+  src/Speakeasy/OpenAPI/Models/BaseUser.cs:
+    last_write_checksum: sha1:19ea5f52ad31941b1c3131fafa8cc44cc2b65c1e
+  src/Speakeasy/OpenAPI/Models/Baz/Namespaced.cs:
+    last_write_checksum: sha1:1c4dfa47e28192b521becf838d6621ec83bf0a9a
+  src/Speakeasy/OpenAPI/Models/Baz/Pet.cs:
+    last_write_checksum: sha1:e9998aa51692321fc1f4ea4f01d410d2ba3f042c
+  src/Speakeasy/OpenAPI/Models/BinaryAndStringUploadRequest.cs:
+    last_write_checksum: sha1:ed70107d322752550e738a68ab39df7e71ca188a
+  src/Speakeasy/OpenAPI/Models/BinaryAndStringUploadResponse.cs:
+    last_write_checksum: sha1:52fff7d378716cdd2030b24ca156acbb95f3bc71
+  src/Speakeasy/OpenAPI/Models/Boole.cs:
+    last_write_checksum: sha1:15bc4242979aaaafbab2308d4bfef7bdd6d17d97
+  src/Speakeasy/OpenAPI/Models/ChatAgentRequest.cs:
+    last_write_checksum: sha1:a7787ba077c915145ab9f24392152d60cd3d74cc
+  src/Speakeasy/OpenAPI/Models/ChatModelRequest.cs:
+    last_write_checksum: sha1:e4a7093db8ceb0e00eb2c82663badf73146b300c
+  src/Speakeasy/OpenAPI/Models/ChatRequest.cs:
+    last_write_checksum: sha1:fefb2f397e0219549684e465010fc036525d90b3
+  src/Speakeasy/OpenAPI/Models/ChatRequestConverterFactory.cs:
+    last_write_checksum: sha1:85e31a2cbce991240758489fd0442bb37b1c1b43
+  src/Speakeasy/OpenAPI/Models/ChatResponse.cs:
+    last_write_checksum: sha1:dc8ed81dfa480f657969cdf998c0a5f9575b5134
+  src/Speakeasy/OpenAPI/Models/ChatResponseBody.cs:
+    last_write_checksum: sha1:fd550c7eb8ec77423762cad9a0c726ae0d8995af
+  src/Speakeasy/OpenAPI/Models/ChatStream.cs:
+    last_write_checksum: sha1:33a00ca4030d4e94517a5ecb1cf7d291599dce3f
+  src/Speakeasy/OpenAPI/Models/Circle.cs:
+    last_write_checksum: sha1:8fd5ae30e8eb71978bb1fca292bcc24418dde814
+  src/Speakeasy/OpenAPI/Models/CircularUnion.cs:
+    last_write_checksum: sha1:4c8cf3fcbac01e0b38d0ea4970d2db5fce4140ed
+  src/Speakeasy/OpenAPI/Models/CircularUnionConverterFactory.cs:
+    last_write_checksum: sha1:8779a18a4c863c7bd904fa4e7ef6c8696a757ec4
+  src/Speakeasy/OpenAPI/Models/ClientError.cs:
+    last_write_checksum: sha1:bfbefd7a8983e91434d3139628206b2acbabe77f
+  src/Speakeasy/OpenAPI/Models/ClientErrorConverterFactory.cs:
+    last_write_checksum: sha1:60e546bf5b828840c7ad454efac45bc895a29417
+  src/Speakeasy/OpenAPI/Models/Color.cs:
+    last_write_checksum: sha1:b4af4e1c546fe2ade76a68f2e722296a510dc9a0
+  src/Speakeasy/OpenAPI/Models/Content.cs:
+    last_write_checksum: sha1:d7e2327909545034ace4b508ca97847a14efbc26
+  src/Speakeasy/OpenAPI/Models/ContentConverterFactory.cs:
+    last_write_checksum: sha1:63abd34f11f740b68a95997c2299e559f6984d33
+  src/Speakeasy/OpenAPI/Models/CreateNamespaceConflictResponse.cs:
+    last_write_checksum: sha1:6f6f189822179494f9e4f326a61fbe835c0c75c4
+  src/Speakeasy/OpenAPI/Models/CreateSingleNamespaceFooPetResponse.cs:
+    last_write_checksum: sha1:3c2e49e07fbcd7c0814656936000b2f3f1ae8f02
+  src/Speakeasy/OpenAPI/Models/CreateUserResponse.cs:
+    last_write_checksum: sha1:41ba1d41575c074664b183695f4e677e47f67a28
+  src/Speakeasy/OpenAPI/Models/CreateWithUnionRequest.cs:
+    last_write_checksum: sha1:c4df6e93590a68afc2796d63ba0262f75c3fe9b9
+  src/Speakeasy/OpenAPI/Models/CreateWithUnionResponse.cs:
+    last_write_checksum: sha1:dc6a969158a1c443addc9094e80e7f1fdaf46e5b
+  src/Speakeasy/OpenAPI/Models/CreateWithUnionResponseBody.cs:
+    last_write_checksum: sha1:9e5a45e63e9bd74e0da108060ba3bc139e3aa889
+  src/Speakeasy/OpenAPI/Models/Data.cs:
+    last_write_checksum: sha1:117d5ab78dcb55b69e4fa56db1d088f1a7e1d0ec
+  src/Speakeasy/OpenAPI/Models/DeleteUserRequest.cs:
+    last_write_checksum: sha1:22c18ad1835ef7aa1cee863c4e768c8b8c523c0a
+  src/Speakeasy/OpenAPI/Models/DeleteUserResponse.cs:
+    last_write_checksum: sha1:f272a7bea629fd32260f9ffbe2d664f198e36e21
+  src/Speakeasy/OpenAPI/Models/Deprecated1Response.cs:
+    last_write_checksum: sha1:c07470ec497813742fd53483214f4d26ed104c73
+  src/Speakeasy/OpenAPI/Models/Detail.cs:
+    last_write_checksum: sha1:1e324cd82d65984c1d8318e9ef5d595329a1d916
+  src/Speakeasy/OpenAPI/Models/DetailUnion.cs:
+    last_write_checksum: sha1:e8d687da17d441fa458a10eddc8cb62066fc9786
+  src/Speakeasy/OpenAPI/Models/DetailUnionConverterFactory.cs:
+    last_write_checksum: sha1:e2f963e70eaa6b6fb805c4acc809187ed08cd13c
+  src/Speakeasy/OpenAPI/Models/DisriminatedUnionWithOneMember.cs:
+    last_write_checksum: sha1:52e93d73d279dadc8bce610320aa28dab2f67b35
+  src/Speakeasy/OpenAPI/Models/DisriminatedUnionWithOneMemberConverterFactory.cs:
+    last_write_checksum: sha1:85fd43fb301d04e7f92eaca6be8ae97adf5aeff4
+  src/Speakeasy/OpenAPI/Models/Emoji.cs:
+    last_write_checksum: sha1:d47afea9e4fdc6e5146bcdb34a2b5982c849dc4d
+  src/Speakeasy/OpenAPI/Models/Enum.cs:
+    last_write_checksum: sha1:a4c3204dfec65a9fa7ce8803b24d442e09cebc54
+  src/Speakeasy/OpenAPI/Models/ErrorType1.cs:
+    last_write_checksum: sha1:e5031c5ec01d20b6d59ecc5c700fc04ad1ef0f05
+  src/Speakeasy/OpenAPI/Models/ErrorType2.cs:
+    last_write_checksum: sha1:fd802199e93c3020345cd465d1cef96e06c32c5b
+  src/Speakeasy/OpenAPI/Models/ErrorType2Error.cs:
+    last_write_checksum: sha1:cc1cdbcc770f11ac4025878694a9a61979034c3b
+  src/Speakeasy/OpenAPI/Models/ErrorsError.cs:
+    last_write_checksum: sha1:f689c782b641d30d31738f090bb3162900341f61
+  src/Speakeasy/OpenAPI/Models/Escalation.cs:
+    last_write_checksum: sha1:f0162a565b4b24dec327e01d85d21cd844834af8
+  src/Speakeasy/OpenAPI/Models/ExhaustiveObject.cs:
+    last_write_checksum: sha1:1f0b8835388d055a5ca95e24b872ef6e4b0077b0
+  src/Speakeasy/OpenAPI/Models/FailedResponseException.cs:
+    last_write_checksum: sha1:63cac0dc8d662fbfc153ee08ce2509953362b685
+  src/Speakeasy/OpenAPI/Models/File.cs:
+    last_write_checksum: sha1:eb594ef4b9292acaa1c935c22b0e1c75b2927586
+  src/Speakeasy/OpenAPI/Models/Foo/Address.cs:
+    last_write_checksum: sha1:891a546f799a569f999a5ad9c70065a25ea0a02d
+  src/Speakeasy/OpenAPI/Models/Foo/Animal.cs:
+    last_write_checksum: sha1:6288decfc4bf2c064fc0361170275e66acd00dc7
+  src/Speakeasy/OpenAPI/Models/Foo/AnimalConverterFactory.cs:
+    last_write_checksum: sha1:c8561eca10ba603e610d62102f467946da523efe
+  src/Speakeasy/OpenAPI/Models/Foo/Cat.cs:
+    last_write_checksum: sha1:8c290e83c4d849b87011f202f5743a3bb819e39b
+  src/Speakeasy/OpenAPI/Models/Foo/CatAnimalType.cs:
+    last_write_checksum: sha1:3bcd86b34f9a99cf6f41c07625926eedd1b6f179
+  src/Speakeasy/OpenAPI/Models/Foo/Department.cs:
+    last_write_checksum: sha1:6ecca1e28b711478595688845b7bdad76de0904b
+  src/Speakeasy/OpenAPI/Models/Foo/Dog.cs:
+    last_write_checksum: sha1:b4bd8c991c1ba3eb6cd7aceacb5228a451c5590a
+  src/Speakeasy/OpenAPI/Models/Foo/DogAnimalType.cs:
+    last_write_checksum: sha1:464c6027a223086b7c7bf3d5cfb28af5ffd6b19b
+  src/Speakeasy/OpenAPI/Models/Foo/Location.cs:
+    last_write_checksum: sha1:3329ac3a5cfa845fd933fda977db3fcf4274c05c
+  src/Speakeasy/OpenAPI/Models/Foo/Organization.cs:
+    last_write_checksum: sha1:5f256f98002c71ce6f8639e7c88c0539ea1ed0f8
+  src/Speakeasy/OpenAPI/Models/Foo/Pet.cs:
+    last_write_checksum: sha1:31733bdf2fc7399648ac3b9f1c48efc985b6594e
+  src/Speakeasy/OpenAPI/Models/Foo/PetOwner.cs:
+    last_write_checksum: sha1:028e866058e2475a0cfcdad76bb94813c34a5886
+  src/Speakeasy/OpenAPI/Models/Foo/PetSpecies.cs:
+    last_write_checksum: sha1:1b2c9da2880a944b7c709c4bf586b0fb5c7d0ecf
+  src/Speakeasy/OpenAPI/Models/Gender.cs:
+    last_write_checksum: sha1:d77e51bf93e33669f51f4792ed3e53049aa0e91f
+  src/Speakeasy/OpenAPI/Models/GetAssetRequest.cs:
+    last_write_checksum: sha1:e2621d0b60b3b97bce9d585749335b30f1981d25
+  src/Speakeasy/OpenAPI/Models/GetAssetResponse.cs:
+    last_write_checksum: sha1:6fccece9c0ebd3311da3393f6116570044159c11
+  src/Speakeasy/OpenAPI/Models/GetBinaryDefaultResponseResponse.cs:
+    last_write_checksum: sha1:a2c7076b9e757050cde0ab9ba1494d47306e9664
+  src/Speakeasy/OpenAPI/Models/GetDuplicateExportCollisionResponse.cs:
+    last_write_checksum: sha1:1b04f208f277b97a1ff08bc8b68448f53a2a9ff9
+  src/Speakeasy/OpenAPI/Models/GetDuplicateExportCollisionResponseBody.cs:
+    last_write_checksum: sha1:a2fd7f4e1042f55be3d1710ab2c9d71563439ebc
+  src/Speakeasy/OpenAPI/Models/GetEmptyObjectErrorResponse.cs:
+    last_write_checksum: sha1:7590116ab0c2f8f12a37997517b8a1db7b90d24d
+  src/Speakeasy/OpenAPI/Models/GetEmptyObjectErrorResponseBody.cs:
+    last_write_checksum: sha1:b0ffa79bc67188b45054eb5784d022d3138093ba
+  src/Speakeasy/OpenAPI/Models/GetErrorInUnionInternalServerError.cs:
+    last_write_checksum: sha1:fa50fbb6ee32e55c05b99717431382aa1944c458
+  src/Speakeasy/OpenAPI/Models/GetErrorInUnionInternalServerErrorConverterFactory.cs:
+    last_write_checksum: sha1:2bc0f467eb35553175b0fd8c68097a6e02c2b3a5
+  src/Speakeasy/OpenAPI/Models/GetErrorInUnionResponse.cs:
+    last_write_checksum: sha1:a4184a3b29702abfe051ca33712bdbd965867cd2
+  src/Speakeasy/OpenAPI/Models/GetErrorOnlyExampleResponse.cs:
+    last_write_checksum: sha1:c14a338023893709355f0024940e1406f33b57bd
+  src/Speakeasy/OpenAPI/Models/GetErrorOnlyExampleResponseBody.cs:
+    last_write_checksum: sha1:cf6b30531316813cba757c13f2d33a01f90b46d3
+  src/Speakeasy/OpenAPI/Models/GetFullyFlattenedRequestRequest.cs:
+    last_write_checksum: sha1:c846ad08031883585b55b51dd15f6de3a13dca42
+  src/Speakeasy/OpenAPI/Models/GetFullyFlattenedRequestRequestBody.cs:
+    last_write_checksum: sha1:d3da28783764cf8775178874aa890bd80491eece
+  src/Speakeasy/OpenAPI/Models/GetFullyFlattenedRequestResponse.cs:
+    last_write_checksum: sha1:f6ef9c3b0d2ad6214eeefae7325611aca35d3fec
+  src/Speakeasy/OpenAPI/Models/GetNamedPrimitiveUnionResponse.cs:
+    last_write_checksum: sha1:b5c5d2f38e2a1708612640f8344e2d8e21a01e2d
+  src/Speakeasy/OpenAPI/Models/GetNamespaceAnimalResponse.cs:
+    last_write_checksum: sha1:d061eac6396fa53263d6f4d19c186c26e00924c8
+  src/Speakeasy/OpenAPI/Models/GetNamespaceConflictResponse.cs:
+    last_write_checksum: sha1:5db82df572d10aae97f88f48a772fa19c0fa0d03
+  src/Speakeasy/OpenAPI/Models/GetNamespaceOrganizationResponse.cs:
+    last_write_checksum: sha1:1df7f274ba9be821c00acc3cf9a4511bcb636488
+  src/Speakeasy/OpenAPI/Models/GetNamespaceTypesResponse.cs:
+    last_write_checksum: sha1:bd905ee6dcb61bac8ce4eea06255f98411de94fb
+  src/Speakeasy/OpenAPI/Models/GetNamespaceVehicleResponse.cs:
+    last_write_checksum: sha1:4ad29691c6e6c45b94968bd3bce56c493bfa5fdb
+  src/Speakeasy/OpenAPI/Models/GetNestedIntegerStringResponse.cs:
+    last_write_checksum: sha1:8e095f22c3902d780f4d4493996422e6600a1fc8
+  src/Speakeasy/OpenAPI/Models/GetPetOwnersResponse.cs:
+    last_write_checksum: sha1:b7076cd70ba503a459904d2a6b4612c8da2814d7
+  src/Speakeasy/OpenAPI/Models/GetPetOwnersResponseBody.cs:
+    last_write_checksum: sha1:1909ddc0c4fcaf76779e88da9e3325912b2edec9
+  src/Speakeasy/OpenAPI/Models/GetPolymorphismResponse.cs:
+    last_write_checksum: sha1:a228f3c4c66ae6adb43b6a6992ed0a2f7edeee61
+  src/Speakeasy/OpenAPI/Models/GetPolymorphismResponseBody.cs:
+    last_write_checksum: sha1:35a97cae829425dd0a1323caefda81663b7a8c02
+  src/Speakeasy/OpenAPI/Models/GetPositionalDefaultRequest.cs:
+    last_write_checksum: sha1:abc2a2fd7079172af41de5ae67a15ccdc59b1bb4
+  src/Speakeasy/OpenAPI/Models/GetPositionalDefaultResponse.cs:
+    last_write_checksum: sha1:7d474e355312d6efb868d010b9917f67ccc83fd6
+  src/Speakeasy/OpenAPI/Models/GetRequestBodyFlattenedAwayRequest.cs:
+    last_write_checksum: sha1:2a9242d0139583818ae27aae62a1ff09a18bb5f2
+  src/Speakeasy/OpenAPI/Models/GetRequestBodyFlattenedAwayResponse.cs:
+    last_write_checksum: sha1:434514119b19d955f29c2ff83198833883012bed
+  src/Speakeasy/OpenAPI/Models/GetSingleNamespaceBarPetResponse.cs:
+    last_write_checksum: sha1:8e5dd556b6c996cd303f5f4dd778cbcef8952de3
+  src/Speakeasy/OpenAPI/Models/GetSingleNamespaceFooPetResponse.cs:
+    last_write_checksum: sha1:dbc53718c82239dca880a88bbe1da4359f1e5de2
+  src/Speakeasy/OpenAPI/Models/GetTripleNamespaceConflictResponse.cs:
+    last_write_checksum: sha1:4b12ea6b4a358f7d3a428224dc69abf68c7d4ca8
+  src/Speakeasy/OpenAPI/Models/GetUnionErrorsInternalServerError.cs:
+    last_write_checksum: sha1:b2f97ba96925760dbb3c15c7cbf81e6b8d1e73b5
+  src/Speakeasy/OpenAPI/Models/GetUnionErrorsInternalServerErrorConverterFactory.cs:
+    last_write_checksum: sha1:8a33bb5beb7244870680f9d8d04770fe807a4d44
+  src/Speakeasy/OpenAPI/Models/GetUnionErrorsRequest.cs:
+    last_write_checksum: sha1:039e147c9761a2dbd6481770d5bb8efa53ffcff7
+  src/Speakeasy/OpenAPI/Models/GetUnionErrorsResponse.cs:
+    last_write_checksum: sha1:ce416757fdd856d86b2fb70c08fe6226dde47a3b
+  src/Speakeasy/OpenAPI/Models/GetUnionErrorsResponseBody.cs:
+    last_write_checksum: sha1:2b4367bce68b9b6f3e5b1c53a61f7cffa2abf21b
+  src/Speakeasy/OpenAPI/Models/GetUserRequest.cs:
+    last_write_checksum: sha1:1a027470489f96f596480a2670b6795031a5835a
+  src/Speakeasy/OpenAPI/Models/GetUserResponse.cs:
+    last_write_checksum: sha1:37ee2451af87eacf2b51bc771c8a39690ed3b5e3
+  src/Speakeasy/OpenAPI/Models/HTTPMetadata.cs:
+    last_write_checksum: sha1:a4d1fad8bb68ebbb7f227191d0f6504fa1e2204f
+  src/Speakeasy/OpenAPI/Models/HeroWidth.cs:
+    last_write_checksum: sha1:cda9a07760bf6f0a035c1ea771d7ab16da1b7f1c
+  src/Speakeasy/OpenAPI/Models/IOpenUnion.cs:
+    last_write_checksum: sha1:9aa80a04c211d7727c1cf0a4ff52e3b860a6f109
+  src/Speakeasy/OpenAPI/Models/Icon.cs:
+    last_write_checksum: sha1:354433f0ae7a732290d143b625c72572400223d3
+  src/Speakeasy/OpenAPI/Models/ImageRecord.cs:
+    last_write_checksum: sha1:76c500caa4b893943c0b751ce1cfa5fcb1f94f16
+  src/Speakeasy/OpenAPI/Models/Int32Enum.cs:
+    last_write_checksum: sha1:35e45d91840e913f6e0787be5721b7e392184e92
+  src/Speakeasy/OpenAPI/Models/IntEnum.cs:
+    last_write_checksum: sha1:2d6da278b6414cdc92b6142a0427b0772435da7d
+  src/Speakeasy/OpenAPI/Models/IntegerMapFormat.cs:
+    last_write_checksum: sha1:0ff69db5d6177c893a20629c79620e163d65e297
+  src/Speakeasy/OpenAPI/Models/IntegerPartialMapFormat.cs:
+    last_write_checksum: sha1:3fe40cdd030c2f0285d07e9543dad93be844f561
+  src/Speakeasy/OpenAPI/Models/ListTest1Request.cs:
+    last_write_checksum: sha1:a1f29dea59cf0f7a066965368cbf5a3006df96c5
+  src/Speakeasy/OpenAPI/Models/ListTest1Response.cs:
+    last_write_checksum: sha1:503315bf5d82f17dd08582732a6fa398df5f63bd
+  src/Speakeasy/OpenAPI/Models/ListTest1ResponseBody.cs:
+    last_write_checksum: sha1:7bb6b9cf5fff3b33826a57435b1b04415ecc8043
+  src/Speakeasy/OpenAPI/Models/LoginResponse.cs:
+    last_write_checksum: sha1:5c087fe608e8adac94ee898248da35a8f358c777
+  src/Speakeasy/OpenAPI/Models/LoginResponseBody.cs:
+    last_write_checksum: sha1:5c9bc5c6e5e4e52c89347250bb49cd353d2f4588
+  src/Speakeasy/OpenAPI/Models/MCPPolicy.cs:
+    last_write_checksum: sha1:86327278af09a6ca90be507b01675cd2ee2f13e5
+  src/Speakeasy/OpenAPI/Models/Metadata.cs:
+    last_write_checksum: sha1:9543148256e7c12fecf60b28aad2ecaf3252d6fd
+  src/Speakeasy/OpenAPI/Models/MetadataAny.cs:
+    last_write_checksum: sha1:45f73cea5847198714e11526b526721bab0a578d
+  src/Speakeasy/OpenAPI/Models/MyApiKey.cs:
+    last_write_checksum: sha1:93125bf7036fcd7553cfb13254b198aa87065894
+  src/Speakeasy/OpenAPI/Models/MyObject.cs:
+    last_write_checksum: sha1:5b5846d92728765a16da90bc6da3c552ddbecfdf
+  src/Speakeasy/OpenAPI/Models/NamespaceConflictTest.cs:
+    last_write_checksum: sha1:f849ad123fb0606061de4b243103fe98d8922d5b
+  src/Speakeasy/OpenAPI/Models/NamespaceTypesTest.cs:
+    last_write_checksum: sha1:554694bf49026b8b54d0fd6e6047b738a3960ad1
+  src/Speakeasy/OpenAPI/Models/NestedGroupOpResponse.cs:
+    last_write_checksum: sha1:b441f13a64df044e2a3d1f70252a53c9a1f95ca7
+  src/Speakeasy/OpenAPI/Models/NotNullIfNotNullAttribute.cs:
+    last_write_checksum: sha1:2bedfcb460ea14ca64836f4fd6f5852bf0d71c87
+  src/Speakeasy/OpenAPI/Models/NullableIntEnum.cs:
+    last_write_checksum: sha1:fba032245a201ebe5ec85d552b588cd3e454d0ab
+  src/Speakeasy/OpenAPI/Models/NullableStringEnum.cs:
+    last_write_checksum: sha1:6f5f1b85c292513216cf04fb318f1f02852af8a5
+  src/Speakeasy/OpenAPI/Models/ObjWithRenamedProperties.cs:
+    last_write_checksum: sha1:5d6fa405cb8685d97721237b491e14a9569b6c0f
+  src/Speakeasy/OpenAPI/Models/OneOfWithFactoredOutProperties.cs:
+    last_write_checksum: sha1:4aa9ca96faacaa58c019a24468df286f4853ac67
+  src/Speakeasy/OpenAPI/Models/OneOfWithFactoredOutPropertiesAny.cs:
+    last_write_checksum: sha1:400bcdb30364f897b69652b54e1b111eefbf8a0c
+  src/Speakeasy/OpenAPI/Models/OneOfWithFactoredOutPropertiesAnyConverterFactory.cs:
+    last_write_checksum: sha1:2b2ca5837be443b847735266a1c9d827d4cd0017
+  src/Speakeasy/OpenAPI/Models/OneOfWithFactoredOutPropertiesConverterFactory.cs:
+    last_write_checksum: sha1:6b4b7c9130afa1df95ee87cc57704c6a233f1b1d
+  src/Speakeasy/OpenAPI/Models/OneOfWithFactoredOutPropertiesExhaustiveObject.cs:
+    last_write_checksum: sha1:14859792138b9f40fbd96ca0e7221d63846d6806
+  src/Speakeasy/OpenAPI/Models/OneOfWithFactoredOutPropertiesHeroWidth.cs:
+    last_write_checksum: sha1:4d4dd11eeb914480f693491163012566c525857a
+  src/Speakeasy/OpenAPI/Models/OneOfWithFactoredOutPropertiesIcon.cs:
+    last_write_checksum: sha1:c26308c283352312c8fb03e2346817bd9415bf13
+  src/Speakeasy/OpenAPI/Models/OneOfWithFactoredOutPropertiesInt32Enum.cs:
+    last_write_checksum: sha1:f497c73909d4804b176304c2da1a533d17c24b59
+  src/Speakeasy/OpenAPI/Models/OneOfWithFactoredOutPropertiesIntEnum.cs:
+    last_write_checksum: sha1:43ef988700eb36349935afc9286353344fca7f4d
+  src/Speakeasy/OpenAPI/Models/OneOfWithFactoredOutPropertiesNullableIntEnum.cs:
+    last_write_checksum: sha1:72e1639a365029b672b02acc80605cb254e8cf6c
+  src/Speakeasy/OpenAPI/Models/OneOfWithFactoredOutPropertiesNullableStringEnum.cs:
+    last_write_checksum: sha1:d446449b490ca531c1d8f86c2618d3982517aa46
+  src/Speakeasy/OpenAPI/Models/OneOfWithFactoredOutPropertiesSimpleObject.cs:
+    last_write_checksum: sha1:0206eea28b75e6d08a4c39c94d4ae0b34d141743
+  src/Speakeasy/OpenAPI/Models/OneOfWithUnionDescription.cs:
+    last_write_checksum: sha1:7885d2b637ee24faf0d68ec7abb906fe265fb4fa
+  src/Speakeasy/OpenAPI/Models/OneOfWithUnionDescriptionConverterFactory.cs:
+    last_write_checksum: sha1:cc1f0b13ffea7038e8f9689ba1c6b049e9a86798
+  src/Speakeasy/OpenAPI/Models/OperationWithLeadingAndTrailingUnderscoresRequest.cs:
+    last_write_checksum: sha1:e52b1beab9e6d9d9c29fbb9ccb62f084f5173a86
+  src/Speakeasy/OpenAPI/Models/OperationWithLeadingAndTrailingUnderscoresResponse.cs:
+    last_write_checksum: sha1:cf610e995b75aedb75695b65a90719fe9eb76784
+  src/Speakeasy/OpenAPI/Models/OptionalNullable.cs:
+    last_write_checksum: sha1:5a7406bb95fb107aa2c00d08134f718caf476601
+  src/Speakeasy/OpenAPI/Models/OptionalNullableJsonConverter.cs:
+    last_write_checksum: sha1:70107f618e5503b7bf65c9c1c994ca4855a302bd
+  src/Speakeasy/OpenAPI/Models/OutputModality.cs:
+    last_write_checksum: sha1:401af5e4ed5316b7a831973d68b6c352d3c01ee6
+  src/Speakeasy/OpenAPI/Models/ParenthesesInPathAllowedRequest.cs:
+    last_write_checksum: sha1:5cc915e58a6625682ec5d81ccfe2133262a4aaa6
+  src/Speakeasy/OpenAPI/Models/ParenthesesInPathAllowedResponse.cs:
+    last_write_checksum: sha1:049c399abb2e00c93681320e027fdbdb513dda61
+  src/Speakeasy/OpenAPI/Models/PaymentCreatedRequest.cs:
+    last_write_checksum: sha1:286039187304d2c4b2df87e66dd4fb7cc832d48d
+  src/Speakeasy/OpenAPI/Models/PaymentCreatedResponse.cs:
+    last_write_checksum: sha1:a0323fc54e14ce9475b9ce1b584adc3442f0469e
+  src/Speakeasy/OpenAPI/Models/PaymentCreatedType.cs:
+    last_write_checksum: sha1:87c3873fb0628eedb3c8abc0012fce073fbcb4b9
+  src/Speakeasy/OpenAPI/Models/PaymentUpdatedRequest.cs:
+    last_write_checksum: sha1:edb2acebc55508e7d82004d47e3ab593c9bb0e9d
+  src/Speakeasy/OpenAPI/Models/PaymentUpdatedResponse.cs:
+    last_write_checksum: sha1:d9710481d0b9f57b73d5327b4ce3939e75386c62
+  src/Speakeasy/OpenAPI/Models/PaymentUpdatedType.cs:
+    last_write_checksum: sha1:c5eb87ac2304e111f3719acccb4dc11dde65ca4f
+  src/Speakeasy/OpenAPI/Models/PolicyStep.cs:
+    last_write_checksum: sha1:81596536ef78aea4b16a276321b51adc6d81453b
+  src/Speakeasy/OpenAPI/Models/PostFileRequest.cs:
+    last_write_checksum: sha1:3fedfafba0568add049a47bcf0d9501d1d35b840
+  src/Speakeasy/OpenAPI/Models/PostFileResponse.cs:
+    last_write_checksum: sha1:aa9b27a74e542e6aa8441281579e3bf0fcefb01a
+  src/Speakeasy/OpenAPI/Models/PostFileWithEncodingFile.cs:
+    last_write_checksum: sha1:e6eb68c1c501aa043602e3d9b7a5f6a24402285e
+  src/Speakeasy/OpenAPI/Models/PostFileWithEncodingMetadata.cs:
+    last_write_checksum: sha1:4b384291c516d69887a726d1ad9ec75a370a888c
+  src/Speakeasy/OpenAPI/Models/PostFileWithEncodingRequest.cs:
+    last_write_checksum: sha1:f7fa9b5b492c0c95fb88a9bba355769b202353cc
+  src/Speakeasy/OpenAPI/Models/PostFileWithEncodingResponse.cs:
+    last_write_checksum: sha1:41943000dee3f59257f1a955d9d2a371197a999e
+  src/Speakeasy/OpenAPI/Models/PostFileWithEncodingResponseBody.cs:
+    last_write_checksum: sha1:2a56aebe14857ec02ca2efe6f6de9b461c1da13a
+  src/Speakeasy/OpenAPI/Models/PostTest2Request.cs:
+    last_write_checksum: sha1:15e51417c1d828cc47c8e709d0e4bf54901ae601
+  src/Speakeasy/OpenAPI/Models/PostTest2Response.cs:
+    last_write_checksum: sha1:caf31fe2d41fc01c7470e3f7b539329fbb474b28
+  src/Speakeasy/OpenAPI/Models/PutNamespaceConflictResponse.cs:
+    last_write_checksum: sha1:7bdd0750681d4841d72749e9029ccc5ab4f2f8d0
+  src/Speakeasy/OpenAPI/Models/QueryParam2.cs:
+    last_write_checksum: sha1:3013c6c5e826da00dddc3d2497bcf497283a3d88
+  src/Speakeasy/OpenAPI/Models/Rectangle.cs:
+    last_write_checksum: sha1:f11fa238286a97c92bd4eaa368e8b0e9a3f335ea
+  src/Speakeasy/OpenAPI/Models/RecursiveFormField.cs:
+    last_write_checksum: sha1:fcd85cbbc597c93d97889384f12d1a78c78ca0aa
+  src/Speakeasy/OpenAPI/Models/RecursiveFormFieldArray.cs:
+    last_write_checksum: sha1:cdada5b1d685cf1eb733c16f8a560565bea7ca4f
+  src/Speakeasy/OpenAPI/Models/RecursiveFormFieldConverterFactory.cs:
+    last_write_checksum: sha1:8d6a6ad770c8c06a30f09f4f4b18edd50328ec4e
+  src/Speakeasy/OpenAPI/Models/RecursiveFormFieldNumber.cs:
+    last_write_checksum: sha1:767f5625b557ff6d3a4aa3578d6fd1add6b9b060
+  src/Speakeasy/OpenAPI/Models/RecursiveFormFieldText.cs:
+    last_write_checksum: sha1:c7e0fb6f929214d308374065e46f56836957f7f3
+  src/Speakeasy/OpenAPI/Models/RenderAssetRequest.cs:
+    last_write_checksum: sha1:206a084b034fe0f9f1c963d51940faee1f4db368
+  src/Speakeasy/OpenAPI/Models/RenderAssetResponse.cs:
+    last_write_checksum: sha1:682d7e614787d080b5c18b59cb0d04d33751199c
+  src/Speakeasy/OpenAPI/Models/RequestTimeoutError.cs:
+    last_write_checksum: sha1:18eb1da346c2ba7592beb3b817dec7684d626f0c
+  src/Speakeasy/OpenAPI/Models/ResponseValidationException.cs:
+    last_write_checksum: sha1:cace48057d23f421a70ea09f27e90df1f0d537fd
+  src/Speakeasy/OpenAPI/Models/ResultArray.cs:
+    last_write_checksum: sha1:38f3da8268b4c01bafa0a9196d605db6d05044a4
+  src/Speakeasy/OpenAPI/Models/ReviewTask.cs:
+    last_write_checksum: sha1:1254ce72918e2da066ff95f229e31c6081f68567
+  src/Speakeasy/OpenAPI/Models/RootGroupOpResponse.cs:
+    last_write_checksum: sha1:c837139276f627216e929e2fce390b34e8776fab
+  src/Speakeasy/OpenAPI/Models/SDKBaseException.cs:
+    last_write_checksum: sha1:99e9d3dafbde339b790f07923036f8f4616e7ed7
+  src/Speakeasy/OpenAPI/Models/SDKException.cs:
+    last_write_checksum: sha1:dd9619e30eeefd093455c76a5dacb7419d2a9ba4
+  src/Speakeasy/OpenAPI/Models/Security.cs:
+    last_write_checksum: sha1:e759324e34ab2b91edc4fc35c8ffb7e15e38dd17
+  src/Speakeasy/OpenAPI/Models/SecurityOption2.cs:
+    last_write_checksum: sha1:109510fbc3e181e0c31451a4c701ac577a7cf5dd
+  src/Speakeasy/OpenAPI/Models/SecurityOption3.cs:
+    last_write_checksum: sha1:805fe60b1e75ca6058995f23343a302202321b68
+  src/Speakeasy/OpenAPI/Models/SecurityOption4.cs:
+    last_write_checksum: sha1:fa177f22c81e9c9772e1d01832f34d0baf7a2b72
+  src/Speakeasy/OpenAPI/Models/SecurityOption5.cs:
+    last_write_checksum: sha1:bd0f403865437b493e15b60b086dcf1f6db0843a
+  src/Speakeasy/OpenAPI/Models/SecurityOption6.cs:
+    last_write_checksum: sha1:f3aab13d768e821d86ab2c9a020c541a659fc57d
+  src/Speakeasy/OpenAPI/Models/Shape.cs:
+    last_write_checksum: sha1:f0263c50342903efd7b868de5bd2d1da11286c4b
+  src/Speakeasy/OpenAPI/Models/ShapeConverterFactory.cs:
+    last_write_checksum: sha1:8203b081a8b25f759d9445e494f4f30181772d9d
+  src/Speakeasy/OpenAPI/Models/ShapeRequest.cs:
+    last_write_checksum: sha1:6431287497eda5b33fd42a96481a25e3df99db8d
+  src/Speakeasy/OpenAPI/Models/SimpleAllOf.cs:
+    last_write_checksum: sha1:931d74cb1a467f4531e380c19097e5a0813b8484
+  src/Speakeasy/OpenAPI/Models/SimpleObject.cs:
+    last_write_checksum: sha1:d35c05601944bafd64dae973b9f8f347319ad0c7
+  src/Speakeasy/OpenAPI/Models/SomeUnion.cs:
+    last_write_checksum: sha1:c5544ed09cea07c02bedc14d6d0b4f443fb9e844
+  src/Speakeasy/OpenAPI/Models/SomeUnionConverterFactory.cs:
+    last_write_checksum: sha1:990c36c5741c8bb387dbe64dbfc3d3b10ede483f
+  src/Speakeasy/OpenAPI/Models/Status.cs:
+    last_write_checksum: sha1:f72d7fcdb39ce07622bb095d82550b2f831326a5
+  src/Speakeasy/OpenAPI/Models/Step.cs:
+    last_write_checksum: sha1:45c0d25b034f75187686d2e2f130f98a22e3759e
+  src/Speakeasy/OpenAPI/Models/StepConverterFactory.cs:
+    last_write_checksum: sha1:4ca7e177fd752a79bc248e6b946f9cd43ab8d36e
+  src/Speakeasy/OpenAPI/Models/StringArrayFormat.cs:
+    last_write_checksum: sha1:90e784655dc79443f76bca5b677da8e85edf7098
+  src/Speakeasy/OpenAPI/Models/StringMapFormat.cs:
+    last_write_checksum: sha1:3233f25097eb7d808fdb77487f7935e947ec9ca5
+  src/Speakeasy/OpenAPI/Models/StringPartialMapFormat.cs:
+    last_write_checksum: sha1:d116f101cffb2947664bd1ddd498ac1d78722cf6
+  src/Speakeasy/OpenAPI/Models/SubGroupOpResponse.cs:
+    last_write_checksum: sha1:570c6d3f81ff6fe261c05378e75da5ebff1281cb
+  src/Speakeasy/OpenAPI/Models/Tag.cs:
+    last_write_checksum: sha1:1cdb08e55371e165d2e598dadb728d779c7d3dbc
+  src/Speakeasy/OpenAPI/Models/TaggedError1.cs:
+    last_write_checksum: sha1:adde98558a60f43b1c3af54a3990b9f331a8254e
+  src/Speakeasy/OpenAPI/Models/TaggedError2.cs:
+    last_write_checksum: sha1:fe085cd5ff1dd29ce6f25f20196892cdb7657532
+  src/Speakeasy/OpenAPI/Models/TaggedError2Error.cs:
+    last_write_checksum: sha1:ee49f19fc52a71d00528122be5e6126695e4cc06
+  src/Speakeasy/OpenAPI/Models/TaskResponse.cs:
+    last_write_checksum: sha1:c27354a2d20a364739b2b7f4c671c7bc51b30e8d
+  src/Speakeasy/OpenAPI/Models/TemplateBracesTest.cs:
+    last_write_checksum: sha1:7437b1bf71dc09351a81751666651384c0fd6f01
+  src/Speakeasy/OpenAPI/Models/Test2Request.cs:
+    last_write_checksum: sha1:c217caf2fb8b9e191bc4c9d73586174b1b20f8ee
+  src/Speakeasy/OpenAPI/Models/Test2Response.cs:
+    last_write_checksum: sha1:e9d6f614fcbc5be4aea46482f1c1cf6e75451c5d
+  src/Speakeasy/OpenAPI/Models/Test2ResponseException.cs:
+    last_write_checksum: sha1:665077d0967feb0497dc3520aa69cb877d5bc076
+  src/Speakeasy/OpenAPI/Models/TestEndpointRequest.cs:
+    last_write_checksum: sha1:9c37a34a7363aa5834f22e0ce305b4bd61aa81b2
+  src/Speakeasy/OpenAPI/Models/TestEndpointRequestBody.cs:
+    last_write_checksum: sha1:afe3d3a1e5af14a976a611415b362e992c525f44
+  src/Speakeasy/OpenAPI/Models/TestEndpointResponse.cs:
+    last_write_checksum: sha1:c723417e74c054daa7457972b0297c5c640028c7
+  src/Speakeasy/OpenAPI/Models/TestEnumFormatsRequest.cs:
+    last_write_checksum: sha1:38a8ae52ceffce1ab382c15aadc99241a08b5912
+  src/Speakeasy/OpenAPI/Models/TestEnumFormatsResponse.cs:
+    last_write_checksum: sha1:53756b47dc6c7e8ab35ae36941357213a67ab9d7
+  src/Speakeasy/OpenAPI/Models/TestEnumFormatsResponseBody.cs:
+    last_write_checksum: sha1:cd54060f2b8c6c0f8c43497d73e857ff621f534a
+  src/Speakeasy/OpenAPI/Models/TextRecord.cs:
+    last_write_checksum: sha1:51fdd1056d7ffd7f0f263c3c1f2467b80a86fc80
+  src/Speakeasy/OpenAPI/Models/TripleNamespaceConflictTest.cs:
+    last_write_checksum: sha1:0b12075d536ba838132c8f9d1a4913c2efeb5553
+  src/Speakeasy/OpenAPI/Models/Type.cs:
+    last_write_checksum: sha1:0f9f85c1083197ca564bc1ca76055266cb320597
+  src/Speakeasy/OpenAPI/Models/UnionScoring.cs:
+    last_write_checksum: sha1:146034ec8b225391092aac754bba35cabc05b263
+  src/Speakeasy/OpenAPI/Models/UpdateUserRequest.cs:
+    last_write_checksum: sha1:0b1e858851c8604f9a1881154429eba48b1bbe41
+  src/Speakeasy/OpenAPI/Models/UpdateUserResponse.cs:
+    last_write_checksum: sha1:75fc1494ddd6fc4a6f6ea333aedc1d948033eb4c
+  src/Speakeasy/OpenAPI/Models/UrlValidationStressTestResponse.cs:
+    last_write_checksum: sha1:f441e5b3854b58d01af0200218809dea4480b3ad
+  src/Speakeasy/OpenAPI/Models/User.cs:
+    last_write_checksum: sha1:78417f365cdf6bd3d0fe459f70639a2eb2c3072f
+  src/Speakeasy/OpenAPI/Models/UserPassAuth.cs:
+    last_write_checksum: sha1:e0bfef74a99aa96412afc8afac3313b86c067a0b
+  src/Speakeasy/OpenAPI/Models/ValidateResponse.cs:
+    last_write_checksum: sha1:240e5ddd008bcd94e6b9d3c092c4b12a45d31689
+  src/Speakeasy/OpenAPI/Models/ValidateResponseBody.cs:
+    last_write_checksum: sha1:1b7e0c4e89265732f226cdcc03ddaaf22145214a
+  src/Speakeasy/OpenAPI/Models/VariantRecord.cs:
+    last_write_checksum: sha1:ef8f521bf621ec3747b7e868d5112799c32a1072
+  src/Speakeasy/OpenAPI/Models/VariantRecordConverterFactory.cs:
+    last_write_checksum: sha1:1293475e2077ea50649b7496a493187b264e5f20
+  src/Speakeasy/OpenAPI/NamespaceTests.cs:
+    last_write_checksum: sha1:20c0b33a5baaa06e1d3c87a28634e4fed6825e78
+  src/Speakeasy/OpenAPI/Obsolete.cs:
+    last_write_checksum: sha1:9184d287d54d6b1902adf774321de0c188c5aada
+  src/Speakeasy/OpenAPI/SDK.cs:
+    last_write_checksum: sha1:3218f9a7f0f6dd67d48820cafd4da658311d374c
+  src/Speakeasy/OpenAPI/SDKConfig.cs:
+    last_write_checksum: sha1:8a2ac42007110a79c58a11ca699b8b4705120e32
+  src/Speakeasy/OpenAPI/SingleBar.cs:
+    last_write_checksum: sha1:e602d54b9994411c5ba31c11a24552be3ec6cd94
+  src/Speakeasy/OpenAPI/SingleFoo.cs:
+    last_write_checksum: sha1:69e397a86e29d826cea2d643e90372689a2a4be5
+  src/Speakeasy/OpenAPI/Speakeasy.OpenAPI.csproj:
+    last_write_checksum: sha1:311100a916656f9ccba9d47f60d8c6b7b75ddf49
+  src/Speakeasy/OpenAPI/SubGroup.cs:
+    last_write_checksum: sha1:205b970f045daa8f39df78d858a2f0936860b544
+  src/Speakeasy/OpenAPI/Tag1.cs:
+    last_write_checksum: sha1:ed5d8b38890c72f670c277630359752d6e2af4f7
+  src/Speakeasy/OpenAPI/Tag2.cs:
+    last_write_checksum: sha1:b494625a8e348a404f7d0133b6016ce7d1b33c9f
+  src/Speakeasy/OpenAPI/Tag3.cs:
+    last_write_checksum: sha1:4360f1609f2f85becf24f239b865d64b6abc771f
+  src/Speakeasy/OpenAPI/Tail.cs:
+    last_write_checksum: sha1:c400730aa9947b07d2b754d1b8367b521dd63328
+  src/Speakeasy/OpenAPI/TestGroup.cs:
+    last_write_checksum: sha1:826d334a93bef442594d29b43c8c1f36e3159aee
+  src/Speakeasy/OpenAPI/Types.cs:
+    last_write_checksum: sha1:742fa273fe13c6dd7154055d6cf007c6c5422392
+  src/Speakeasy/OpenAPI/Utils/AdditionalProperties.cs:
+    last_write_checksum: sha1:6cba5725d7c37573c101563e510b3d0a0e04d118
+  src/Speakeasy/OpenAPI/Utils/BigIntegerJsonConverters.cs:
+    last_write_checksum: sha1:8bad3dd3f8981aa1bd12f0ca831fb6fde87fff76
+  src/Speakeasy/OpenAPI/Utils/Constants.cs:
+    last_write_checksum: sha1:7056650ca71c76ed7e37706ab3299b763ae107a7
+  src/Speakeasy/OpenAPI/Utils/DateTimeJsonConverters.cs:
+    last_write_checksum: sha1:5ff632ba5101a094164e6d2de8804a2cdf4ef3f9
+  src/Speakeasy/OpenAPI/Utils/DecimalJsonConverters.cs:
+    last_write_checksum: sha1:c2a17d3cb5973ae008d8eab7d016e7b3a068c748
+  src/Speakeasy/OpenAPI/Utils/FormSerializer.cs:
+    last_write_checksum: sha1:e611c7a2708c9441f7c10878b17110ca6b08830f
+  src/Speakeasy/OpenAPI/Utils/FormatJsonConverters.cs:
+    last_write_checksum: sha1:c197b077efd78667783397131bf08becbf068f2b
+  src/Speakeasy/OpenAPI/Utils/IOpenEnum.cs:
+    last_write_checksum: sha1:ca260da52384c924f73c98ddb968753b605fc2f3
+  src/Speakeasy/OpenAPI/Utils/Json/JsonOptions.cs:
+    last_write_checksum: sha1:f1e2177ba803ea4346d1411e7378068471b57f64
+  src/Speakeasy/OpenAPI/Utils/Json/JsonSerialization.cs:
+    last_write_checksum: sha1:f36cbf289926b5b77c172db9e8df966deec71327
+  src/Speakeasy/OpenAPI/Utils/Json/LenientModelReader.cs:
+    last_write_checksum: sha1:b26f2f0c56a17982c2d4959fd152980c61f6772b
+  src/Speakeasy/OpenAPI/Utils/Json/ModelsJsonContext.cs:
+    last_write_checksum: sha1:42e84492934dd0de45e9764b36a83f6102e0f2bf
+  src/Speakeasy/OpenAPI/Utils/Json/ObjectJsonConverter.cs:
+    last_write_checksum: sha1:51e99ca2141fd325d07e5fb6590dae3cb4afc7b6
+  src/Speakeasy/OpenAPI/Utils/JsonPath.cs:
+    last_write_checksum: sha1:bb9e6fe55e4ca679761d40d547964509c6efcab1
+  src/Speakeasy/OpenAPI/Utils/MultipartSerializer.cs:
+    last_write_checksum: sha1:846fd6095b1ce5b83d4275e528bf7b505d41a916
+  src/Speakeasy/OpenAPI/Utils/RequestBodySerializer.cs:
+    last_write_checksum: sha1:d3a9d897f7a8305f0023f653b18253c3b7e249c9
+  src/Speakeasy/OpenAPI/Utils/Retries/BackoffStrategy.cs:
+    last_write_checksum: sha1:d8802816345e8d3e879772e9f2706cb0cf58f826
+  src/Speakeasy/OpenAPI/Utils/Retries/Retries.cs:
+    last_write_checksum: sha1:0956aa2fdc697ee371bace95727f9136009aaf6f
+  src/Speakeasy/OpenAPI/Utils/Retries/RetryConfig.cs:
+    last_write_checksum: sha1:6afc2239d401d342b8be8dfecf88e59f15264bec
+  src/Speakeasy/OpenAPI/Utils/Serialization/RawRequestSerializer.cs:
+    last_write_checksum: sha1:ba6b6e94bac31d6861fee8510f2becdfbd07cf4d
+  src/Speakeasy/OpenAPI/Utils/Serialization/StringRequestSerializer.cs:
+    last_write_checksum: sha1:e1b62df8a70d2051b21506819cd4d7485b5393ae
+  src/Speakeasy/OpenAPI/Utils/SpeakeasyHttpClient.cs:
+    last_write_checksum: sha1:25df643560c982558ff4e5689b0c78e111921448
+  src/Speakeasy/OpenAPI/Utils/Sse/SseEvent.cs:
+    last_write_checksum: sha1:c1e7cc1b51b0d5edcc678105a67433bf568b190f
+  src/Speakeasy/OpenAPI/Utils/Sse/SseParseException.cs:
+    last_write_checksum: sha1:16bb23d16c89a6f2681495a71d7ad7f2ed6a8b06
+  src/Speakeasy/OpenAPI/Utils/Sse/SseStreamExtensions.cs:
+    last_write_checksum: sha1:aaed1a2185ecbd8453e4952b459b8c5eb19a39e2
+  src/Speakeasy/OpenAPI/Utils/Sse/SseStreamParser.cs:
+    last_write_checksum: sha1:fb927bfb9fd2aeb447be7efe03cdca615e1cb535
+  src/Speakeasy/OpenAPI/Utils/URLBuilder.cs:
+    last_write_checksum: sha1:21c24b9dd09755ab889af6d6c0d3ca3e74bedc89
+  src/Speakeasy/OpenAPI/Utils/Utilities.cs:
+    last_write_checksum: sha1:6e76b464593abe9a5508e0885c59d322b6473113
+examples:
+  _operation_with_leading_and_trailing_underscores_:
+    speakeasy-default-operation-with-leading-and-trailing-underscores:
+      parameters:
+        query:
+          queryParam1: "renamed"
+  postFile:
+    speakeasy-default-post-file:
+      requestBody:
+        multipart/form-data: {"file": "x-file: example.file"}
+      responses:
+        "200":
+          application/octet-stream: "0x72E5A93dc0"
+        "415":
+          application/json: {"error": "some example error", "code": 2}
+        5XX:
+          application/json: {"error": "some example error", "code": 2}
+  getPolymorphism:
+    speakeasy-default-get-polymorphism:
+      responses:
+        "200":
+          application/json: {"oneOfWithUnionDescription": {"str": "example"}, "oneOfWithFactoredOutProperties": {"str": "example", "anExtraProperty": "example"}, "simpleAllOf": {"str": "example", "bool": true}, "allOfWithFactoredOutProperties": {"anOverridingProperty": "example", "anotherProperty": "example", "anExtraProperty": "example"}}
+  getUnionErrors:
+    speakeasy-default-get-union-errors:
+      parameters:
+        query:
+          page: 12
+      responses:
+        "200":
+          application/json: {"pages": ["<value 1>", "<value 2>"]}
+        "404":
+          application/json: {"error": "some example error", "code": 2}
+        "500":
+          application/json: {"code": "rate_limit_exceeded", "error": "<value>", "message": 1001}
+        4XX:
+          application/json: {"tag": "tag1", "error": "<value>", "message": "<value>"}
+  getRequestBodyFlattenedAway: {}
+  getFullyFlattenedRequest:
+    namedExampleThatIsntMatchedAcrossDifferentExamples:
+      parameters:
+        query:
+          lang: "en"
+      requestBody:
+        application/json: {"name": "<value>"}
+    speakeasy-default-get-fully-flattened-request:
+      parameters:
+        query:
+          lang: "<value>"
+      requestBody:
+        application/json: {"name": "<value>"}
+  createWithUnion:
+    speakeasy-default-create-with-union:
+      requestBody:
+        application/json: {"name": "<value>", "shape": {"type": "rectangle", "width": 3125.73, "height": 922.51}}
+      responses:
+        "200":
+          application/json: {}
+  testEndpoint:
+    speakeasy-default-test-endpoint:
+      parameters:
+        path:
+          testName: "<value>"
+      requestBody:
+        application/json: {"test": "<value>"}
+  createUser:
+    request-only:
+      requestBody:
+        application/json: {"email": "request-only@example.com"}
+      responses:
+        "200":
+          application/json: {"id": "8ffac18c-7d88-4879-b057-e5f45b9ce7de", "email": "Aglae92@gmail.com", "gender": "other"}
+    paired-example:
+      requestBody:
+        application/json: {"email": "paired@example.com", "first_name": "John"}
+      responses:
+        "200":
+          application/json: {"id": "user-paired", "email": "paired@example.com", "first_name": "John"}
+    response-only:
+      requestBody:
+        application/json: {"id": "8ffac18c-7d88-4879-b057-e5f45b9ce7de", "email": "Virginie47@gmail.com", "gender": "other"}
+      responses:
+        "200":
+          application/json: {"id": "user-response", "email": "response-only@example.com"}
+  getUser:
+    success:
+      parameters:
+        path:
+          id: "<id>"
+      responses:
+        "200":
+          application/json: {"id": "8ffac18c-7d88-4879-b057-e5f45b9ce7dg", "email": "Trystan_Crooks@hotmail.com"}
+  updateUser:
+    speakeasy-default-update-user:
+      parameters:
+        path:
+          id: "<id>"
+      requestBody:
+        application/json: {"id": "8ffac18c-7d88-4879-b057-e5f45b9ce7de", "email": "Joanny.Feeney@gmail.com", "gender": "other"}
+      responses:
+        "200":
+          application/json: {"id": "8ffac18c-7d88-4879-b057-e5f45b9ce7de", "email": "Zackary25@yahoo.com", "gender": "other"}
+  deleteUser:
+    speakeasy-default-delete-user:
+      parameters:
+        path:
+          id: "<id>"
+  login:
+    speakeasy-default-login:
+      responses:
+        "200":
+          application/json: {"token": "<value>"}
+  validate:
+    speakeasy-default-validate:
+      responses:
+        "200":
+          application/json: {}
+  chat:
+    speakeasy-default-chat:
+      requestBody:
+        application/json: {"agent": "<value>", "prompt": "<value>", "stream": true}
+      responses:
+        "200":
+          application/json: {}
+  getBinaryDefaultResponse:
+    speakeasy-default-get-binary-default-response:
+      responses:
+        default:
+          application/octet-stream: "0xf58AcDF799"
+  testEnumFormats:
+    speakeasy-default-test-enum-formats:
+      requestBody:
+        application/json: {"stringArrayFormat": "pending_review", "stringMapFormat": "medium_priority", "stringPartialMapFormat": "draft_mode", "integerMapFormat": 200, "integerPartialMapFormat": 1}
+      responses:
+        "200":
+          application/json: {"message": "Enum formats processed successfully"}
+  binaryAndStringUpload:
+    speakeasy-default-binary-and-string-upload:
+      requestBody:
+        application/json: {"binary": "x-file: test.json", "string": "x-file: test.json"}
+  getErrorInUnion:
+    speakeasy-default-get-error-in-union:
+      responses:
+        "500":
+          application/json: {"tag": "tag1", "error": "<value>", "message": "<value>"}
+  getDuplicateExportCollision:
+    speakeasy-default-get-duplicate-export-collision:
+      responses:
+        "200":
+          application/json: {}
+        "408":
+          application/json: {}
+  getNamedPrimitiveUnion:
+    speakeasy-default-get-named-primitive-union:
+      responses:
+        "200":
+          application/json: true
+  getEmptyObjectError:
+    speakeasy-default-get-empty-object-error:
+      responses:
+        "200":
+          application/json: {"success": true}
+        "500":
+          application/json: {}
+  urlValidationStressTest: {}
+  parenthesesInPathAllowed:
+    speakeasy-default-parentheses-in-path-allowed:
+      parameters:
+        path:
+          id: "<id>"
+      requestBody:
+        application/json: {"fieldWithBracesInDefault": "A string with {{ double braces }} and { single braces }\nand \\{\\{ escaped curlies \\}\\} and `backticks`.\nand \\`escaped backticks\\` and double slashes\\\\\nand 'single quotes' and \"double quotes\".\nand  \\'escaped single quotes\\' and \\\"escaped double quotes\\\".\n", "fieldWithBracesInConst": "A string with {{ double braces }} and { single braces }\nand \\{\\{ escaped curlies \\}\\} and `backticks`.\nand \\`escaped backticks\\` and double slashes\\\\\nand 'single quotes' and \"double quotes\".\nand  \\'escaped single quotes\\' and \\\"escaped double quotes\\\".\n", "fieldWithBracesInExample": "A string with {{ double braces }} and { single braces }\nand \\{\\{ escaped curlies \\}\\} and `backticks`.\nand \\`escaped backticks\\` and double slashes\\\\\nand 'single quotes' and \"double quotes\".\nand  \\'escaped single quotes\\' and \\\"escaped double quotes\\\".\n"}
+      responses:
+        "200":
+          application/json: {"fieldWithBracesInDefault": "A string with {{ double braces }} and { single braces }\nand \\{\\{ escaped curlies \\}\\} and `backticks`.\nand \\`escaped backticks\\` and double slashes\\\\\nand 'single quotes' and \"double quotes\".\nand  \\'escaped single quotes\\' and \\\"escaped double quotes\\\".\n", "fieldWithBracesInConst": "A string with {{ double braces }} and { single braces }\nand \\{\\{ escaped curlies \\}\\} and `backticks`.\nand \\`escaped backticks\\` and double slashes\\\\\nand 'single quotes' and \"double quotes\".\nand  \\'escaped single quotes\\' and \\\"escaped double quotes\\\".\n", "fieldWithBracesInExample": "A string with {{ double braces }} and { single braces }\nand \\{\\{ escaped curlies \\}\\} and `backticks`.\nand \\`escaped backticks\\` and double slashes\\\\\nand 'single quotes' and \"double quotes\".\nand  \\'escaped single quotes\\' and \\\"escaped double quotes\\\".\n"}
+  getNestedIntegerString:
+    speakeasy-default-get-nested-integer-string:
+      responses:
+        "200":
+          application/json: {"task": {"id": "task-123", "name": "Review Task", "policy": {"policyId": "policy-456", "steps": [{"stepId": "step-1", "approval": {"approvers": ["user-1", "user-2"], "escalation": {"enabled": true, "expiration": "86400", "fallbackApprovers": ["admin-1"]}}}]}}}
+  renderAsset:
+    speakeasy-default-render-asset:
+      requestBody:
+        application/json: {"prompt": "<value>"}
+      responses:
+        "200":
+          application/json: {}
+  getAsset:
+    speakeasy-default-get-asset:
+      parameters:
+        path:
+          id: "<id>"
+        query:
+          stream: true
+      responses:
+        "200":
+          application/json: {}
+  getPositionalDefault:
+    speakeasy-default-get-positional-default:
+      parameters:
+        path:
+          id: "default-id"
+  getErrorOnlyExample:
+    notFoundExample:
+      responses:
+        "404":
+          application/json: {"error": "Resource not found", "code": 404}
+    speakeasy-default-get-error-only-example:
+      responses:
+        "200":
+          application/json: {"id": "<id>", "name": "<value>"}
+        "404":
+          application/json: {"error": "some example error", "code": 2}
+  deprecated1: {}
+  auth: {}
+  listTest1:
+    speakeasy-default-list-test1:
+      parameters:
+        path:
+          page: 100
+        query:
+          queryParam1: "some example query param"
+          queryParam2: 1
+        header:
+          headerParam1: "some example header param"
+      responses:
+        "200":
+          application/json: {"resultArray": [], "totalCount": 100, "type": "First"}
+        "400":
+          application/json: {"status_code": 400, "error": "Bad Request", "type_name": "RequestValidationError", "message": "Invalid Params", "detail": "Missing property foobar"}
+        "500":
+          application/json: {"error": "some example error", "code": 2}
+  postFileWithEncoding:
+    speakeasy-default-post-file-with-encoding:
+      requestBody:
+        multipart/form-data: {"file": "x-file: example.file"}
+      responses:
+        "200":
+          application/json: {"fileName": "example.file", "size": 905827}
+        "415":
+          application/json: {"error": "some example error", "code": 2}
+  postTest2:
+    speakeasy-default-post-test2:
+      parameters:
+        query:
+          deprecatedQueryParam2: "some example query param"
+      requestBody:
+        application/json: {"obj": {"str": "example", "bool": true, "int": 999999, "int32": 1, "num": 1.1, "float32": 8499.3, "enumProp": "First", "date": "2020-01-01", "dateTime": "2020-01-01T00:00:00Z", "anything": "<value>", "boolOpt": true, "intOptNull": 999999, "numOptNull": 1.1, "intEnum": 3, "int32Enum": 69, "bigint": 593288, "bigintStr": "12345678901234567890", "decimal": 3.141592653589, "decimalStr": "7028.3", "obj": {"str": "example"}, "map": {}, "arr": [], "any": "<value>", "type": "0", "nullableIntEnum": 3, "nullableStringEnum": "Second", "color": "green", "icon": "tick", "heroWidth": 480}, "type": "type1"}
+      responses:
+        "200":
+          multipart/form-data: "0x20D83Acf0f"
+        "400":
+          application/json: {"status_code": 400, "error": "Bad Request", "type_name": "RequestValidationError", "message": "Invalid Params", "detail": "Missing property foobar"}
+        "404":
+          application/json: {"error": "some example error", "code": 2}
+        "500":
+          application/json: {"test2": "some example response", "someConst": "someConstValue", "requiredNullableField": "test value"}
+  rootGroupOp: {}
+  subGroupOp: {}
+  nestedGroupOp: {}
+  getNamespaceConflict:
+    speakeasy-default-get-namespace-conflict:
+      responses:
+        "200":
+          application/json: {"fooPet": {"id": "pet-foo-123", "name": "Fluffy", "species": "cat"}, "barPet": {"id": "pet-bar-456", "name": "Buddy", "owner": "John Doe"}}
+  putNamespaceConflict: {}
+  createNamespaceConflict:
+    speakeasy-default-create-namespace-conflict:
+      requestBody:
+        application/json: {"id": "pet-foo-123", "name": "Fluffy", "species": "cat"}
+      responses:
+        "200":
+          application/json: {"id": "pet-bar-456", "name": "Buddy", "owner": "John Doe"}
+  getTripleNamespaceConflict:
+    speakeasy-default-get-triple-namespace-conflict:
+      responses:
+        "200":
+          application/json: {"fooPet": {"id": "pet-foo-123", "name": "Fluffy", "species": "cat"}, "barPet": {"id": "pet-bar-456", "name": "Buddy", "owner": "John Doe"}, "bazPet": {"petId": 789, "petName": "Rex", "adoptedAt": "2024-01-15T10:30:00Z"}}
+  getPetOwners:
+    speakeasy-default-get-pet-owners:
+      responses:
+        "200":
+          application/json: {"fooPetOwner": {"id": "owner-123", "name": "Jane Doe", "pets": [{"id": "pet-foo-123", "name": "Fluffy", "species": "cat"}]}, "barPetOwner": {"ownerId": 456, "fullName": "Bob Smith", "pet": {"id": "pet-bar-456", "name": "Buddy", "owner": "John Doe"}}}
+  getSingleNamespaceFooPet:
+    speakeasy-default-get-single-namespace-foo-pet:
+      responses:
+        "200":
+          application/json: {"id": "pet-foo-123", "name": "Fluffy", "species": "cat"}
+  createSingleNamespaceFooPet:
+    speakeasy-default-create-single-namespace-foo-pet:
+      requestBody:
+        application/json: {"id": "pet-foo-123", "name": "Fluffy", "species": "cat"}
+      responses:
+        "201":
+          application/json: {"id": "pet-foo-123", "name": "Fluffy", "species": "cat"}
+  getSingleNamespaceBarPet:
+    speakeasy-default-get-single-namespace-bar-pet:
+      responses:
+        "200":
+          application/json: {"id": "pet-bar-456", "name": "Buddy", "owner": "John Doe"}
+  getNamespaceTypes:
+    speakeasy-default-get-namespace-types:
+      responses:
+        "200":
+          application/json: {"fooSpecies": "cat", "barStatus": "available", "fooAnimal": {"animalType": "cat", "furLength": "short"}, "barVehicle": {"wheels": 4, "engineType": "V8"}, "fooOrg": {"name": "Acme Corp", "address": {"street": "123 Main St", "city": "Springfield", "location": {"latitude": 37.7749, "longitude": -122.4194}}, "departments": [{"deptName": "Engineering", "headCount": 50}]}}
+  getNamespaceAnimal:
+    speakeasy-default-get-namespace-animal:
+      responses:
+        "200":
+          application/json: {"animalType": "dog", "breed": "Labrador"}
+  getNamespaceVehicle:
+    speakeasy-default-get-namespace-vehicle:
+      responses:
+        "200":
+          application/json: {"wheels": 2, "hasPedals": true}
+  getNamespaceOrganization:
+    speakeasy-default-get-namespace-organization:
+      responses:
+        "200":
+          application/json: {"name": "Acme Corp", "address": {"street": "123 Main St", "city": "Springfield", "location": {"latitude": 37.7749, "longitude": -122.4194}}, "departments": [{"deptName": "Engineering", "headCount": 50}]}
+examplesVersion: 1.0.2
+generatedTests:
+  testEndpoint: "2026-11-26T09:44:49+01:00"
+  getUser: "2026-11-26T09:44:49+01:00"
+  getFullyFlattenedRequest: "2026-11-26T09:44:49+01:00"
+  postTest2: "2026-11-26T09:44:49+01:00"
+  postFile: "2026-11-26T09:44:49+01:00"
+  getPolymorphism: "2026-11-26T09:44:49+01:00"
+  getUnionErrors: "2026-11-26T09:44:49+01:00"
+  getRequestBodyFlattenedAway: "2026-11-26T09:44:49+01:00"
+  chat: "2026-11-26T09:44:49+01:00"
+  getBinaryDefaultResponse: "2026-11-26T09:44:49+01:00"
+  deprecated1: "2026-11-26T09:44:49+01:00"
+  listTest1: "2026-11-26T09:44:49+01:00"
+  login: "2026-11-26T09:44:49+01:00"
+  validate: "2026-11-26T09:44:49+01:00"
+  createUser: "2026-11-26T09:44:49+01:00"
+  updateUser: "2026-11-26T09:44:49+01:00"
+  deleteUser: "2026-11-26T09:44:49+01:00"
+  getNestedIntegerString: "2026-11-26T09:44:49+01:00"
+  createWithUnion: "2026-11-26T09:44:49+01:00"
+  createUser-request-only: "2026-11-26T09:44:49+01:00"
+  createUser-paired-example: "2026-11-26T09:44:49+01:00"
+  createUser-response-only: "2026-11-26T09:44:49+01:00"
+  getUser-success: "2026-11-26T09:44:49+01:00"
+  testEnumFormats: "2026-11-26T09:44:49+01:00"
+  getDuplicateExportCollision: "2026-11-26T09:44:49+01:00"
+  getNamedPrimitiveUnion: "2026-11-26T09:44:49+01:00"
+  getEmptyObjectError: "2026-11-26T09:44:49+01:00"
+  parenthesesInPathAllowed: "2026-11-26T09:44:49+01:00"
+  getErrorOnlyExample: "2026-11-26T09:44:49+01:00"
+  postFileWithEncoding: "2026-11-26T09:44:49+01:00"
+  getNamespaceConflict: "2026-11-26T09:44:49+01:00"
+  createNamespaceConflict: "2026-11-26T09:44:49+01:00"
+  getTripleNamespaceConflict: "2026-11-26T09:44:49+01:00"
+  getPetOwners: "2026-11-26T09:44:49+01:00"
+  getSingleNamespaceFooPet: "2026-11-26T09:44:49+01:00"
+  createSingleNamespaceFooPet: "2026-11-26T09:44:49+01:00"
+  getSingleNamespaceBarPet: "2026-11-26T09:44:49+01:00"
+  getNamespaceTypes: "2026-11-26T09:44:49+01:00"
+  getNamespaceAnimal: "2026-11-26T09:44:49+01:00"
+  getNamespaceVehicle: "2026-11-26T09:44:49+01:00"
+  getNamespaceOrganization: "2026-11-26T09:44:49+01:00"
