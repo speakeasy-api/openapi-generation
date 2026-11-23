@@ -57,6 +57,49 @@ func TestFormatCSharp_UnityTarget(t *testing.T) {
 	}
 }
 
+func TestFormatCSharp_CsharpV2Style(t *testing.T) {
+	input := []byte(`namespace Sdk
+{
+    public class Test
+    {
+
+        public object? Body(object? value) {
+            var body = value == null
+                ? null
+                : Wrap(value,
+                    true);
+            return body;
+        }
+    }
+}`)
+	SetFormattingEnabled("csharp", true)
+	result, err := Format(context.Background(), types.Target{Target: "csharp", Template: "csharpv2"}, "Test.cs", input)
+	if err != nil {
+		t.Fatalf("Format() returned error: %v", err)
+	}
+	expected := `namespace Sdk
+{
+    public class Test
+    {
+        public object? Body(object? value)
+        {
+            var body = value == null
+                ? null
+                : Wrap(value,
+                      true);
+            return body;
+        }
+    }
+}
+`
+	if string(result) != expected {
+		t.Errorf("unexpected csharpv2 formatting.\ngot:\n%s\nwant:\n%s", result, expected)
+	}
+	if v1 := formatCS(t, "Test.cs", input); v1 == expected {
+		t.Error("expected the csharp template to keep its own style")
+	}
+}
+
 func TestFormatCSharp_EmptyInput(t *testing.T) {
 	result := formatCS(t, "Empty.cs", []byte(""))
 	if len(result) != 0 {
@@ -91,6 +134,46 @@ namespace TestApp
 
 	if first != second {
 		t.Errorf("formatting is not idempotent.\nfirst pass:\n%s\nsecond pass:\n%s", first, second)
+	}
+}
+
+func TestFormatCSharp_DocumentsRawInterpolatedStringBug(t *testing.T) {
+	input := []byte(`var myVar = $$"""{{Value}}""";
+`)
+	result := formatCS(t, "RawInterpolatedString.cs", input)
+	expected := `var myVar = $$ "" "{{Value}}" "";
+`
+
+	if result != expected {
+		t.Fatalf("unexpected clang-format behavior: if this test fails, it may be relevant to remove clang-format guards around raw interpolated strings:\n%s", result)
+	}
+
+	guarded_input := `// clang-format off
+var myVar = $$"""{{Value}}""";
+// clang-format on
+`
+	if formatCS(t, "RawInterpolatedString.cs", []byte(guarded_input)) != guarded_input {
+		t.Fatalf("clang-format guards ineffective")
+	}
+}
+
+func TestFormatCSharp_DocumentsRawStringBug(t *testing.T) {
+	input := []byte(`var myVar = """Value""";
+`)
+	result := formatCS(t, "RawString.cs", input)
+	expected := `var myVar = "" "Value" "";
+`
+
+	if result != expected {
+		t.Fatalf("unexpected clang-format behavior: if this test fails, it may be relevant to remove clang-format guards around raw strings:\n%s", result)
+	}
+
+	guarded_input := `// clang-format off
+var myVar = """Value""";
+// clang-format on
+`
+	if formatCS(t, "RawString.cs", []byte(guarded_input)) != guarded_input {
+		t.Fatalf("clang-format guards ineffective")
 	}
 }
 
@@ -710,6 +793,67 @@ func TestFormatCSharp_NoSpaceBeforeIndexer(t *testing.T) {
 	// If we get here, the bug is fixed — verify correct form.
 	if !strings.Contains(result, ")[0]") {
 		t.Errorf("expected ')[0]' in output, got:\n%s", result)
+	}
+}
+
+func TestFormatCSharp_InitializerBraceOnOwnLine(t *testing.T) {
+	// dotnet format: the opening { of an object or collection initializer
+	// goes on its own line.
+	//
+	// DIVERGENCE: clang-format joins it onto the expression line:
+	// "new Request() {". No BraceWrapping option covers braced lists.
+	input := []byte(`namespace TestApp
+{
+    public class Example
+    {
+        public object Run(string a)
+        {
+            var request = new Request()
+            {
+                A = a,
+                Meta = new Metadata()
+                {
+                    Value = a,
+                },
+                Tags = new List<string>
+                {
+                    "x",
+                },
+            };
+            return  request;
+        }
+    }
+}
+`)
+	for _, template := range []string{"csharp", "csharpv2"} {
+		t.Run(template, func(t *testing.T) {
+			SetFormattingEnabled("csharp", true)
+			out, err := Format(context.Background(), types.Target{Target: "csharp", Template: template}, "Example.cs", input)
+			if err != nil {
+				t.Fatalf("Format() returned error: %v", err)
+			}
+			result := string(out)
+
+			// The input already has Allman braces, so this check is what
+			// fails when formatting falls back to returning the input.
+			if !strings.Contains(result, "            return request;\n") {
+				t.Fatalf("expected 'return  request;' normalized to 'return request;', got:\n%s", result)
+			}
+
+			if !strings.Contains(result, "A = a,") || !strings.Contains(result, `"x",`) {
+				t.Errorf("expected initializer members preserved, got:\n%s", result)
+			}
+
+			for _, want := range []string{
+				"            var request = new Request()\n            {\n",
+				"                Meta = new Metadata()\n                {\n",
+				"                Tags = new List<string>\n                {\n",
+			} {
+				if !strings.Contains(result, want) {
+					t.Skip("known clang-format divergence: initializer { joined onto the expression line instead of its own line")
+				}
+			}
+		})
 	}
 }
 
