@@ -6236,7 +6236,7 @@ workflows:
     x-speakeasy-test-group: parameters
     x-speakeasy-test-internal-id: parameters-form-query-params-unions
     x-speakeasy-test-targets-exclude: [mcp-typescript]
-    x-speakeasy-test-targets: ["go"]
+    x-speakeasy-test-targets: ["go", "csharpv2"]
   - workflowId: headerParamsArray
     steps:
       - stepId: test
@@ -8133,7 +8133,7 @@ workflows:
   - workflowId: smartUnionOpenEnums
     x-speakeasy-test-group: unions
     x-speakeasy-test-internal-id: smart-union-open-enums
-    x-speakeasy-test-targets: ["typescriptv2", "go", "javav2", "pythonv2", "csharp"]
+    x-speakeasy-test-targets: ["typescriptv2", "go", "javav2", "pythonv2", "csharp", "csharpv2"]
     steps:
       - stepId: test
         operationId: smartUnionOpenEnums
@@ -8261,7 +8261,7 @@ workflows:
   - workflowId: smartUnionDeeplyNestedArray
     x-speakeasy-test-group: unions
     x-speakeasy-test-internal-id: smart-union-deeply-nested-array
-    x-speakeasy-test-targets: ["typescriptv2", "java2", "go", "pythonv2", "cli", "csharp"]
+    x-speakeasy-test-targets: ["typescriptv2", "java2", "go", "pythonv2", "cli", "csharp", "csharpv2"]
     steps:
       - stepId: test
         operationId: smartUnionDeeplyNestedArray
@@ -8290,7 +8290,7 @@ workflows:
   - workflowId: smartUnionEmptyString
     x-speakeasy-test-group: unions
     x-speakeasy-test-internal-id: smart-union-empty-string
-    x-speakeasy-test-targets: ["typescriptv2", "java2", "go", "pythonv2", "csharp"]
+    x-speakeasy-test-targets: ["typescriptv2", "java2", "go", "pythonv2", "csharp", "csharpv2"]
     steps:
       - stepId: test
         operationId: smartUnionEmptyString

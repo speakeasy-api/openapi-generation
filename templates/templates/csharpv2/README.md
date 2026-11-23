@@ -522,6 +522,8 @@ cancellation token, request and response envelopes, hook interfaces and `SDKHook
 - Some runtime helpers that depend on the OpenAPI document are emitted even when no operation uses them.
 - The docs checks do not compile code blocks in indented (non-fenced) Markdown or code inside schema descriptions in
   model docs.
+- The model docs check skips a page whose last section it does not recognise, and fails for an SDK without an enum or
+  without a union.
 - JSON request bodies are always sent as `application/json`; a declared media type such as
   `application/merge-patch+json` is not used. v1 sent the declared type for operations that also take parameters.
 - `null` passed as a required JSON request body whose schema is an open enum is sent as JSON `null`; v1 throws
