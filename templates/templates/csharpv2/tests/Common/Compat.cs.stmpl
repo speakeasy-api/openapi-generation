@@ -1,47 +1,44 @@
+{{- if .Global.AST.MainSDK.OutputTests -}}
 #nullable enable
+global using SdkCancellationToken = System.Threading.CancellationToken;
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
-using System.Net.Http.Headers;
-using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
-using Openapi.Utils;
+using {{getScopeNamespace "utils"}};
 using Xunit;
 
 // Compat — v2 implementation of the test-side glue defined in
-// templates/csharp/tests/primary/Compat.cs. Same public signatures, v2-native
+// templates/csharp/tests/<group>/Compat.V1.cs.stmpl. Same public signatures, v2-native
 // implementations using System.Text.Json with the source-generated
 // JsonTypeInfoResolver chain wired up via JsonOptions.
 public static class Compat
 {
+    public const bool OpenEnumsCacheUnknownValues = false;
+
     public static T DeserializeJson<T>(string json) =>
-        JsonSerializer.Deserialize<T>(json, Openapi.Utils.Json.JsonOptions.SerializerOptions)!;
+        JsonSerializer.Deserialize<T>(json, global::{{getSDKNamespace}}.Utils.Json.JsonOptions.SerializerOptions)!;
 
     public static string SerializeJson(object? value) =>
-        JsonSerializer.Serialize(value, Openapi.Utils.Json.JsonOptions.SerializerOptions);
+        JsonSerializer.Serialize(value, global::{{getSDKNamespace}}.Utils.Json.JsonOptions.SerializerOptions);
 
     public static void AssertIsJsonParseException(Exception? ex) =>
         Assert.IsType<JsonException>(ex);
 
-    // Variant-specific parser error message for the malformed body "{,}" used in the
-    // errors test handler. System.Text.Json emits a different message than Newtonsoft.
-    public const string MalformedJsonInnerMessage =
-        "',' is an invalid start of a property name. Expected a '\"'. Path: $ | LineNumber: 0 | BytePositionInLine: 1.";
+    public static void AssertThrowsRejectedUnionNull(Action action)
+    {
+        var ex = Assert.Throws<JsonException>(action);
+        Assert.Contains("Cannot deserialize JSON null", ex.Message);
+        Assert.Contains("TypedObjectOneOf", ex.Message);
+    }
 
-    // Test-only shim for the v1 RequestBodySerializer.Serialize signature.
-    // Tests under csharp/tests/primary call this through Compat to keep a single
-    // call site across v1 and v2. The v2 production API splits per
-    // serialization-method into typed entry points; Compat rebuilds the
-    // v1-shaped `(object body, string method, ...)` dispatch on top of those
-    // typed methods. Reflection-mode JSON path is AOT-hostile but tests are
-    // not AOT-published, so we silence the analyzer here.
+    // Dispatches on the serialization method like v1 RequestBodySerializer.Serialize.
     [RequiresUnreferencedCode("Test-only path; production callers use SerializeJsonBody<T>.")]
     [RequiresDynamicCode("Test-only path; production callers use SerializeJsonBody<T>.")]
     public static HttpContent? SerializeRequestBody(
@@ -68,7 +65,7 @@ public static class Compat
 
         return method switch
         {
-            "json" => RequestBodySerializer.SerializeJsonBodyUntyped(body, format),
+            "json" => SerializeJsonReflective(body, format),
             "raw" => RequestBodySerializer.SerializeRaw(body),
             "string" => RequestBodySerializer.SerializeString(body),
             _ => throw new NotSupportedException(
@@ -89,11 +86,38 @@ public static class Compat
         {
             return Utilities.ValueToString(value);
         }
-        return JsonSerializer.Serialize(value, t, Openapi.Utils.Json.JsonOptions.SerializerOptions);
+        return JsonSerializer.Serialize(value, t, global::{{getSDKNamespace}}.Utils.Json.JsonOptions.SerializerOptions);
     }
 
     public const string UnknownNoRawPayloadMessage =
         "Unknown union value has no raw payload; construct via CreateUnknown(JsonElement).";
+
+    public const string RequiredPropertyMissingFragment = "missing required properties";
+
+    public const string FormExplodedArrayKeySuffix = "";
+
+    public static T? Unwrap<T>(global::{{getSDKNamespace}}.Models.OptionalNullable<T> value) => value.Value;
+
+    public static Exception AssertThrowsUnknownDiscriminator(Action action)
+    {
+        var ex = Assert.Throws<JsonException>(action);
+        Assert.Contains("Unknown discriminator value", ex.Message);
+        return ex;
+    }
+
+    public static Exception AssertThrowsMissingDiscriminator(Action action)
+    {
+        var ex = Assert.Throws<JsonException>(action);
+        Assert.Contains("Missing or non-string discriminator property", ex.Message);
+        return ex;
+    }
+
+    public static Exception AssertThrowsUnknownEnumValue(Action action)
+    {
+        var ex = Assert.Throws<ArgumentException>(action);
+        Assert.Equal("value", ex.ParamName);
+        return ex;
+    }
 
     public static JsonElement ParseRaw(string json)
     {
@@ -123,8 +147,10 @@ public static class Compat
     public static Exception AssertThrowsAnyJsonException(Action action) =>
         Assert.ThrowsAny<JsonException>(action);
 
+    public static CancellationToken ToCancellationToken(SdkCancellationToken token) => token;
+
     public static T? DeserializeWithDefaultSettings<T>(string json) =>
-        JsonSerializer.Deserialize<T>(json, Openapi.Utils.Json.JsonOptions.SerializerOptions);
+        JsonSerializer.Deserialize<T>(json, global::{{getSDKNamespace}}.Utils.Json.JsonOptions.SerializerOptions);
 
     public static string SerializeWithDefaultSettings(object? value) => SerializeJson(value);
 
@@ -133,7 +159,7 @@ public static class Compat
     [RequiresDynamicCode("Test-only reflection fallback for unregistered root types.")]
     public static T? DeserializeUnregistered<T>(string json)
     {
-        var sdkOptions = Openapi.Utils.Json.JsonOptions.SerializerOptions;
+        var sdkOptions = global::{{getSDKNamespace}}.Utils.Json.JsonOptions.SerializerOptions;
         var options = new JsonSerializerOptions(sdkOptions)
         {
             TypeInfoResolver = System.Text.Json.Serialization.Metadata.JsonTypeInfoResolver.Combine(
@@ -144,16 +170,22 @@ public static class Compat
         return JsonSerializer.Deserialize<T>(json, options);
     }
 
+    public static async Task AssertThrowsForMissingRequiredMemberAsync(Func<Task> call) =>
+        await Assert.ThrowsAsync<JsonException>(call);
+
     public static Exception AssertThrowsJsonSerializationException(Action action) =>
         Assert.ThrowsAny<JsonException>(action);
 
-    public static readonly Type OptionalNullableType = typeof(global::Openapi.Models.OptionalNullable<>);
+    public static Exception AssertThrowsUnionNoMatch(Action action) =>
+        Assert.Throws<JsonException>(action);
+
+    public static readonly Type OptionalNullableType = typeof(global::{{getSDKNamespace}}.Models.OptionalNullable<>);
 
     public static EventStreamReader<T>? Events<T>(IAsyncEnumerable<T>? stream) =>
         stream == null ? null : new EventStreamReader<T>(stream);
 
     // Exposes the v1 EventStream<T> pull API (Next/Dispose/IsClosed) over a v2 IAsyncEnumerable<T>.
-    public sealed class EventStreamReader<T> : IDisposable
+    public sealed class EventStreamReader<T> : IDisposable, IAsyncDisposable, IAsyncEnumerable<T>
     {
         private readonly IAsyncEnumerable<T> _source;
         private IAsyncEnumerator<T>? _enumerator;
@@ -185,15 +217,51 @@ public static class Compat
             return default;
         }
 
-        public void Dispose()
+        // Shares the Next() enumerator so a consumed or disposed stream yields nothing, as v1 EventStream does.
+        public async IAsyncEnumerator<T> GetAsyncEnumerator(CancellationToken cancellationToken = default)
+        {
+            if (IsClosed)
+            {
+                yield break;
+            }
+            _enumerator ??= _source.GetAsyncEnumerator(cancellationToken);
+            try
+            {
+                while (await _enumerator.MoveNextAsync())
+                {
+                    yield return _enumerator.Current;
+                }
+            }
+            finally
+            {
+                await DisposeAsync();
+            }
+        }
+
+        public void Dispose() => DisposeAsync().AsTask().GetAwaiter().GetResult();
+
+        public async ValueTask DisposeAsync()
         {
             if (IsClosed)
             {
                 return;
             }
             IsClosed = true;
-            _enumerator?.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            if (_enumerator != null)
+            {
+                await _enumerator.DisposeAsync();
+            }
         }
     }
 
+    [RequiresUnreferencedCode("Reflects over the body's runtime type to build JSON bodies for tests.")]
+    [RequiresDynamicCode("Reflects over the body's runtime type to build JSON bodies for tests.")]
+    private static HttpContent SerializeJsonReflective(object body, string format)
+    {
+        var options = format == "string" ? RequestBodySerializer.StringFormatOptions : global::{{getSDKNamespace}}.Utils.Json.JsonOptions.SerializerOptions;
+        var json = JsonSerializer.Serialize(body, body.GetType(), options);
+        return new StringContent(json, System.Text.Encoding.UTF8, RequestBodySerializer.JsonMediaType);
+    }
+
 }
+{{ end -}}

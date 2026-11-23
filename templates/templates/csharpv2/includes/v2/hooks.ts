@@ -19,6 +19,7 @@ function templateClientCredentialsHookContextV2(): string {
     "[JsonSourceGenerationOptions(",
     "    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,",
     "    GenerationMode = JsonSourceGenerationMode.Metadata,",
+    `    NumberHandling = JsonNumberHandling.${JSON_NUMBER_HANDLING},`,
     "    Converters = new[]",
     "    {",
     converters,
