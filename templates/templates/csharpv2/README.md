@@ -306,6 +306,8 @@ keeps its v1 meaning.
 - Responses are validated for presence: a missing required field or an explicit `null` for a non-nullable field
   raises `ResponseValidationException` (v1 accepted both when `presenceAwareJsonSerialization` was `false`). The inner
   exception of a body that cannot be deserialized is a `System.Text.Json.JsonException`.
+- Requests are validated for presence too: serializing a model whose required, non-nullable property is `null` throws
+  `JsonException`, so the operation fails before the request is sent. v1 sent the request without the property.
 - Undiscriminated unions are always resolved by scoring the fields present in the payload. A payload v1 assigned to
   the first member that deserialized (`left-to-right`) may resolve to another member.
 - An additional-properties key equal to a declared property's JSON name, ignoring case, is dropped on read; on write

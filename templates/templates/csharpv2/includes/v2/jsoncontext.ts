@@ -2,26 +2,66 @@ function getJsonContextBucketPrefix(
   outputLocation: string,
   modelNamespace: string = "",
 ): string {
-  if (outputLocation) {
-    const lastSegment = outputLocation.split("/").pop();
-    if (lastSegment) {
-      return sanitizeClassName(lastSegment);
-    }
+  const prefix = outputLocation
+    ? getJsonContextBucketPrefixes().get(outputLocation) ??
+      leafBucketPrefix(outputLocation)
+    : "";
+  return prefix || modelNamespace.split(".").pop() || getScopePath("models");
+}
+
+function leafBucketPrefix(outputLocation: string): string {
+  const lastSegment = outputLocation.split("/").pop();
+  return lastSegment ? sanitizeClassName(lastSegment) : "";
+}
+
+// Every JsonTypeInfo name shares the JSON context class, so output locations
+// whose last segment sanitizes to the same prefix fall back to their full path.
+let _jsonContextBucketPrefixes: Map<string, string> | undefined;
+function getJsonContextBucketPrefixes(): Map<string, string> {
+  if (_jsonContextBucketPrefixes) return _jsonContextBucketPrefixes;
+
+  const locationsByLeaf = new Map<string, string[]>();
+  for (const [outputLocation] of sequencedMapEntries(
+    context.Global.AST.BucketedTypes,
+  )) {
+    if (!outputLocation) continue;
+    const leaf = leafBucketPrefix(outputLocation);
+    if (!leaf) continue;
+    const locations = locationsByLeaf.get(leaf) ?? [];
+    locations.push(outputLocation);
+    locationsByLeaf.set(leaf, locations);
   }
 
-  return modelNamespace.split(".").pop() || getScopePath("models");
+  const prefixes = new Map<string, string>();
+  for (const [leaf, locations] of locationsByLeaf) {
+    for (const outputLocation of locations) {
+      prefixes.set(
+        outputLocation,
+        locations.length > 1
+          ? sanitizeClassName(
+              outputLocation.split("/").filter(Boolean).join(" "),
+            )
+          : leaf,
+      );
+    }
+  }
+  _jsonContextBucketPrefixes = prefixes;
+  return prefixes;
 }
 
-function getJsonContextClassName(outputLocation: string): string {
-  return `${getJsonContextBucketPrefix(outputLocation)}JsonContext`;
+function getJsonContextClassName(): string {
+  return `${getJsonContextBucketPrefix("")}JsonContext`;
 }
 
-// Types discovered transitively whose short names collide across namespaces (Foo.Pet,
-// Bar.Pet) raise SYSLIB1031. Collects them, and wrappers whose default names collide
-// (List<Foo.Pet>, List<Bar.Pet>), as explicit entries with a TypeInfoPropertyName.
-function collectJsonContextCrossNsDeps(
+function isJsonMember(field: FieldDef): boolean {
+  return !getJsonAnnotation(field)?.Ignore || field.IsAdditionalProperties;
+}
+
+// Wrappers discovered transitively whose default names collide across namespaces
+// (List<Foo.Pet>, List<Bar.Pet>) raise SYSLIB1031. Collects them as explicit
+// entries with a TypeInfoPropertyName.
+function collectJsonContextDeps(
   typeDef: TypeDef,
-  outputLocation: string,
   deps: Map<string, { Type: string; Name: string }>,
   visited: Set<string>,
 ): void {
@@ -31,35 +71,21 @@ function collectJsonContextCrossNsDeps(
 
   const visit = (typeRef: TypeDef) => {
     const t = recordCollectionWrappers(typeRef, deps);
-    if (!t) return;
-
-    if (t.OutputLocation && t.OutputLocation !== outputLocation) {
-      const className = sanitizeClassName(t.Name);
-      const fqn = `${getModelNamespace(t.OutputLocation)}.${className}`;
-      if (!deps.has(fqn)) {
-        deps.set(fqn, {
-          Type: fqn,
-          Name: `${getJsonContextBucketPrefix(t.OutputLocation)}${className}`,
-        });
-      }
-    }
-
-    collectJsonContextCrossNsDeps(t, outputLocation, deps, visited);
+    if (t) collectJsonContextDeps(t, deps, visited);
   };
 
   for (const field of typeDef.Fields ?? []) {
+    if (!isJsonMember(field)) continue;
     visit(field.Type);
     recordFieldWrapperTypes(field, deps);
   }
   for (const assoc of typeDef.AssociatedTypes ?? []) visit(assoc);
 
-  // Each context resolves union converters in isolation: a cross-namespace union
-  // needs its variant types registered here too.
+  // The source generator does not walk a type that carries a [JsonConverter], so
+  // union variants are registered explicitly.
   collectUnionVariantTypes(typeDef, deps);
 }
 
-// Operation shapes get no cross-namespace pass (the root context is built from
-// them alone): declare only the reachable types whose default names collide.
 function collectJsonContextShapeCollisions(
   shape: TypeDef,
   deps: Map<string, { Type: string; Name: string }>,
@@ -78,6 +104,7 @@ function collectJsonContextShapeCollisions(
   visited.add(id);
 
   for (const field of element.Fields ?? []) {
+    if (!isJsonMember(field)) continue;
     collectJsonContextShapeCollisions(field.Type, deps);
     recordFieldWrapperTypes(field, deps);
   }
@@ -106,6 +133,12 @@ function recordCollectionWrappers(
       csharpTypeForJsonContext(t).replaceAll("global::", ""),
       deps,
     );
+    if (t.ContainsNull && isValueType(t.ItemType)) {
+      recordCollidingContextType(
+        `${csharpTypeForJsonContext(t.ItemType).replaceAll("global::", "")}?`,
+        deps,
+      );
+    }
   }
   return element;
 }
@@ -210,7 +243,6 @@ function collectUnionVariantTypes(
 
 function collectFormJsonContextTypes(
   typeDef: TypeDef,
-  outputLocation: string,
   deps: Map<string, { Type: string; Name: string }>,
   visited: Set<string>,
 ): void {
@@ -235,63 +267,58 @@ function collectFormJsonContextTypes(
     }
 
     if (SERIALIZABLE_TYPES.includes(field.Type.Type?.toString() ?? "")) {
-      collectFormJsonContextTypes(field.Type, outputLocation, deps, visited);
+      collectFormJsonContextTypes(field.Type, deps, visited);
     }
   }
 }
 
 // Walks operation request-body and response-variant TypeDefs that are
 // serialized as JSON, collecting primitive / array / map / empty-location
-// shapes that don't otherwise live in BucketedTypes. Result is keyed by
-// target output-location (the bucket whose JsonContext should register the
-// shape), so the registration ends up where `jsonTypeInfoRef` will look for
-// it at the call site.
+// shapes that don't otherwise live in BucketedTypes.
 function collectOperationJsonShapes(
   sdk: SDK,
-  perBucket: Map<string, Map<string, { Type: string; Name: string }>>,
-  visited: Set<string>,
+  deps: Map<string, { Type: string; Name: string }>,
 ): void {
+  const visited = new Set<string>();
+  for (const typeDef of collectOperationJsonTypeDefs(sdk)) {
+    recordOperationShape(typeDef, deps, visited);
+  }
+}
+
+function collectOperationJsonTypeDefs(
+  sdk: SDK,
+  typeDefs: TypeDef[] = [],
+): TypeDef[] {
   for (const op of sdk.Operations ?? []) {
     if (
       `${op.SerializationMethod ?? ""}` === "json" &&
       op.Request?.RequestBody?.Type
     ) {
-      recordOperationShape(op.Request.RequestBody.Type, perBucket, visited);
+      typeDefs.push(op.Request.RequestBody.Type);
     }
     for (const response of op.Response?.Responses ?? []) {
       for (const content of response.Content ?? []) {
         const method = `${content.SerializationMethod ?? ""}`;
         if (method === "json" && content.Content?.Type) {
-          recordOperationShape(content.Content.Type, perBucket, visited);
+          typeDefs.push(content.Content.Type);
         } else if (
           method === "eventstream" &&
           content.Content?.Type?.ItemType
         ) {
-          recordOperationShape(
-            content.Content.Type.ItemType,
-            perBucket,
-            visited,
-          );
+          typeDefs.push(content.Content.Type.ItemType);
         }
       }
     }
   }
   for (const subSDK of sdk.SubSDKs ?? []) {
-    collectOperationJsonShapes(subSDK, perBucket, visited);
+    collectOperationJsonTypeDefs(subSDK, typeDefs);
   }
-}
-
-function bucketKeyForShape(typeDef: TypeDef): string {
-  const kind = typeDef.Type?.toString() ?? "";
-  if (kind === "array" || kind === "map") {
-    return typeDef.ItemType?.OutputLocation || "";
-  }
-  return typeDef.OutputLocation || "";
+  return typeDefs;
 }
 
 function recordOperationShape(
   typeDef: TypeDef,
-  perBucket: Map<string, Map<string, { Type: string; Name: string }>>,
+  deps: Map<string, { Type: string; Name: string }>,
   visited: Set<string>,
 ): void {
   if (!typeDef) return;
@@ -302,16 +329,13 @@ function recordOperationShape(
 
   const kind = typeDef.Type?.toString() ?? "";
 
-  const record = (bucket: string) => {
+  const record = () => {
     const csharpType = csharpTypeForJsonContext(typeDef);
-    const name = jsonTypeInfoName(typeDef);
-    let m = perBucket.get(bucket);
-    if (!m) {
-      m = new Map();
-      perBucket.set(bucket, m);
-    }
-    m.set(csharpType, { Type: csharpType, Name: name });
-    collectJsonContextShapeCollisions(typeDef, m);
+    deps.set(csharpType, {
+      Type: csharpType,
+      Name: jsonTypeInfoName(typeDef),
+    });
+    collectJsonContextShapeCollisions(typeDef, deps);
   };
 
   // The main loop registers named types; walk their fields for nested shapes.
@@ -322,178 +346,382 @@ function recordOperationShape(
     kind === "error"
   ) {
     if (!typeDef.OutputLocation) {
-      record("");
+      record();
     }
     for (const field of typeDef.Fields ?? []) {
-      recordOperationShape(field.Type, perBucket, visited);
+      if (!isJsonMember(field)) continue;
+      recordOperationShape(field.Type, deps, visited);
     }
     return;
   }
 
   if (kind === "array" || kind === "map") {
-    record(bucketKeyForShape(typeDef));
+    record();
     if (typeDef.ItemType) {
-      recordOperationShape(typeDef.ItemType, perBucket, visited);
+      recordOperationShape(typeDef.ItemType, deps, visited);
     }
     return;
   }
 
   // Primitive scalar (string, long, decimal, bool, BigInteger, DateTime, …).
-  // Bucket = "" so it lands on the top-level ModelsJsonContext.
-  record("");
+  record();
 }
 
-// Source-gen contexts need our runtime converters baked into their `.Default`
-// options so each generated JsonTypeInfo<T> resolves property-level converters
-// against them. In particular, `object`-typed properties pick up
-// ObjectJsonConverter and round-trip to native CLR types instead of
-// JsonElement. The same list is mirrored at runtime in JsonOptions.SerializerOptions
-// so direct callsites and the resolver chain agree on conversion behavior.
+function getObjectJsonConverterType(): string {
+  return `global::${getJsonContextNamespace()}.ObjectJsonConverter`;
+}
+
+// Baked into the context's `.Default` options and mirrored in
+// JsonOptions.SerializerOptions, so both resolve property converters alike.
 function getJsonContextConverters(): string[] {
-  const rootNs = getJsonContextNamespace();
   const utilsNs = getScopeNamespace("utils", true);
   return [
-    `global::${rootNs}.ObjectJsonConverter`,
+    getObjectJsonConverterType(),
     `global::${utilsNs}.BigIntegerJsonConverterFactory`,
     `global::${utilsNs}.DecimalJsonConverterFactory`,
     `global::${utilsNs}.DateTimeJsonConverterFactory`,
+    ...(requiresNodatime()
+      ? [`global::${utilsNs}.LocalDateJsonConverter`]
+      : []),
   ];
 }
 
-function collectOpShapesForMainSDK(): Map<
-  string,
-  Map<string, { Type: string; Name: string }>
-> {
-  const opShapesPerBucket = new Map<
-    string,
-    Map<string, { Type: string; Name: string }>
-  >();
-  collectOperationJsonShapes(
-    context.Global.AST.MainSDK,
-    opShapesPerBucket,
-    new Set<string>(),
-  );
-  return opShapesPerBucket;
+// Reads numbers sent as JSON strings, as v1 (Newtonsoft) does: some APIs send
+// int64 values as strings to avoid precision loss in JavaScript clients.
+const JSON_NUMBER_HANDLING = "AllowReadingFromString";
+
+function uniqueByType<T extends { Type: string }>(refs: T[]): T[] {
+  const seen = new Set<string>();
+  return refs.filter((ref) => {
+    const type = ref.Type.replaceAll("global::", "");
+    if (seen.has(type)) return false;
+    seen.add(type);
+    return true;
+  });
 }
 
-// @ts-ignore
-function getJsonContextJobs(): Job[] {
-  const jobs: Job[] = [];
-
-  const pushContextJob = (
-    outputLocation: string,
-    types: { Type: string; Name: string }[],
-  ) => {
-    const className = getJsonContextClassName(outputLocation);
-    jobs.push(
-      createTemplateFileJob(
-        "json-context.cs.stmpl",
-        `${getSDKTopLevelFolder()}/${getJsonContextLocation(
-          outputLocation,
-        )}/${className}.cs`,
-        {
-          Types: types,
-          Namespace: getJsonContextNamespace(outputLocation),
-          ClassName: className,
-          Converters: getJsonContextConverters(),
-        },
-      ),
-    );
-  };
-
-  const opShapesPerBucket = collectOpShapesForMainSDK();
-
-  const bucketedTypes = sequencedMapEntries(context.Global.AST.BucketedTypes);
-  const bucketsWithRefs = new Set<string>();
-
-  for (const [outputLocation, buckets] of bucketedTypes) {
-    const typeRefs: { Type: string; Name: string }[] = [];
-    const crossNsDeps = new Map<string, { Type: string; Name: string }>();
-    const formJsonDeps = new Map<string, { Type: string; Name: string }>();
-    const visited = new Set<string>();
-    const formVisited = new Set<string>();
-
+function forEachBucketedJsonType(visit: (typeDef: TypeDef) => void): void {
+  for (const [, buckets] of sequencedMapEntries(
+    context.Global.AST.BucketedTypes,
+  )) {
     for (const [, typeDefs] of sequencedMapEntries(buckets)) {
       for (const typeDef of typeDefs) {
-        if (!SERIALIZABLE_TYPES.includes(typeDef.Type?.toString() ?? ""))
-          continue;
-        // csharpTypeForJsonContext maps an error to its Payload DTO.
-        const cs = csharpTypeForJsonContext(typeDef).replaceAll("global::", "");
-        const name = jsonTypeInfoName(typeDef);
-        typeRefs.push({ Type: cs, Name: name });
-        collectJsonContextCrossNsDeps(
-          typeDef,
-          outputLocation,
-          crossNsDeps,
-          visited,
-        );
-        collectFormJsonContextTypes(
-          typeDef,
-          outputLocation,
-          formJsonDeps,
-          formVisited,
-        );
-        collectUnionVariantTypes(typeDef, crossNsDeps);
+        if (SERIALIZABLE_TYPES.includes(typeDef.Type?.toString() ?? "")) {
+          visit(typeDef);
+        }
       }
     }
-
-    for (const dep of crossNsDeps.values()) {
-      typeRefs.push(dep);
-    }
-    for (const dep of formJsonDeps.values()) {
-      typeRefs.push(dep);
-    }
-
-    // Pull operation-driven primitive / array / map shapes that should live
-    // on this scope's context. Dedupe against existing typeRefs by Type.
-    const existingTypes = new Set(typeRefs.map((r) => r.Type));
-    for (const dep of opShapesPerBucket.get(outputLocation)?.values() ?? []) {
-      if (!existingTypes.has(dep.Type)) typeRefs.push(dep);
-    }
-
-    pushContextJob(outputLocation, typeRefs);
-
-    bucketsWithRefs.add(outputLocation);
   }
-
-  // Buckets holding only operation shapes, typically the root "", get their own context.
-  for (const [outputLocation, deps] of opShapesPerBucket) {
-    if (bucketsWithRefs.has(outputLocation)) continue;
-    if (deps.size === 0) continue;
-    pushContextJob(outputLocation, [...deps.values()]);
-  }
-
-  return jobs;
 }
 
-// @ts-ignore
+// Operation request wrappers, response envelopes, security containers and the
+// HTTP metadata envelopes hold are never read or written as JSON, unless a JSON
+// payload also reaches them.
+function collectNonJsonTypes(): Set<string> {
+  const definitions = new Map<string, TypeDef>();
+  const candidates = new Set<string>();
+  forEachBucketedJsonType((typeDef) => {
+    const type = csharpTypeForJsonContext(typeDef);
+    definitions.set(type, typeDef);
+    if (
+      typeDef.IsRequest() ||
+      typeDef.ResponseEnvelope ||
+      (typeDef.UsedInSecurity && typeDef.Type?.toString() !== "enum")
+    ) {
+      candidates.add(type);
+    }
+    if (typeDef.ResponseEnvelope) {
+      for (const field of typeDef.Fields ?? []) {
+        if (!isJsonMember(field) && field.Type.Type?.toString() === "class") {
+          candidates.add(csharpTypeForJsonContext(field.Type));
+        }
+      }
+    }
+  });
+
+  const reachable = new Set<string>();
+  const visit = (t: TypeDef | undefined) => {
+    while (t?.Type?.toString() === "array" || t?.Type?.toString() === "map") {
+      t = t.ItemType;
+    }
+    if (!t || !SERIALIZABLE_TYPES.includes(t.Type?.toString() ?? "")) return;
+    const type = csharpTypeForJsonContext(t);
+    if (reachable.has(type)) return;
+    reachable.add(type);
+    const definition = definitions.get(type) ?? t;
+    for (const field of definition.Fields ?? []) {
+      if (isJsonMember(field)) visit(field.Type);
+    }
+    for (const assoc of definition.AssociatedTypes ?? []) visit(assoc);
+    for (const m of definition.Discriminator?.Mapping ?? []) visit(m.Type);
+  };
+  for (const [type, typeDef] of definitions) {
+    if (!candidates.has(type)) visit(typeDef);
+  }
+  const webhooks = { Operations: getWebhookOperations(), SubSDKs: [] };
+  for (const typeDef of [
+    ...collectOperationJsonTypeDefs(context.Global.AST.MainSDK),
+    ...collectOperationJsonTypeDefs(webhooks as unknown as SDK),
+  ]) {
+    visit(typeDef);
+  }
+
+  return new Set([...candidates].filter((type) => !reachable.has(type)));
+}
+
+// ObjectJsonConverter writes these through their JsonTypeInfo when an `object`
+// property holds one; no model field declares them. Uri and Version must keep
+// their type names: the source generator derives a built-in converter from them.
+const OBJECT_VALUE_LEAF_TYPES: {
+  Type: string;
+  Name: string;
+  Net8Only?: true;
+}[] = [
+  { Type: "System.Uri", Name: "Uri" },
+  { Type: "System.Version", Name: "Version" },
+  { Type: "System.Net.HttpStatusCode", Name: "HttpStatusCode" },
+  { Type: "System.Net.Http.HttpMethod", Name: "HttpMethod" },
+  {
+    Type: "System.Net.Http.HttpVersionPolicy",
+    Name: "HttpVersionPolicy",
+    Net8Only: true,
+  },
+  {
+    Type: "System.Collections.Generic.KeyValuePair<string, System.Collections.Generic.IEnumerable<string>>",
+    Name: "KeyValuePairStringIEnumerableString",
+  },
+];
+
+function collectObjectValueLeafTypes(
+  registrations: { Type: string; Name: string }[],
+): { Type: string; Name: string; Condition: string }[] {
+  const registered = new Set(
+    registrations.map((r) => r.Type.replaceAll("global::", "")),
+  );
+  return OBJECT_VALUE_LEAF_TYPES.filter((l) => !registered.has(l.Type)).map(
+    (l) => ({
+      Type: l.Type,
+      Name: l.Name,
+      Condition: l.Net8Only && isNetstandard2() ? "NET8_0_OR_GREATER" : "",
+    }),
+  );
+}
+
+function collectJsonContextRegistrations(): { Type: string; Name: string }[] {
+  const nonJsonTypes = collectNonJsonTypes();
+  const typeRefs: { Type: string; Name: string }[] = [];
+  const deps = new Map<string, { Type: string; Name: string }>();
+  const formJsonDeps = new Map<string, { Type: string; Name: string }>();
+  const visited = new Set<string>();
+  const formVisited = new Set<string>();
+
+  forEachBucketedJsonType((typeDef) => {
+    // csharpTypeForJsonContext maps an error to its Payload DTO.
+    const cs = csharpTypeForJsonContext(typeDef);
+    if (nonJsonTypes.has(cs)) return;
+    typeRefs.push({
+      Type: cs.replaceAll("global::", ""),
+      Name: jsonTypeInfoName(typeDef),
+    });
+    collectJsonContextDeps(typeDef, deps, visited);
+    collectFormJsonContextTypes(typeDef, formJsonDeps, formVisited);
+    collectUnionVariantTypes(typeDef, deps);
+  });
+  collectOperationJsonShapes(context.Global.AST.MainSDK, deps);
+
+  return uniqueByType([
+    ...typeRefs,
+    ...deps.values(),
+    ...formJsonDeps.values(),
+  ]);
+}
+
+function jsonTypeInfoTypesByName(
+  types: { Type: string; Name: string }[],
+): Map<string, string> {
+  const byName = new Map<string, string>();
+  for (const ref of types) {
+    const type = ref.Type.replaceAll("global::", "");
+    const existing = byName.get(ref.Name);
+    if (existing === undefined) {
+      byName.set(ref.Name, type);
+    } else if (existing !== type) {
+      throw new Error(
+        `JsonTypeInfo name ${ref.Name} maps to both ${existing} and ${type}`,
+      );
+    }
+  }
+  return byName;
+}
+
+let _jsonContextRegistrations: { Type: string; Name: string }[] | undefined;
+let _jsonTypeInfoTypes: Map<string, string> | undefined;
+
+// Computed once, outside the caller's import scope: sanitizeType records usings
+// on the template currently being rendered.
+function jsonContextRegistrations(): { Type: string; Name: string }[] {
+  if (_jsonContextRegistrations) return _jsonContextRegistrations;
+  const recursiveComputed = context.RecursiveComputed;
+  context.RecursiveComputed = {};
+  try {
+    _jsonContextRegistrations = collectJsonContextRegistrations();
+  } finally {
+    context.RecursiveComputed = recursiveComputed;
+  }
+  _jsonTypeInfoTypes = jsonTypeInfoTypesByName(_jsonContextRegistrations);
+  return _jsonContextRegistrations;
+}
+
+function registeredJsonTypeInfoType(name: string): string {
+  if (!_jsonTypeInfoTypes) jsonContextRegistrations();
+  const type = _jsonTypeInfoTypes!.get(name);
+  if (type === undefined) {
+    throw new Error(
+      `JsonTypeInfo ${name} is not registered in the JSON context`,
+    );
+  }
+  return type;
+}
+
+let _deprecatedJsonTypes: Set<string> | undefined;
+
+function deprecatedJsonTypes(): Set<string> {
+  if (_deprecatedJsonTypes) return _deprecatedJsonTypes;
+  _deprecatedJsonTypes = new Set();
+  forEachBucketedJsonType((typeDef) => {
+    if (typeDef.Comments?.Deprecated && typeDef.Type.toString() !== "error") {
+      _deprecatedJsonTypes!.add(
+        csharpTypeForJsonContext(typeDef).replaceAll("global::", ""),
+      );
+    }
+  });
+  return _deprecatedJsonTypes;
+}
+
+function jsonTypeReferencesDeprecated(type: string): boolean {
+  const deprecated = deprecatedJsonTypes();
+  if (deprecated.size === 0) return false;
+  return (
+    type.replaceAll("global::", "").match(/[A-Za-z_][A-Za-z0-9_.]*/g) ?? []
+  ).some((name) => deprecated.has(name));
+}
+registerTemplateFunc(
+  "jsonTypeReferencesDeprecated",
+  jsonTypeReferencesDeprecated,
+);
+
+const CSHARP_TYPE_KEYWORDS = new Set([
+  "bool",
+  "byte",
+  "sbyte",
+  "char",
+  "short",
+  "ushort",
+  "int",
+  "uint",
+  "long",
+  "ulong",
+  "float",
+  "double",
+  "decimal",
+  "string",
+  "object",
+]);
+
+// The usings of the JSON context file, which resolve registered types that
+// sanitizeType leaves unqualified.
+const JSON_CONTEXT_UNQUALIFIED_TYPES: Record<string, string> = {
+  DateTime: "System",
+  DateOnly: "System",
+  BigInteger: "System.Numerics",
+  LocalDate: "NodaTime",
+};
+
+function globalJsonContextType(type: string): string {
+  return type
+    .replaceAll("global::", "")
+    .replace(/[A-Za-z_][A-Za-z0-9_.]*/g, (name) => {
+      if (name.includes(".")) return `global::${name}`;
+      if (CSHARP_TYPE_KEYWORDS.has(name)) return name;
+      const namespace = JSON_CONTEXT_UNQUALIFIED_TYPES[name];
+      if (!namespace) {
+        throw new Error(`cannot qualify ${name} in JSON context type ${type}`);
+      }
+      return `global::${namespace}.${name}`;
+    });
+}
+
+interface NullCheckedType {
+  Type: string;
+  Fields: { JsonName: string; Required: boolean }[];
+}
+
+function collectNullCheckedTypes(): NullCheckedType[] {
+  const result: NullCheckedType[] = [];
+  const visited = new Set<string>();
+
+  const visit = (t: TypeDef | undefined) => {
+    while (t?.Type?.toString() === "array" || t?.Type?.toString() === "map") {
+      t = t.ItemType;
+    }
+    if (!t || t.Truncated) return;
+    const kind = t.Type?.toString() ?? "";
+    if (!SERIALIZABLE_TYPES.includes(kind)) return;
+    const type = csharpTypeForJsonContext(t);
+    if (visited.has(type)) return;
+    visited.add(type);
+
+    if (kind === "class" || kind === "error") {
+      const fields = (t.Fields ?? [])
+        .filter((f) => {
+          const state = requiredState(f);
+          return (
+            (state === "DisallowNull" ||
+              (state === "Always" && !isValueType(f.Type))) &&
+            v2RequiredEligible(f)
+          );
+        })
+        .map((f) => ({
+          JsonName: jsonFieldNameLiteral(getJsonAnnotation(f)!),
+          Required: requiredState(f) === "Always",
+        }));
+      if (fields.length > 0) result.push({ Type: type, Fields: fields });
+    }
+
+    for (const field of t.Fields ?? []) visit(field.Type);
+    for (const assoc of t.AssociatedTypes ?? []) visit(assoc);
+    for (const m of t.Discriminator?.Mapping ?? []) visit(m.Type);
+  };
+
+  forEachBucketedJsonType(visit);
+  for (const typeDef of collectOperationJsonTypeDefs(
+    context.Global.AST.MainSDK,
+  )) {
+    visit(typeDef);
+  }
+
+  return result;
+}
+
+function getJsonContextJobs(types: { Type: string; Name: string }[]): Job[] {
+  const className = getJsonContextClassName();
+  return [
+    createTemplateFileJob(
+      "json-context.cs.stmpl",
+      `${getSDKTopLevelFolder()}/${getJsonContextLocation("")}/${className}.cs`,
+      {
+        Types: types,
+        ObjectValueTypes: collectObjectValueLeafTypes(types),
+        Namespace: getJsonContextNamespace(),
+        ClassName: className,
+        Converters: getJsonContextConverters(),
+        NumberHandling: JSON_NUMBER_HANDLING,
+      },
+    ),
+  ];
+}
+
 function getJsonOptionsJobs(): Job[] {
-  const contexts: { Namespace: string; ClassName: string }[] = [];
-  const bucketedTypes = sequencedMapEntries(context.Global.AST.BucketedTypes);
-
-  const seenLocations = new Set<string>();
-  for (const [outputLocation] of bucketedTypes) {
-    contexts.push({
-      Namespace: getJsonContextNamespace(outputLocation),
-      ClassName: getJsonContextClassName(outputLocation),
-    });
-    seenLocations.add(outputLocation);
-  }
-
-  // Operation-driven primitives / array / map shapes may produce additional
-  // contexts (most notably the top-level ModelsJsonContext for empty bucket).
-  // Register them as resolvers too so JsonOptions.SerializerOptions can find
-  // their JsonTypeInfo<T> entries at runtime.
-  const opShapesPerBucket = collectOpShapesForMainSDK();
-  for (const [outputLocation, deps] of opShapesPerBucket) {
-    if (deps.size === 0 || seenLocations.has(outputLocation)) continue;
-    contexts.push({
-      Namespace: getJsonContextNamespace(outputLocation),
-      ClassName: getJsonContextClassName(outputLocation),
-    });
-    seenLocations.add(outputLocation);
-  }
-
   const rootLocation = getJsonContextLocation("");
   const rootNamespace = getJsonContextNamespace();
 
@@ -502,11 +730,16 @@ function getJsonOptionsJobs(): Job[] {
       "json-options.cs.stmpl",
       `${getSDKTopLevelFolder()}/${rootLocation}/JsonOptions.cs`,
       {
-        Contexts: contexts,
-        Resolvers: contexts
-          .map((ctx) => `${ctx.Namespace}.${ctx.ClassName}.Default`)
-          .join(",\n            "),
+        Resolvers: `${rootNamespace}.${getJsonContextClassName()}.Default`,
         Namespace: rootNamespace,
+        Converters: getJsonContextConverters().map((c) =>
+          c === getObjectJsonConverterType()
+            ? "_objectConverter"
+            : `new ${c}()`,
+        ),
+        NumberHandling: JSON_NUMBER_HANDLING,
+        NullCheckedTypes: collectNullCheckedTypes(),
+        HasOpenUnion: hasAnyOpenUnion(),
       },
     ),
     createTemplateFileJob(
@@ -530,17 +763,53 @@ interface UnionVariant {
   FieldName: string; // PascalCase property name (+ "Payload" for errors)
   FieldType: string; // C# type expression for property declaration
   CsType: string; // FQN for JsonTypeInfo<T> generic arg
+  TypeInfo: string; // JsonTypeInfo<CsType> expression over the factory's `options`
   DiscriminatorValues: string[]; // disc-mapping names that resolve to this variant; empty for undiscriminated
+}
+
+// A union variant has no property to carry a converter attribute, so variants
+// the SDK formats with its own converters (bigint/decimal in both wires,
+// date-time, free-form, NodaTime dates) get a JsonTypeInfo built over that
+// converter: application options combined with the public resolver lack them.
+// The format converters cover a scalar or one list/map level
+// (FormatJsonConverters.CanConvert); deeper variants keep the options' lookup.
+function unionVariantTypeInfo(variantType: TypeDef, csType: string): string {
+  const valueInfo = (converter: string) =>
+    `System.Text.Json.Serialization.Metadata.JsonMetadataServices.CreateValueInfo<${csType}>(options, ${converter})`;
+  const isContainer = (t: TypeDef | undefined) =>
+    t?.Type?.toString() === "array" || t?.Type?.toString() === "map";
+  const leaf = isContainer(variantType) ? variantType.ItemType : variantType;
+  if (!leaf || isContainer(leaf)) {
+    return `(System.Text.Json.Serialization.Metadata.JsonTypeInfo<${csType}>)options.GetTypeInfo(typeof(${csType}))!`;
+  }
+  const factory = getStjConverterFactory(leaf);
+  if (factory) {
+    return valueInfo(
+      `new ${factory}().CreateConverter(typeof(${csType}), options)!`,
+    );
+  }
+  const kind = leaf.Type?.toString();
+  if (kind === "any" && leaf === variantType) {
+    return valueInfo(`new ${getObjectJsonConverterType()}()`);
+  }
+  if (kind === "date" && requiresNodatime()) {
+    const utilsNs = getScopeNamespace("utils", true);
+    return valueInfo(
+      `global::${utilsNs}.FormatJsonConverters.Create(typeof(${csType}), new global::${utilsNs}.LocalDateJsonConverter())`,
+    );
+  }
+  return `(System.Text.Json.Serialization.Metadata.JsonTypeInfo<${csType}>)options.GetTypeInfo(typeof(${csType}))!`;
 }
 
 // Single source of truth for union-variant derivation. Consumed by
 // union-discr.cs.stmpl / union-undiscr.cs.stmpl for property + factory-param
 // emission.
 //
-// csharpTypeForJsonContext returns class/union/error FQNs already
-// qualified with `global::` but emits non-aliased primitives bare
-// (e.g. `BigInteger`, `DateTime`). The JsonOptions template adds
-// matching `using` directives so bare names resolve.
+// csharpTypeForJsonContext returns class/union/error names qualified with
+// their model namespace (no `global::`) but emits non-aliased primitives
+// bare (e.g. `BigInteger`, `DateTime`). The JsonOptions template adds
+// matching `using` directives so bare names resolve. Variant types keep
+// nullable reference items (`List<Pet?>`) to match the model property type.
 // @ts-ignore
 function getUnionVariants(typeDef: TypeDef): UnionVariant[] {
   const isErr = isUnionOfErrors(typeDef);
@@ -559,10 +828,12 @@ function getUnionVariants(typeDef: TypeDef): UnionVariant[] {
     }
     let entry = byField.get(fieldName);
     if (!entry) {
+      const csType = csharpTypeForJsonContext(variantType, true);
       entry = {
         FieldName: fieldName,
         FieldType: fieldType,
-        CsType: csharpTypeForJsonContext(variantType),
+        CsType: csType,
+        TypeInfo: unionVariantTypeInfo(variantType, csType),
         DiscriminatorValues: [],
       };
       byField.set(fieldName, entry);

@@ -645,6 +645,26 @@ actions:
           - $ref: "#/components/schemas/IsUnknown"
           - $ref: "#/components/schemas/Unknown"
         x-speakeasy-unknown-values: allow
+      WorkItemStatus:
+        type: string
+        description: A closed enum whose wire values differ from their member names.
+        enum:
+          - in-progress
+          - done
+      WorkItemPriority:
+        type: string
+        description: An open enum whose wire values differ from their member names.
+        x-speakeasy-unknown-values: allow
+        enum:
+          - low-priority
+          - high-priority
+      WorkItemFilter:
+        type: object
+        properties:
+          statuses:
+            type: array
+            items:
+              $ref: "#/components/schemas/WorkItemStatus"
       WidgetUpload:
         type: object
         properties:
@@ -662,6 +682,55 @@ actions:
             type: integer
   - target: $.paths
     update:
+      /anything/optionalEnumListParams:
+        get:
+          operationId: optionalEnumListParamsGet
+          description: >
+            Every parameter is optional, so the request object is optional too.
+            Enum arrays and an enum-valued map are sent in query and header
+            parameters and must be serialized as enum wire values.
+          tags:
+            - parameters
+          parameters:
+            - name: statuses
+              in: query
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkItemStatus"
+            - name: priorities
+              in: query
+              explode: false
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkItemPriority"
+            - name: statusByKey
+              in: query
+              schema:
+                type: object
+                additionalProperties:
+                  $ref: "#/components/schemas/WorkItemStatus"
+            - name: filter
+              in: query
+              style: deepObject
+              schema:
+                $ref: "#/components/schemas/WorkItemFilter"
+            - name: X-Statuses
+              in: header
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkItemStatus"
+            - name: X-Priorities
+              in: header
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkItemPriority"
+          responses:
+            "200":
+              description: OK
       /anything/openEnumUnion:
         post:
           operationId: openEnumUnionPost
@@ -850,6 +919,51 @@ actions:
           responses:
             "200":
               description: OK
+      /auth/customsecurity/customSchemeTypedFields:
+        get:
+          operationId: customSchemeTypedFields
+          description: >
+            A custom security scheme whose required fields are an integer, an enum, a boolean and a string, with an
+            optional integer field that has no default.
+          tags:
+            - authNew
+          servers:
+            - url: http://localhost:35456
+          security:
+            - customSchemeTypedFields: []
+          responses:
+            "200":
+              description: OK
+            "401":
+              description: Unsuccessful authentication.
+  - target: $.components.securitySchemes
+    update:
+      customSchemeTypedFields:
+        type: http
+        scheme: custom
+        x-speakeasy-custom-security-scheme:
+          usesScopes: false
+          schema:
+            type: object
+            properties:
+              accountId:
+                type: integer
+              accessLevel:
+                type: string
+                enum:
+                  - reader
+                  - editor
+              active:
+                type: boolean
+              token:
+                type: string
+              quota:
+                type: integer
+            required:
+              - accountId
+              - accessLevel
+              - active
+              - token
   - target: $.components.schemas
     update:
       JsonEncodedPartKind:
@@ -938,6 +1052,210 @@ actions:
           responses:
             "200":
               description: OK
+  - target: $.components.schemas
+    update:
+      LegacyGadget:
+        description: Deprecated object referenced by properties, collections and unions that are not deprecated.
+        deprecated: true
+        type: object
+        required: [kind, name]
+        properties:
+          kind:
+            type: string
+          name:
+            type: string
+      ModernGadget:
+        type: object
+        required: [kind, name]
+        properties:
+          kind:
+            type: string
+          name:
+            type: string
+      LegacyGadgetKind:
+        description: Deprecated enum used by a query parameter and a list property that are not deprecated.
+        deprecated: true
+        type: string
+        x-speakeasy-unknown-values: disallow
+        enum:
+          - small
+          - large
+      GadgetChoice:
+        description: Union with a deprecated object member.
+        oneOf:
+          - $ref: "#/components/schemas/LegacyGadget"
+          - type: string
+      TaggedGadget:
+        description: Discriminated union with a deprecated object member.
+        oneOf:
+          - $ref: "#/components/schemas/LegacyGadget"
+          - $ref: "#/components/schemas/ModernGadget"
+        discriminator:
+          propertyName: kind
+          mapping:
+            legacy: "#/components/schemas/LegacyGadget"
+            modern: "#/components/schemas/ModernGadget"
+      GadgetCollection:
+        description: >-
+          Object whose properties are not deprecated but reference deprecated schemas: a list of a deprecated
+          object, a list of a deprecated enum, a map of a deprecated object, a union with a deprecated member and a
+          discriminated union with a deprecated member.
+        type: object
+        properties:
+          gadgets:
+            type: array
+            items:
+              $ref: "#/components/schemas/LegacyGadget"
+          kinds:
+            type: array
+            items:
+              $ref: "#/components/schemas/LegacyGadgetKind"
+          byName:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/LegacyGadget"
+          choice:
+            $ref: "#/components/schemas/GadgetChoice"
+          tagged:
+            $ref: "#/components/schemas/TaggedGadget"
+      GadgetMessageError:
+        description: Error whose inferred message property is deprecated.
+        type: object
+        properties:
+          message:
+            type: string
+            deprecated: true
+      NestedGadgetError:
+        description: Error whose nested error.message property is deprecated.
+        type: object
+        properties:
+          error:
+            type: object
+            properties:
+              message:
+                type: string
+                deprecated: true
+      LegacyGadgetDetail:
+        description: Deprecated object that carries the message of LegacyGadgetDetailError.
+        deprecated: true
+        type: object
+        properties:
+          message:
+            type: string
+      LegacyGadgetDetailError:
+        description: Error whose error property is a deprecated object holding the message.
+        type: object
+        properties:
+          error:
+            $ref: "#/components/schemas/LegacyGadgetDetail"
+  - target: $.paths
+    update:
+      /anything/gadgetCollection:
+        post:
+          operationId: gadgetCollectionPost
+          description: >
+            Sends an object whose properties reference deprecated schemas, with a query parameter whose schema is
+            a deprecated enum, and reads the echoed object and query arguments back.
+          tags:
+            - requestBodies
+          parameters:
+            - name: kind
+              in: query
+              schema:
+                $ref: "#/components/schemas/LegacyGadgetKind"
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/GadgetCollection"
+          responses:
+            "400":
+              description: Error whose message property is deprecated.
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/GadgetMessageError"
+            "409":
+              description: Error whose error property is a deprecated object.
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/LegacyGadgetDetailError"
+            "422":
+              description: Error whose nested message property is deprecated.
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/NestedGadgetError"
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      json:
+                        $ref: "#/components/schemas/GadgetCollection"
+                      args:
+                        type: object
+                        additionalProperties:
+                          type: string
+                    required:
+                      - json
+                      - args
+      /anything/gadgetSecurity/basic:
+        get:
+          operationId: gadgetSecurityBasic
+          description: Operation secured only by a deprecated HTTP basic scheme.
+          tags:
+            - auth
+          security:
+            - legacyGadgetBasic: []
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      headers:
+                        type: object
+                        additionalProperties:
+                          type: string
+                    required:
+                      - headers
+      /anything/gadgetSecurity/composite:
+        get:
+          operationId: gadgetSecurityComposite
+          description: Operation secured by a deprecated HTTP basic scheme combined with an API key scheme.
+          tags:
+            - auth
+          security:
+            - legacyGadgetBasic: []
+              apiKeyAuthNew: []
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      headers:
+                        type: object
+                        additionalProperties:
+                          type: string
+                    required:
+                      - headers
+  - target: $.components.securitySchemes
+    update:
+      legacyGadgetBasic:
+        description: Deprecated HTTP basic scheme.
+        deprecated: true
+        type: http
+        scheme: basic
   - target: $.components.schemas
     update:
       InheritedMemberNames:

@@ -28,7 +28,7 @@ public static class JsonSerialization
     /// </exception>
     /// <exception cref="NotSupportedException"><typeparamref name="T"/> is not a type the SDK serializes.</exception>
     public static string Serialize<T>(T value) =>
-        global::System.Text.Json.JsonSerializer.Serialize(value, GetTypeInfo<T>());
+        global::System.Text.Json.JsonSerializer.Serialize(value, JsonOptions.GetTypeInfo<T>());
 
     /// <summary>
     /// Deserializes a JSON string into a value.
@@ -51,7 +51,7 @@ public static class JsonSerialization
     /// </exception>
     /// <exception cref="NotSupportedException"><typeparamref name="T"/> is not a type the SDK serializes.</exception>
     public static T? Deserialize<T>(string json) =>
-        global::System.Text.Json.JsonSerializer.Deserialize(json, GetTypeInfo<T>());
+        global::System.Text.Json.JsonSerializer.Deserialize(json, JsonOptions.GetTypeInfo<T>());
 
     /// <summary>
     /// Resolves the JSON contracts of SDK models, unions included, for <see cref="JsonSerializerOptions"/> that an
@@ -122,7 +122,4 @@ public static class JsonSerialization
             typeInfo.NumberHandling ??= JsonOptions.SerializerOptions.NumberHandling;
         }
     }
-
-    private static JsonTypeInfo<T> GetTypeInfo<T>() =>
-        (JsonTypeInfo<T>)JsonOptions.SerializerOptions.GetTypeInfo(typeof(T));
 }
