@@ -9,6 +9,7 @@ type TemplateTypeMarkdownParams = {
   docsRoot?: string;
   source?: GeneratedDocSource;
   isErrorType?: boolean;
+  owner?: TypeDef;
 };
 
 function getSDKReadmeFileName(sdk: SDK): string {
@@ -246,6 +247,7 @@ function templateObjectFieldDocs(type: TypeDef): string {
         docsRoot,
         source: GeneratedDocSource.README,
         isErrorType: type.Type.toString() === "error",
+        owner: type,
       }),
       field.Optional ? ":heavy_minus_sign:" : ":heavy_check_mark:",
       description,

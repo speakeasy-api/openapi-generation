@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -25,7 +26,7 @@ public class EventStreamSentinelAdditionalShould
             _body = body;
         }
 
-        public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken? cancellationToken = null)
+        public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, SdkCancellationToken cancellationToken = default)
         {
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
@@ -40,7 +41,7 @@ public class EventStreamSentinelAdditionalShould
         }
     }
 
-    private static async Task ReadWithNext(EventStream<ChatCompletionEvent> stream, List<ChatCompletionEvent> events)
+    private static async Task ReadWithNext(Compat.EventStreamReader<ChatCompletionEvent> stream, List<ChatCompletionEvent> events)
     {
         ChatCompletionEvent? e;
         while ((e = await stream.Next()) != null)
@@ -49,7 +50,7 @@ public class EventStreamSentinelAdditionalShould
         }
     }
 
-    private static async Task ReadWithForeach(EventStream<ChatCompletionEvent> stream, List<ChatCompletionEvent> events)
+    private static async Task ReadWithForeach(Compat.EventStreamReader<ChatCompletionEvent> stream, List<ChatCompletionEvent> events)
     {
         await foreach (var e in stream)
         {
@@ -57,14 +58,14 @@ public class EventStreamSentinelAdditionalShould
         }
     }
 
-    private static readonly Func<EventStream<ChatCompletionEvent>, List<ChatCompletionEvent>, Task>[] Readers = { ReadWithNext, ReadWithForeach };
+    private static readonly Func<Compat.EventStreamReader<ChatCompletionEvent>, List<ChatCompletionEvent>, Task>[] Readers = { ReadWithNext, ReadWithForeach };
 
     [Theory]
-    [InlineData("data: {\"content\":\"Hello\"}\n\ndata: {\"content\":\" world\"}\n\n", new[] { "Hello", " world" })]
-    [InlineData("data: {\"content\":\"Hello\"}\n\ndata: {\"con", new[] { "Hello" })]
-    [InlineData("data: {\"content\":\"Hello\"}\n\ndata: {\"content\":\" world\"}\n", new[] { "Hello", " world" })]
-    [InlineData("data: {\"content\":\"Hello\"}\n\ndata: [DONE]\n", new[] { "Hello" })]
-    public async Task EndWithoutErrorBeforeSentinel(string body, string[] expectedContents)
+    [InlineData("data: {\"content\":\"Hello\"}\n\ndata: {\"content\":\" world\"}\n\n", new[] { "Hello", " world" }, new[] { "Hello", " world" }, false)]
+    [InlineData("data: {\"content\":\"Hello\"}\n\ndata: {\"con", new[] { "Hello" }, new[] { "Hello" }, false)]
+    [InlineData("data: {\"content\":\"Hello\"}\n\ndata: {\"content\":\" world\"}\n", new[] { "Hello", " world" }, new[] { "Hello" }, false)]
+    [InlineData("data: {\"content\":\"Hello\"}\n\ndata: [DONE]\n", new[] { "Hello" }, new[] { "Hello" }, true)]
+    public async Task EndBeforeSentinelPerFixFlag(string body, string[] contentsWithoutError, string[] contentsWithError, bool reachesSentinel)
     {
         foreach (var read in Readers)
         {
@@ -73,10 +74,17 @@ public class EventStreamSentinelAdditionalShould
             Assert.NotNull(res.ChatCompletionEvent);
 
             var events = new List<ChatCompletionEvent>();
-            using var stream = res.ChatCompletionEvent!;
-            await read(stream, events);
+            using var stream = Compat.Events(res.ChatCompletionEvent)!;
+            if (Compat.ErrorOnStreamEndBeforeSentinel && !reachesSentinel)
+            {
+                await Assert.ThrowsAsync<EndOfStreamException>(() => read(stream, events));
+            }
+            else
+            {
+                await read(stream, events);
+            }
 
-            Assert.Equal(expectedContents, events.Select(e => e.Data.Content));
+            Assert.Equal(Compat.ErrorOnStreamEndBeforeSentinel ? contentsWithError : contentsWithoutError, events.Select(e => e.Data.Content));
             Assert.True(stream.IsClosed);
         }
     }

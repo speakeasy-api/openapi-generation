@@ -16,7 +16,7 @@ public class HeadersShould
 
         var sdk = new SDK(serverUrl: Helpers.HttpBinUrl);
 
-        var res = await sdk.ResponseHeaders.ResponseBodyEmptyWithHeadersAsync(1.1, "hello");
+        var res = await sdk.ResponseHeaders.ResponseBodyEmptyWithHeadersAsync(xNumberHeader: 1.1, xStringHeader: "hello");
         Assert.NotNull(res);
         Assert.Equal(HttpStatusCode.OK, res.HttpMeta.Response.StatusCode);
         Assert.NotNull(res.HttpMeta.Response.Headers);
@@ -39,7 +39,7 @@ public class HeadersShould
 
         // The 200 response in `errorResponseHeaders` has a response body but no headers.
         // Some other responses in the same operation do include headers however.
-        var res200 = await sdk.ResponseHeaders.ErrorResponseHeadersAsync(true, 200);
+        var res200 = await sdk.ResponseHeaders.ErrorResponseHeadersAsync(includeHeader: true, statusCode: 200);
         Assert.NotNull(res200);
         Assert.Equal(HttpStatusCode.OK, res200.HttpMeta.Response.StatusCode);
         Assert.NotNull(res200.AuthToken);
@@ -56,14 +56,14 @@ public class HeadersShould
         // 1. Basic error response (no body nor custom headers) whose
         // operation includes another response that has headers.
         var ex1 = await Assert.ThrowsAsync<APIException>(async () =>
-            await sdk.ResponseHeaders.ResponseHeadersAsync(true, 400));
+            await sdk.ResponseHeaders.ResponseHeadersAsync(includeRequiredHeader: true, statusCode: 400));
         Assert.Equal(HttpStatusCode.BadRequest, ex1.Response.StatusCode);
         Assert.Equal("", ex1.Body);
 
         // 2. Error response with a body but no custom headers whose
         // operation includes another response that has headers.
         var ex2 = await Assert.ThrowsAsync<APIException>(async () =>
-            await sdk.ResponseHeaders.ResponseHeadersAsync(true, 500));
+            await sdk.ResponseHeaders.ResponseHeadersAsync(includeRequiredHeader: true, statusCode: 500));
         Assert.Equal(HttpStatusCode.InternalServerError, ex2.Response.StatusCode);
         Assert.Equal("\"Internal server error.\"\n", ex2.Body);
     }
@@ -76,7 +76,7 @@ public class HeadersShould
         var sdk = new SDK(serverUrl: Helpers.HttpBinUrl);
 
         // 1. Success response with required header included
-        var res1 = await sdk.ResponseHeaders.ResponseHeadersAsync(true, 200);
+        var res1 = await sdk.ResponseHeaders.ResponseHeadersAsync(includeRequiredHeader: true, statusCode: 200);
         Assert.NotNull(res1);
         Assert.Equal(HttpStatusCode.OK, res1.HttpMeta.Response.StatusCode);
         Assert.NotNull(res1.AuthToken);
@@ -90,7 +90,7 @@ public class HeadersShould
         Assert.False(res1.Headers.ContainsKey("X-Optional-Header"));
 
         // 2. Success response with required header omitted - SDK should not throw
-        var res2 = await sdk.ResponseHeaders.ResponseHeadersAsync(false, 200);
+        var res2 = await sdk.ResponseHeaders.ResponseHeadersAsync(includeRequiredHeader: false, statusCode: 200);
         Assert.NotNull(res2);
         Assert.Equal(HttpStatusCode.OK, res2.HttpMeta.Response.StatusCode);
         Assert.NotNull(res2.AuthToken);
@@ -108,14 +108,14 @@ public class HeadersShould
 
         // 1. Error response with Retry-After header included
         var ex1 = await Assert.ThrowsAsync<APIException>(async () =>
-            await sdk.ResponseHeaders.ErrorResponseHeadersAsync(true, 429));
+            await sdk.ResponseHeaders.ErrorResponseHeadersAsync(includeHeader: true, statusCode: 429));
         Assert.Equal(HttpStatusCode.TooManyRequests, ex1.Response.StatusCode);
         Assert.Equal(new string[] { "60" }, ex1.Response.Headers.GetValues("retry-after"));
         Assert.Equal("\"Too many attempts. Please try again later.\"\n", ex1.Body);
 
         // 2. Error response with Retry-After header omitted - SDK should not throw
         var ex2 = await Assert.ThrowsAsync<APIException>(async () =>
-            await sdk.ResponseHeaders.ErrorResponseHeadersAsync(false, 429));
+            await sdk.ResponseHeaders.ErrorResponseHeadersAsync(includeHeader: false, statusCode: 429));
         Assert.Equal(HttpStatusCode.TooManyRequests, ex2.Response.StatusCode);
         Assert.False(ex2.Response.Headers.Contains("retry-after"));
         Assert.Equal("\"Too many attempts. Please try again later.\"\n", ex2.Body);

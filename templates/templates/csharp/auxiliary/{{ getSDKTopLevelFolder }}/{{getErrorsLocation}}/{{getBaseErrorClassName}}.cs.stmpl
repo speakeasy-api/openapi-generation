@@ -3,14 +3,14 @@
 #nullable enable
 namespace {{getScopeNamespace "errors" true}}
 {
-    using System;
-    using System.Net.Http;
-    using System.Net.Http.Headers;
+    using {{systemNamespace}};
+    using {{systemNamespace "Net.Http"}};
+    using {{systemNamespace "Net.Http.Headers"}};
 
     /// <summary>
     /// Base Exception for API Errors.
     /// </summary>
-    public {{templatePartialModifier}}class {{$className}} : Exception
+    public {{templatePartialModifier}}class {{$className}} : {{systemType "Exception"}}
     {
         /// <summary>
         /// Error Message
@@ -22,12 +22,12 @@ namespace {{getScopeNamespace "errors" true}}
         /// <summary>
         /// HTTP Request
         /// </summary>
-        public HttpRequestMessage Request { get; }
+        public {{systemType "Net.Http.HttpRequestMessage"}} Request { get; }
 
         /// <summary>
         /// HTTP Response
         /// </summary>
-        public HttpResponseMessage Response { get; }
+        public {{systemType "Net.Http.HttpResponseMessage"}} Response { get; }
     {{- else}}
 
         /// <summary>
@@ -38,7 +38,7 @@ namespace {{getScopeNamespace "errors" true}}
         /// <summary>
         /// HTTP headers
         /// </summary>
-        public HttpResponseHeaders Headers { get; }
+        public {{systemType "Net.Http.Headers.HttpResponseHeaders"}} Headers { get; }
 
         /// <summary>
         /// HTTP content type
@@ -48,7 +48,7 @@ namespace {{getScopeNamespace "errors" true}}
         /// <summary>
         /// Raw response
         /// </summary>
-        public HttpResponseMessage RawResponse { get; }
+        public {{systemType "Net.Http.HttpResponseMessage"}} RawResponse { get; }
     {{- end}}
 
         /// <summary>
@@ -60,17 +60,17 @@ namespace {{getScopeNamespace "errors" true}}
 
         public {{$className}}(
             string message,
-            HttpRequestMessage request,
-            HttpResponseMessage response,
+            {{systemType "Net.Http.HttpRequestMessage"}} request,
+            {{systemType "Net.Http.HttpResponseMessage"}} response,
             string body
         ) : this(message, request, response, body, null) {}
 
         public {{$className}}(
             string message,
-            HttpRequestMessage request,
-            HttpResponseMessage response,
+            {{systemType "Net.Http.HttpRequestMessage"}} request,
+            {{systemType "Net.Http.HttpResponseMessage"}} response,
             string body,
-            Exception? innerException
+            {{systemType "Exception"}}? innerException
         ) : base(message, innerException)
         {
             Message = $"{message.TrimEnd('.')}. Body: {body}.";
@@ -82,15 +82,15 @@ namespace {{getScopeNamespace "errors" true}}
 
         public {{$className}}(
             string message,
-            HttpResponseMessage rawResponse,
+            {{systemType "Net.Http.HttpResponseMessage"}} rawResponse,
             string body
         ) : this(message, rawResponse, body, null) {}
 
         public {{$className}}(
             string message,
-            HttpResponseMessage rawResponse,
+            {{systemType "Net.Http.HttpResponseMessage"}} rawResponse,
             string body,
-            Exception? innerException
+            {{systemType "Exception"}}? innerException
         ) : base(message, innerException)
         {
             Message = message;

@@ -9,7 +9,6 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using Newtonsoft.Json;
 using Xunit;
 using Openapi.Models.Shared;
 using Openapi.Utils;
@@ -160,7 +159,7 @@ public class Helpers
 
     public static async Task<string> GetSerializedBodyJson(object request, string format = "")
     {
-        var serializedBody = RequestBodySerializer.Serialize(request, "Request", "json", false, false, format);
+        var serializedBody = Compat.SerializeRequestBody(request, "Request", "json", false, false, format);
         Assert.NotNull(serializedBody);
         return await serializedBody.ReadAsStringAsync();
     }
@@ -267,15 +266,7 @@ public class Helpers
         if (parts.Length == 1)
             return url;
 
-        var query = parts[1];
-        var parameters = query.Split('&');
-
-        Array.Sort(parameters, (a, b) =>
-        {
-            var keyA = a.Split('=')[0];
-            var keyB = b.Split('=')[0];
-            return string.Compare(keyA, keyB, StringComparison.Ordinal);
-        });
+        var parameters = parts[1].Split('&').OrderBy(p => p.Split('=')[0], StringComparer.Ordinal);
 
         return parts[0] + "?" + string.Join("&", parameters);
     }
@@ -291,7 +282,7 @@ public class Helpers
     {
         public CustomHttpClient() {}
 
-        public override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage httpRequest, CancellationToken? cancellationToken = null)
+        public override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage httpRequest, SdkCancellationToken cancellationToken = default)
         {
             var clonedRequest = await base.CloneAsync(httpRequest);
             clonedRequest.Headers.Add("X-Custom-Header", "someValue");
@@ -474,7 +465,7 @@ public class Helpers
         var fieldType = obj.GetType().GetProperty(propName)!.PropertyType;
         Assert.False(
             fieldType.IsGenericType
-                && fieldType.GetGenericTypeDefinition() == typeof(OptionalNullable<>),
+                && fieldType.GetGenericTypeDefinition() == Compat.OptionalNullableType,
             $"{obj.GetType().Name}.{propName} must not be wrapped in OptionalNullable<T>"
         );
     }

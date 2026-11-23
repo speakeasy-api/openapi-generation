@@ -27,7 +27,7 @@ public class EventStreamSentinelAdditionalShould
             _body = body;
         }
 
-        public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken? cancellationToken = null)
+        public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, SdkCancellationToken cancellationToken = default)
         {
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
@@ -83,20 +83,20 @@ public class EventStreamSentinelAdditionalShould
         }
     }
 
-    private static Task<EventStream<ChatCompletionEvent>> OpenStream(string body)
+    private static Task<Compat.EventStreamReader<ChatCompletionEvent>> OpenStream(string body)
     {
         return OpenStream(new StringContent(body, Encoding.UTF8, "text/event-stream"));
     }
 
-    private static async Task<EventStream<ChatCompletionEvent>> OpenStream(HttpContent body)
+    private static async Task<Compat.EventStreamReader<ChatCompletionEvent>> OpenStream(HttpContent body)
     {
         var sdk = new SDK(client: new StaticEventStreamClient(body));
         var res = await sdk.Eventstreams.ChatSkipSentinelAsync(new ChatSkipSentinelRequestBody { Prompt = "Print test content" });
         Assert.NotNull(res.ChatCompletionEvent);
-        return res.ChatCompletionEvent!;
+        return Compat.Events(res.ChatCompletionEvent)!;
     }
 
-    private static async Task ReadWithNext(EventStream<ChatCompletionEvent> stream, List<ChatCompletionEvent> events, CancellationToken cancellationToken)
+    private static async Task ReadWithNext(Compat.EventStreamReader<ChatCompletionEvent> stream, List<ChatCompletionEvent> events, CancellationToken cancellationToken)
     {
         ChatCompletionEvent? e;
         while ((e = await stream.Next(cancellationToken)) != null)
@@ -105,7 +105,7 @@ public class EventStreamSentinelAdditionalShould
         }
     }
 
-    private static async Task ReadWithForeach(EventStream<ChatCompletionEvent> stream, List<ChatCompletionEvent> events, CancellationToken cancellationToken)
+    private static async Task ReadWithForeach(Compat.EventStreamReader<ChatCompletionEvent> stream, List<ChatCompletionEvent> events, CancellationToken cancellationToken)
     {
         await foreach (var e in stream.WithCancellation(cancellationToken))
         {
@@ -113,7 +113,7 @@ public class EventStreamSentinelAdditionalShould
         }
     }
 
-    private static async Task ReadWithNextWithoutToken(EventStream<ChatCompletionEvent> stream, List<ChatCompletionEvent> events, CancellationToken cancellationToken)
+    private static async Task ReadWithNextWithoutToken(Compat.EventStreamReader<ChatCompletionEvent> stream, List<ChatCompletionEvent> events, CancellationToken cancellationToken)
     {
         ChatCompletionEvent? e;
         while ((e = await stream.Next()) != null)
@@ -122,12 +122,12 @@ public class EventStreamSentinelAdditionalShould
         }
     }
 
-    private static Task ReadWithNextAndNoneToken(EventStream<ChatCompletionEvent> stream, List<ChatCompletionEvent> events, CancellationToken cancellationToken)
+    private static Task ReadWithNextAndNoneToken(Compat.EventStreamReader<ChatCompletionEvent> stream, List<ChatCompletionEvent> events, CancellationToken cancellationToken)
     {
         return ReadWithNext(stream, events, CancellationToken.None);
     }
 
-    private static readonly Func<EventStream<ChatCompletionEvent>, List<ChatCompletionEvent>, CancellationToken, Task>[] Readers = { ReadWithNext, ReadWithForeach };
+    private static readonly Func<Compat.EventStreamReader<ChatCompletionEvent>, List<ChatCompletionEvent>, CancellationToken, Task>[] Readers = { ReadWithNext, ReadWithForeach };
 
     [Theory]
     [InlineData("data: {\"content\":\"Hello\"}\n\ndata: {\"content\":\" world\"}\n\n", new[] { "Hello", " world" }, false)]
@@ -225,7 +225,7 @@ public class EventStreamSentinelAdditionalShould
                 await serving;
 
                 var events = new List<ChatCompletionEvent>();
-                using var stream = res.ChatCompletionEvent!;
+                using var stream = Compat.Events(res.ChatCompletionEvent)!;
                 using var cts = new CancellationTokenSource();
                 var ex = await Assert.ThrowsAsync<EndOfStreamException>(() => read(stream, events, cts.Token));
 

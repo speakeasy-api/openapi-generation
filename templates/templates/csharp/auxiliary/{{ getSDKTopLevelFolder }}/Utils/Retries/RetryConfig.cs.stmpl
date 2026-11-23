@@ -49,7 +49,7 @@ namespace {{getScopeNamespace "utils"}}.Retries
 
             if ((strategy == RetryStrategy.BACKOFF || strategy == RetryStrategy.ATTEMPT_COUNT_BACKOFF) && backoff == null)
             {
-                throw new System.ArgumentNullException("Backoff strategy configuration was not provided");
+                throw new {{systemNamespace}}.ArgumentNullException("Backoff strategy configuration was not provided");
             }
 
             Strategy = strategy;
@@ -100,7 +100,7 @@ namespace {{getScopeNamespace "utils"}}.Retries
 
             if (strategy == RetryStrategy.BACKOFF && backoff == null)
             {
-                throw new System.ArgumentNullException("Backoff strategy configuration was not provided");
+                throw new {{systemNamespace}}.ArgumentNullException("Backoff strategy configuration was not provided");
             }
 
             Strategy = strategy;

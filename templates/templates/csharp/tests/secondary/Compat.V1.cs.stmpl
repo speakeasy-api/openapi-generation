@@ -1,0 +1,70 @@
+{{- /* v1-only: v2 Compat lives in csharpv2/tests/Common/Compat.cs.stmpl. */ -}}
+{{- if not isCsharpV2 -}}
+global using SdkCancellationToken = System.Nullable<System.Threading.CancellationToken>;
+#nullable enable
+using System;
+using System.Threading.Tasks;
+using HoistedSecurity;
+using HoistedSecurity.Models.Operations;
+
+public static class Compat
+{
+    public static Task<FlatParametersOrderingRes> FlatParametersOrderingAsync(
+        IParameters parameters,
+        string requiredHeaderParam,
+        bool requiredQueryParam,
+        FlatParametersOrderingRequestBody requestBody
+    ) => parameters.FlatParametersOrderingAsync(requiredHeaderParam, requiredQueryParam, requestBody);
+
+    public static Task<FlatParametersOrderingRes> FlatParametersOrderingAsync(
+        IParameters parameters,
+        string requiredHeaderParam,
+        bool requiredQueryParam,
+        FlatParametersOrderingRequestBody requestBody,
+        string requiredPathParam,
+        bool? optionalHeaderParam,
+        long? optionalQueryParam
+    ) => parameters.FlatParametersOrderingAsync(
+        requiredHeaderParam,
+        requiredQueryParam,
+        requestBody,
+        requiredPathParam,
+        optionalHeaderParam,
+        optionalQueryParam
+    );
+
+    public static Task<FlatParametersOrderingUsingOptionalRequestBodyRes> FlatParametersOrderingUsingOptionalRequestBodyAsync(
+        IParameters parameters,
+        string requiredHeaderParam,
+        bool requiredQueryParam
+    ) => parameters.FlatParametersOrderingUsingOptionalRequestBodyAsync(requiredHeaderParam, requiredQueryParam);
+
+    public static Task<FlatParametersOrderingUsingOptionalRequestBodyRes> FlatParametersOrderingUsingOptionalRequestBodyAsync(
+        IParameters parameters,
+        string requiredHeaderParam,
+        bool requiredQueryParam,
+        string requiredPathParam,
+        bool? optionalHeaderParam,
+        long? optionalQueryParam,
+        FlatParametersOrderingUsingOptionalRequestBodyRequestBody? requestBody
+    ) => parameters.FlatParametersOrderingUsingOptionalRequestBodyAsync(
+        requiredHeaderParam,
+        requiredQueryParam,
+        requiredPathParam,
+        optionalHeaderParam,
+        optionalQueryParam,
+        requestBody
+    );
+
+    public static Task<PaginationLimitOffsetUnionOutputPageParamsResponse> PaginationLimitOffsetUnionOutputPageParamsAsync(
+        IPagination pagination,
+        long? page
+    ) => pagination.PaginationLimitOffsetUnionOutputPageParamsAsync(page: page);
+
+    public static Func<ErrorType1RequestBody, SdkCancellationToken, Task> ErrorUnionPostErrorType1Overload(IErrors errors)
+    {
+        Func<ErrorType1RequestBody, string?, SdkCancellationToken, Task> overload = errors.ErrorUnionPostAsync;
+        return (body, cancellationToken) => overload(body, null, cancellationToken);
+    }
+}
+{{ end -}}

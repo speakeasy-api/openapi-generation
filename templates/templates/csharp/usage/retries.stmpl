@@ -1,3 +1,4 @@
+{{- if isCsharpV2}}{{addUsageImport (print (getScopeNamespace "utils") ".Retries")}}{{end -}}
 retryConfig: new RetryConfig(
     strategy: RetryConfig.RetryStrategy.BACKOFF,
     backoff: new BackoffStrategy(

@@ -1,0 +1,149 @@
+{{- /* v1-only: v2 Compat lives in csharpv2/tests/Common/Compat.cs.stmpl. */ -}}
+{{- if not isCsharpV2 -}}
+#nullable enable
+global using SdkCancellationToken = System.Nullable<System.Threading.CancellationToken>;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using Company.Product.Feature.Subnamespace;
+using Company.Product.Feature.Subnamespace.Models.Operations;
+using Company.Product.Feature.Subnamespace.Utils;
+using Company.Product.Feature.Subnamespace.Utils.Sse;
+using Xunit;
+
+// v1 counterpart of templates/csharpv2/tests/Common/Compat.cs.stmpl for the quaternary group.
+public static class Compat
+{
+    public static readonly bool SkipAfterSuccessHookOnError = {{if skipAfterSuccessHookOnError}}true{{else}}false{{end}};
+
+    public static readonly bool ErrorOnStreamEndBeforeSentinel = {{if errorOnStreamEndBeforeSentinel}}true{{else}}false{{end}};
+
+    public static T DeserializeJson<T>(string json) =>
+        ResponseBodyDeserializer.DeserializeNotNull<T>(json, NullValueHandling.Ignore);
+
+    public static string SerializeJson(object? value) =>
+        JsonConvert.SerializeObject(value);
+
+    public static T? DeserializeWithDefaultSettings<T>(string json) =>
+        JsonConvert.DeserializeObject<T>(json, Utilities.GetDefaultJsonDeserializerSettings());
+
+    public static HttpContent? SerializeRequestBody(
+        object? body,
+        string requestField,
+        string method,
+        bool nullable,
+        bool optional,
+        string format = ""
+    ) => RequestBodySerializer.Serialize(body, requestField, method, nullable, optional, format);
+
+    public const string FormExplodedArrayKeySuffix = "[]";
+
+    public static T? Unwrap<T>(T? value) => value;
+
+    public static Exception AssertThrowsUnknownDiscriminator(Action action)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(action);
+        Assert.Contains("Could not deserialize", ex.Message);
+        return ex;
+    }
+
+    public static Exception AssertThrowsMissingDiscriminator(Action action) =>
+        Assert.Throws<ArgumentNullException>(action);
+
+    public static void AssertThrowsRejectedUnionNull(Action action)
+    {
+        var ex = Assert.Throws<InvalidOperationException>(action);
+        Assert.Equal("Received unexpected null JSON value", ex.Message);
+    }
+
+    public static EventStream<T>? Events<T>(EventStream<T>? stream) => stream;
+
+    public sealed class EventStreamReader<T> : IDisposable, IAsyncDisposable, IAsyncEnumerable<T>
+    {
+        private readonly EventStream<T> _stream;
+
+        private EventStreamReader(EventStream<T> stream) => _stream = stream;
+
+        public static implicit operator EventStreamReader<T>(EventStream<T> stream) => new EventStreamReader<T>(stream);
+
+        public bool IsClosed => _stream.IsClosed;
+
+        public Task<T?> Next(CancellationToken? cancellationToken = null) => _stream.Next(cancellationToken);
+
+        public IAsyncEnumerator<T> GetAsyncEnumerator(CancellationToken cancellationToken = default) =>
+            _stream.GetAsyncEnumerator(cancellationToken);
+
+        public void Dispose() => _stream.Dispose();
+
+        public ValueTask DisposeAsync() => _stream.DisposeAsync();
+    }
+
+    public static JToken ParseRaw(string json)
+    {
+        using var reader = new JsonTextReader(new StringReader(json)) { DateParseHandling = DateParseHandling.None };
+        return JToken.ReadFrom(reader);
+    }
+
+    public static string? RawString(JToken? raw, string property) => (string?)raw?[property];
+
+    public static bool RawIsString(JToken? raw, string property) => raw?[property]?.Type == JTokenType.String;
+
+    public static Task<FlatParametersOrderingResponse> FlatParametersOrderingAsync(
+        IParameters parameters,
+        FlatParametersOrderingRequestBody requestBody,
+        string requiredHeaderParam,
+        bool requiredQueryParam
+    ) => parameters.FlatParametersOrderingAsync(requestBody, requiredHeaderParam, requiredQueryParam);
+
+    public static Task<FlatParametersOrderingResponse> FlatParametersOrderingAsync(
+        IParameters parameters,
+        FlatParametersOrderingRequestBody requestBody,
+        string requiredHeaderParam,
+        bool requiredQueryParam,
+        string requiredPathParam,
+        bool? optionalHeaderParam,
+        long? optionalQueryParam
+    ) => parameters.FlatParametersOrderingAsync(
+        requestBody,
+        requiredHeaderParam,
+        requiredQueryParam,
+        requiredPathParam,
+        optionalHeaderParam,
+        optionalQueryParam
+    );
+
+    public static Task<FlatParametersOrderingUsingOptionalRequestBodyResponse> FlatParametersOrderingUsingOptionalRequestBodyAsync(
+        IParameters parameters,
+        string requiredHeaderParam,
+        bool requiredQueryParam
+    ) => parameters.FlatParametersOrderingUsingOptionalRequestBodyAsync(requiredHeaderParam, requiredQueryParam);
+
+    public static Task<FlatParametersOrderingUsingOptionalRequestBodyResponse> FlatParametersOrderingUsingOptionalRequestBodyAsync(
+        IParameters parameters,
+        string requiredHeaderParam,
+        bool requiredQueryParam,
+        string requiredPathParam,
+        FlatParametersOrderingUsingOptionalRequestBodyRequestBody? requestBody,
+        bool? optionalHeaderParam,
+        long? optionalQueryParam
+    ) => parameters.FlatParametersOrderingUsingOptionalRequestBodyAsync(
+        requiredHeaderParam,
+        requiredQueryParam,
+        requiredPathParam,
+        requestBody,
+        optionalHeaderParam,
+        optionalQueryParam
+    );
+
+    public static Task<RequestBodyPostMultipleContentTypesSplitParamJsonResponse> RequestBodyPostMultipleContentTypesSplitParamJsonAsync(
+        IRequestBodies requestBodies,
+        RequestBodyPostMultipleContentTypesSplitParamJsonRequestBody requestBody,
+        string paramStr
+    ) => requestBodies.RequestBodyPostMultipleContentTypesSplitParamJsonAsync(requestBody: requestBody, paramStr: paramStr);
+}
+{{ end -}}

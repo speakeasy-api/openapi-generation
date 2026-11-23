@@ -1,0 +1,72 @@
+{{- /* v1-only: v2 error classes expose response fields only through Payload. */ -}}
+{{- if not isCsharpV2 -}}
+using System.Net;
+using System.Threading.Tasks;
+using Openapi;
+using Openapi.Models.Errors;
+using Openapi.Models.Operations;
+using Xunit;
+
+public partial class ErrorsShould
+{
+    [Fact]
+    public async Task ExposeLegacyErrorFields()
+    {
+        var sdk = new SDK(serverUrl: Helpers.HttpBinUrl);
+
+        var ex500 = await Assert.ThrowsAsync<Openapi.Models.Errors.Error>(
+            () => sdk.Errors.StatusGetXSpeakeasyErrorsAsync(500)
+        );
+        Assert.Equal("500", ex500.Code);
+
+        var ex501 = await Assert.ThrowsAsync<StatusGetXSpeakeasyErrorsResponseBody>(
+            () => sdk.Errors.StatusGetXSpeakeasyErrorsAsync(501)
+        );
+        Assert.Equal(HttpStatusCode.NotImplemented, ex501.HttpMeta.Response.StatusCode);
+        Assert.Equal("501", ex501.Code);
+        Assert.Equal(Openapi.Models.Shared.ErrorType.Internal, ex501.Type);
+
+        var unionSdk = new Openapi.SDK();
+
+        var union1 = await Assert.ThrowsAsync<ErrorType1>(
+            () => unionSdk.Errors.ErrorUnionPostAsync(
+                ErrorUnionPostRequestBody.CreateErrorType1RequestBody(new ErrorType1RequestBody { Error = "Error1" })
+            )
+        );
+        Assert.Equal("Error1", union1.Error);
+
+        var union2 = await Assert.ThrowsAsync<ErrorType2>(
+            () => unionSdk.Errors.ErrorUnionPostAsync(
+                ErrorUnionPostRequestBody.CreateErrorType2RequestBody(
+                    new ErrorType2RequestBody { ErrorType2Message = new ErrorType2Message { Message = "Error2" } }
+                )
+            )
+        );
+        Assert.Equal("Error2", union2.Error.Message);
+
+        var tagged1 = await Assert.ThrowsAsync<TaggedError1>(
+            () => unionSdk.Errors.ErrorUnionDiscriminatedPostAsync(
+                ErrorUnionDiscriminatedPostRequestBody.CreateTaggedError1RequestBody(
+                    new TaggedError1RequestBody { Tag = "tag1", Error = "Error1" }
+                )
+            )
+        );
+        Assert.Equal(Tag.Tag1, tagged1.Tag);
+        Assert.Equal("Error1", tagged1.Error);
+
+        var tagged2 = await Assert.ThrowsAsync<TaggedError2>(
+            () => unionSdk.Errors.ErrorUnionDiscriminatedPostAsync(
+                ErrorUnionDiscriminatedPostRequestBody.CreateTaggedError2RequestBody(
+                    new TaggedError2RequestBody
+                    {
+                        Tag = "tag2",
+                        TaggedError2Message = new TaggedError2Message { Message = "Error2" }
+                    }
+                )
+            )
+        );
+        Assert.Equal("tag2", tagged2.Tag);
+        Assert.Equal("Error2", tagged2.Error.Message);
+    }
+}
+{{ end -}}

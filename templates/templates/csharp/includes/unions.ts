@@ -213,7 +213,9 @@ function templateUnionImplicitConversions(typeDef: TypeDef): string {
         );
       } else {
         lines.push(
-          `[return: System.Diagnostics.CodeAnalysis.NotNullIfNotNull("value")]`,
+          `[return: ${systemNamespace(
+            "Diagnostics.CodeAnalysis",
+          )}.NotNullIfNotNull("value")]`,
         );
         lines.push(
           `public static implicit operator ${className}?(${c.ParamType}? value) => value is null ? null : ${call};`,

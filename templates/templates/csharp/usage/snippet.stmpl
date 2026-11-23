@@ -1,5 +1,6 @@
 {{- recurse 1 -}}
+{{- setShortModelReferences true -}}
 
 {{genUsageImports}}
 
-{{templateString "usage/block.stmpl" .Local}}
+{{templateString "usage/block.stmpl" .Local}}{{setShortModelReferences false}}

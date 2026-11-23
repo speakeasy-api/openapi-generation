@@ -31,14 +31,14 @@ public class AuthShould
 
         var sdk = new SDK(serverUrl: CommonHelpers.HttpBinUrl, security: new Security() { Username = "testUser", Password = "testPass" });
 
-        var res = await sdk.Auth.BasicAuthAsync("testPass", "testUser");
+        var res = await sdk.Auth.BasicAuthAsync(passwd: "testPass", user: "testUser");
 
         Assert.NotNull(res);
         Assert.True(res.Authenticated);
 
         sdk = SDK.Builder().WithServerUrl(CommonHelpers.HttpBinUrl).WithSecurity(new Security() { Username = "testUser", Password = "testPass" }).Build();
 
-        res = await sdk.Auth.BasicAuthAsync("testPass", "testUser");
+        res = await sdk.Auth.BasicAuthAsync(passwd: "testPass", user: "testUser");
 
         Assert.NotNull(res);
         Assert.True(res.Authenticated);

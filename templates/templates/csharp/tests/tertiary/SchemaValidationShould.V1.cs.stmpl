@@ -1,3 +1,5 @@
+{{- /* v1-only: until v2 supports schemaValidation: lenient. */ -}}
+{{- if not isCsharpV2 -}}
 #nullable enable
 using System.Collections.Generic;
 using System.IO;
@@ -22,7 +24,7 @@ public class SchemaValidationShould
         CommonHelpers.RecordTest("errors-response-body-validation-lenient");
         var sdk = new SDK();
 
-        var res = await sdk.Errors.GetMalformedErrorResponseAsync(Shape.MissingRequired, 200);
+        var res = await sdk.Errors.GetMalformedErrorResponseAsync(shape: Shape.MissingRequired, statusCode: 200);
 
         Assert.NotNull(res.Object);
         Assert.Equal(0, res.Object!.Count);
@@ -33,7 +35,7 @@ public class SchemaValidationShould
     {
         var sdk = new SDK();
 
-        var res = await sdk.Errors.GetMalformedErrorResponseAsync(Shape.WrongType, 200);
+        var res = await sdk.Errors.GetMalformedErrorResponseAsync(shape: Shape.WrongType, statusCode: 200);
 
         Assert.NotNull(res.Object);
         Assert.Equal(0, res.Object!.Count);
@@ -45,7 +47,7 @@ public class SchemaValidationShould
         var sdk = new SDK();
 
         var ex = await Assert.ThrowsAsync<SDKException>(
-            () => sdk.Errors.GetMalformedErrorResponseAsync(Shape.Html, 200)
+            () => sdk.Errors.GetMalformedErrorResponseAsync(shape: Shape.Html, statusCode: 200)
         );
 
         Assert.Equal(200, ex.StatusCode);
@@ -64,7 +66,7 @@ public class SchemaValidationShould
         // Only a body that is not parseable JSON at all degrades to the default
         // SDK error; the typed error class cannot be constructed from it.
         var ex = await Assert.ThrowsAsync<SDKException>(
-            () => sdk.Errors.GetMalformedErrorResponseAsync(shape, statusCode)
+            () => sdk.Errors.GetMalformedErrorResponseAsync(shape: shape, statusCode: statusCode)
         );
 
         Assert.Equal(statusCode, ex.StatusCode);
@@ -87,7 +89,7 @@ public class SchemaValidationShould
         // field, and records the strict failure on DeserializationException.
         const string rawBody = "{\"code\":{\"invalid\":true},\"message\":\"degraded error\"}";
         var ex = await Assert.ThrowsAsync<Error>(
-            () => sdk.Errors.GetMalformedErrorResponseAsync(Shape.WrongTypeError, statusCode)
+            () => sdk.Errors.GetMalformedErrorResponseAsync(shape: Shape.WrongTypeError, statusCode: statusCode)
         );
 
         // Transport-level context is preserved verbatim.
@@ -379,3 +381,4 @@ public class SchemaValidationShould
         Assert.Null(value);
     }
 }
+{{ end -}}

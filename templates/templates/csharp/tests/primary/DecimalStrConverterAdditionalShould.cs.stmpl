@@ -1,5 +1,4 @@
 using System.Globalization;
-using Newtonsoft.Json;
 using Openapi.Models.Shared;
 using Openapi.Utils;
 using Xunit;
@@ -7,26 +6,35 @@ using Xunit;
 public class DecimalStrConverterAdditionalShould
 {
     private static decimal? Deserialize(string jsonValue) =>
-        ResponseBodyDeserializer.Deserialize<OptionalComplexNumberTypes>($"{{"{{"}}\"decimalStr\":{jsonValue}{{"}}"}}")!.DecimalStr;
+        Compat.DeserializeJson<OptionalComplexNumberTypes>($"{{"{{"}}\"decimalStr\":{jsonValue}{{"}}"}}")!.DecimalStr;
 
     [Theory]
     [InlineData("\"-2.5\"", "-2.5")]
     [InlineData("\" 3.25 \"", "3.25")]
-    [InlineData("\"1,000\"", "1000")]
-    [InlineData("\"5-\"", "-5")]
     public void ParsePlainDecimals(string jsonValue, string expected)
     {
-{{- if parseDecimalStringsInvariant }}
-        Assert.Equal(decimal.Parse(expected, CultureInfo.InvariantCulture), Deserialize(jsonValue));
-{{- else }}
-        Assert.Equal(decimal.Parse(expected, CultureInfo.InvariantCulture), WithCulture("en-US", () => Deserialize(jsonValue)));
-{{- end }}
+        Assert.Equal(decimal.Parse(expected, CultureInfo.InvariantCulture), DeserializePlain(jsonValue));
+    }
+
+    [Theory]
+    [InlineData("\"1,000\"", "1000")]
+    [InlineData("\"5-\"", "-5")]
+    public void HandleThousandsSeparatorsAndTrailingSigns(string jsonValue, string expected)
+    {
+        if (Compat.DecimalStringsAllowThousandsAndTrailingSign)
+        {
+            Assert.Equal(decimal.Parse(expected, CultureInfo.InvariantCulture), DeserializePlain(jsonValue));
+        }
+        else
+        {
+            Compat.AssertThrowsJsonSerializationException(() => DeserializePlain(jsonValue));
+        }
     }
 
     [Fact]
     public void RejectParentheses()
     {
-        Assert.Throws<JsonSerializationException>(() => Deserialize("\"(5)\""));
+        Compat.AssertThrowsJsonSerializationException(() => Deserialize("\"(5)\""));
     }
 {{- if parseDecimalStringsInvariant }}
 
@@ -44,7 +52,7 @@ public class DecimalStrConverterAdditionalShould
     [InlineData("1e30")]
     public void RejectOverflow(string jsonValue)
     {
-        Assert.Throws<JsonSerializationException>(() => Deserialize(jsonValue));
+        Compat.AssertThrowsJsonSerializationException(() => Deserialize(jsonValue));
     }
 
     [Theory]
@@ -64,7 +72,7 @@ public class DecimalStrConverterAdditionalShould
     [InlineData("1e-5")]
     public void RejectExponents(string jsonValue)
     {
-        Assert.Throws<JsonSerializationException>(() => Deserialize(jsonValue));
+        Compat.AssertThrowsJsonSerializationException(() => Deserialize(jsonValue));
     }
 
     [Fact]
@@ -72,6 +80,13 @@ public class DecimalStrConverterAdditionalShould
     {
         Assert.Equal(15m, WithCulture("de-DE", () => Deserialize("\"1.5\"")));
     }
+{{- end }}
+
+    private static decimal? DeserializePlain(string jsonValue) =>
+{{- if parseDecimalStringsInvariant }}
+        Deserialize(jsonValue);
+{{- else }}
+        WithCulture("en-US", () => Deserialize(jsonValue));
 {{- end }}
 
     private static decimal? WithCulture(string name, System.Func<decimal?> parse)
