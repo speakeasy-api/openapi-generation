@@ -344,7 +344,10 @@ internal static class JsonOptions
     private static IJsonTypeInfoResolver StrictResolver() =>
         _resolverChain
             .WithAddedModifier(GuardConstants)
-            .WithAddedModifier(RejectNullOnWrite);
+            .WithAddedModifier(RejectNullOnWrite)
+{{- if preserveUnknownFields}}
+            .WithAddedModifier(SkipReplacedMembers)
+{{- end}};
 
     private static void RejectNullOnWrite(JsonTypeInfo typeInfo)
     {
@@ -369,6 +372,30 @@ internal static class JsonOptions
         prop.ShouldSerialize = (obj, value) =>
             IsJsonNull(value) ? throw new JsonException(message) : shouldSerialize?.Invoke(obj, value) ?? true;
     }
+{{- if preserveUnknownFields}}
+
+    private static void SkipReplacedMembers(JsonTypeInfo typeInfo)
+    {
+        JsonPropertyInfo? unknownFields = null;
+        foreach (var prop in typeInfo.Properties)
+        {
+            if (prop.IsExtensionData && prop.PropertyType == typeof(Dictionary<string, JsonElement>))
+            {
+                unknownFields = prop;
+            }
+        }
+        if (unknownFields?.Get is not { } getUnknownFields) return;
+        foreach (var prop in typeInfo.Properties)
+        {
+            if (prop.IsExtensionData) continue;
+            var jsonName = prop.Name;
+            var shouldSerialize = prop.ShouldSerialize;
+            prop.ShouldSerialize = (obj, value) =>
+                !(getUnknownFields(obj) is Dictionary<string, JsonElement> fields && fields.ContainsKey(jsonName))
+                && (shouldSerialize?.Invoke(obj, value) ?? true);
+        }
+    }
+{{- end}}
 
     internal static JsonTypeInfo<T> GetTypeInfo<T>() => (JsonTypeInfo<T>)SerializerOptions.GetTypeInfo(typeof(T));
 }
