@@ -51,7 +51,7 @@ public static class JsonSerialization
     /// </exception>
     /// <exception cref="NotSupportedException"><typeparamref name="T"/> is not a type the SDK serializes.</exception>
     public static T? Deserialize<T>(string json) =>
-        global::System.Text.Json.JsonSerializer.Deserialize(json, JsonOptions.GetTypeInfo<T>());
+        global::System.Text.Json.JsonSerializer.Deserialize(json, JsonOptions.{{if schemaValidationLenient}}GetStrictTypeInfo{{else}}GetTypeInfo{{end}}<T>());
 
     /// <summary>
     /// Resolves the JSON contracts of SDK models, unions included, for <see cref="JsonSerializerOptions"/> that an

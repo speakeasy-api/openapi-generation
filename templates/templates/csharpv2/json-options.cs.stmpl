@@ -17,28 +17,30 @@ internal static class JsonOptions
 {
     private static readonly ObjectJsonConverter _objectConverter = new ObjectJsonConverter();
 
-    // Source-gen contexts bake STJ's built-in ObjectConverter into every
-    // JsonTypeInfo whose property type is `object`. That converter reads JSON
-    // as `JsonElement`, bypassing the runtime `ObjectJsonConverter` registered
-    // in SerializerOptions.Converters. WithAddedModifier walks each TypeInfo
-    // returned by the chain and swaps the per-property CustomConverter for
-    // `object`-typed slots, restoring native CLR type round-trips under AOT.
-    private static readonly IJsonTypeInfoResolver _resolverChain =
+    // `object` properties use ObjectJsonConverter.
+    private static readonly IJsonTypeInfoResolver _combinedResolver =
         JsonTypeInfoResolver.Combine(
 {{- if .Local.AdditionalPropertiesTypes}}
             global::{{getScopeNamespace "utils" true}}.AdditionalProperties.Resolver,
 {{- end}}
-            {{.Local.Resolvers}}
-        ).WithAddedModifier(static typeInfo =>
+            {{.Local.Resolvers}});
+
+    private static readonly IJsonTypeInfoResolver _baseResolverChain =
+        _combinedResolver.WithAddedModifier(UseObjectConverter){{if .Local.AdditionalPropertiesTypes}}.WithAddedModifier(InstallAdditionalProperties){{end}};
+
+    private static void UseObjectConverter(JsonTypeInfo typeInfo)
+    {
+        foreach (var prop in typeInfo.Properties)
         {
-            foreach (var prop in typeInfo.Properties)
+            if (prop.PropertyType == typeof(object) && prop.CustomConverter is null)
             {
-                if (prop.PropertyType == typeof(object) && prop.CustomConverter is null)
-                {
-                    prop.CustomConverter = _objectConverter;
-                }
+                prop.CustomConverter = _objectConverter;
             }
-        }){{if .Local.AdditionalPropertiesTypes}}.WithAddedModifier(InstallAdditionalProperties){{end}}.WithAddedModifier(RejectExplicitNull);
+        }
+    }
+
+    private static readonly IJsonTypeInfoResolver _resolverChain =
+        _baseResolverChain.WithAddedModifier(RejectExplicitNull);
 
     internal static readonly JsonSerializerOptions SerializerOptions = new JsonSerializerOptions
     {
@@ -51,6 +53,37 @@ internal static class JsonOptions
 {{- end}}
         }
     };
+{{- if schemaValidationLenient}}
+
+    internal static readonly JsonSerializerOptions LenientSerializerOptions =
+        global::{{getModelNamespace ""}}.LenientModelReader.Register(
+            SerializerOptions,
+            new JsonSerializerOptions(SerializerOptions)
+            {
+                TypeInfoResolver = _baseResolverChain.WithAddedModifier(ClearRequired).WithAddedModifier(IgnoreExplicitNull),
+            });
+
+    private static void ClearRequired(JsonTypeInfo typeInfo)
+    {
+        foreach (var prop in typeInfo.Properties)
+        {
+            prop.IsRequired = false;
+        }
+    }
+{{- /* Options that compare equal share one metadata cache, built by whichever was frozen first: a distinct resolver keeps strict contracts apart. */}}
+
+    internal static readonly JsonSerializerOptions StrictSerializerOptions =
+        new JsonSerializerOptions(SerializerOptions)
+        {
+            TypeInfoResolver = StrictResolver(),
+        };
+
+    internal static JsonTypeInfo<T> GetStrictTypeInfo<T>() => (JsonTypeInfo<T>)StrictSerializerOptions.GetTypeInfo(typeof(T));
+{{- /* Responses are read with SerializerOptions: a mapped union variant whose payload fails validation is still constructed. */}}
+
+    internal static bool ReadsUnionsLeniently(JsonSerializerOptions options) =>
+        ReferenceEquals(options, SerializerOptions) || ReferenceEquals(options, LenientSerializerOptions);
+{{- end}}
 
     private static readonly Dictionary<Type, (string JsonName, bool Required)[]> _nullCheckedFields =
         new Dictionary<Type, (string JsonName, bool Required)[]>
@@ -59,7 +92,12 @@ internal static class JsonOptions
 {{- if jsonTypeReferencesDeprecated .Type}}
 #pragma warning disable 0618
 {{- end}}
-            [typeof({{.Type}})] = new[] { {{- range $i, $f := .Fields}}{{if $i}},{{end}} ("{{$f.JsonName}}", {{$f.Required}}){{end}} },
+            [typeof({{.Type}})] = new[]
+            {
+  {{- range .Fields}}
+                ("{{.JsonName}}", {{.Required}}),
+  {{- end}}
+            },
 {{- if jsonTypeReferencesDeprecated .Type}}
 #pragma warning restore 0618
 {{- end}}
@@ -78,7 +116,12 @@ internal static class JsonOptions
 {{- if jsonTypeReferencesDeprecated .Type}}
 #pragma warning disable 0618
 {{- end}}
-                [typeof({{.Type}})] = new (string, JsonElement, string?, bool, bool)[] { {{- range $i, $f := .Fields}}{{if $i}},{{end}} ("{{$f.JsonName}}", ConstValue("{{$f.Value}}"), {{$f.IntegralToken}}, {{$f.Required}}, {{$f.Nullable}}){{end}} },
+                [typeof({{.Type}})] = new (string, JsonElement, string?, bool, bool)[]
+                {
+  {{- range .Fields}}
+                    ("{{.JsonName}}", ConstValue("{{.Value}}"), {{.IntegralToken}}, {{.Required}}, {{.Nullable}}),
+  {{- end}}
+                },
 {{- if jsonTypeReferencesDeprecated .Type}}
 #pragma warning restore 0618
 {{- end}}
@@ -234,7 +277,14 @@ internal static class JsonOptions
 {{- if jsonTypeReferencesDeprecated .Type}}
 #pragma warning disable 0618
 {{- end}}
-            [typeof({{.Type}})] = static typeInfo => global::{{getScopeNamespace "utils" true}}.AdditionalProperties.Install(typeInfo, "{{.Member}}", static ({{.Type}} model) => model.{{.Member}}, static (model, value) => model.{{.Member}} = value{{if .ValueConverterFactory}}, {{.ValueConverterFactory}}{{end}}),
+            [typeof({{.Type}})] = static typeInfo => global::{{getScopeNamespace "utils" true}}.AdditionalProperties.Install(
+                typeInfo,
+                "{{.Member}}",
+                static ({{.Type}} model) => model.{{.Member}},
+                static (model, value) => model.{{.Member}} = value
+  {{- if .ValueConverterFactory}},
+                {{.ValueConverterFactory}}
+  {{- end}}),
 {{- if jsonTypeReferencesDeprecated .Type}}
 #pragma warning restore 0618
 {{- end}}
@@ -250,7 +300,13 @@ internal static class JsonOptions
     }
 {{- end}}
 
-    private static void RejectExplicitNull(JsonTypeInfo typeInfo)
+    private static void RejectExplicitNull(JsonTypeInfo typeInfo) => GuardExplicitNull(typeInfo, reject: true);
+{{- if schemaValidationLenient}}
+
+    private static void IgnoreExplicitNull(JsonTypeInfo typeInfo) => GuardExplicitNull(typeInfo, reject: false);
+{{- end}}
+
+    private static void GuardExplicitNull(JsonTypeInfo typeInfo, bool reject)
     {
         if (!_nullCheckedFields.TryGetValue(typeInfo.Type, out var fields)) return;
         foreach (var prop in typeInfo.Properties)
@@ -265,7 +321,11 @@ internal static class JsonOptions
                     : $"Property '{jsonName}' expects a non-null value but got null.";
                 prop.Set = (obj, value) =>
                 {
-                    if (IsJsonNull(value)) throw new JsonException(message);
+                    if (IsJsonNull(value))
+                    {
+                        if (reject) throw new JsonException(message);
+                        return;
+                    }
                     set(obj, value);
                 };
                 break;
@@ -278,7 +338,7 @@ internal static class JsonOptions
         || (value is JsonElement element && element.ValueKind == JsonValueKind.Null)
         || (value is JsonDocument document && document.RootElement.ValueKind == JsonValueKind.Null)
 {{- if .Local.HasOpenUnion}}
-        || value is global::{{getModelNamespace ""}}.IOpenUnion union && union.GetUnknownRaw() is { ValueKind: JsonValueKind.Null }
+        || (value is global::{{getModelNamespace ""}}.IOpenUnion union && union.GetUnknownRaw()?.ValueKind == JsonValueKind.Null)
 {{- end}};
 
     private static IJsonTypeInfoResolver StrictResolver() =>
