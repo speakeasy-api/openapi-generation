@@ -39,6 +39,12 @@ components:
           type: string
 `
 
+var csharpV2HarnessOnlyTestFiles = []string{
+	"Tests/Compat.cs",
+	"Tests/UnknownFieldsShould.cs",
+	"Tests/UnknownFieldsLenientShould.cs",
+}
+
 func requireNoInternalsVisibleTo(t *testing.T, tempDir string) {
 	t.Helper()
 	require.NoError(t, filepath.WalkDir(filepath.Join(tempDir, "src"), func(p string, d os.DirEntry, err error) error {
@@ -64,6 +70,16 @@ func TestSnapCsharpV2InternalsVisibleTo(t *testing.T) {
   templateVersion: v2
   packageName: Petstore
 `
+	testsGenYaml := `generation:
+  tests:
+    generateTests: true
+    generateNewTests: true
+csharp:
+  templateVersion: v2
+  packageName: Petstore
+  preserveUnknownFields: true
+  schemaValidation: lenient
+`
 
 	t.Run("without tests", func(t *testing.T) {
 		t.Parallel()
@@ -82,21 +98,15 @@ func TestSnapCsharpV2InternalsVisibleTo(t *testing.T) {
 
 		compileTests := true
 		snaptest.DoTestSnapshot(t, snaptest.Options{
-			Spec: csharpV2InternalsVisibleToArazzoSpec,
-			GenYaml: `generation:
-  tests:
-    generateTests: true
-    generateNewTests: true
-csharp:
-  templateVersion: v2
-  packageName: Petstore
-  preserveUnknownFields: true
-`,
+			Spec:          csharpV2InternalsVisibleToArazzoSpec,
+			GenYaml:       testsGenYaml,
 			ShouldCompile: &compileTests,
-			ExcludeGlobs:  []string{"src/Petstore/AssemblyAttributes.cs"},
+			ExcludeGlobs:  append([]string{"src/Petstore/AssemblyAttributes.cs"}, csharpV2HarnessOnlyTestFiles...),
 			AfterGenerate: func(t *testing.T, tempDir string) {
 				t.Helper()
 				requireNoInternalsVisibleTo(t, tempDir)
+				require.FileExists(t, filepath.Join(tempDir, "Tests", "Tests.csproj"))
+				require.FileExists(t, filepath.Join(tempDir, "Tests", "CommonHelpers.cs"))
 				tests, err := os.ReadFile(filepath.Join(tempDir, "Tests", "SDKTests.cs"))
 				require.NoError(t, err)
 				require.Contains(t, string(tests), "CommonHelpers.NormalizeDeclaredJson(")
@@ -109,7 +119,7 @@ csharp:
 
 		snaptest.DoTestSnapshot(t, snaptest.Options{
 			Spec:          csharpV2TargetFrameworkSpec,
-			GenYaml:       genYaml,
+			GenYaml:       testsGenYaml,
 			ShouldCompile: &shouldCompile,
 			GenOpts: []generate.GeneratorOptions{
 				generate.WithOutputTests(),
@@ -120,6 +130,11 @@ csharp:
 				content, err := os.ReadFile(filepath.Join(tempDir, "src", "Petstore", "AssemblyAttributes.cs"))
 				require.NoError(t, err)
 				require.Contains(t, string(content), `InternalsVisibleTo("Tests")`)
+				for _, f := range csharpV2HarnessOnlyTestFiles {
+					content, err := os.ReadFile(filepath.Join(tempDir, f))
+					require.NoError(t, err, f)
+					require.NotEmpty(t, content, f)
+				}
 			},
 		})
 	})

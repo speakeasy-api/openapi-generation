@@ -279,5 +279,4 @@ declare global {
     extraParam?: string,
   ): string;
   function joinParams(params: string[]): string;
-  function typeReferencesDeprecated(typeDef: TypeDef | undefined): boolean;
 }

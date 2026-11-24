@@ -447,6 +447,8 @@ wrong parameters.
   U+0085, U+2028 and U+2029.
 - An additional-properties key equal to a declared property's JSON name, ignoring case, is dropped on read; on write
   the declared property wins. v1 bound a case-variant key to the declared property.
+- With `preserveUnknownFields`, an `UnknownFields` entry whose key is a declared property's JSON name is written in
+  place of that property, which is then not written or checked for presence.
 - Server-sent events, cancellation: the operation's `CancellationToken` cancels the enumeration. On net8.0 and later a
   pending read is interrupted (`OperationCanceledException`). On netstandard2.0 a pending read is raced against the
   token: when the token wins, the stream reader is disposed and `OperationCanceledException` is thrown. A read that
@@ -559,6 +561,11 @@ cancellation token, request and response envelopes, hook interfaces and `SDKHook
   optional constant is written too when the model is serialized again (`{}` is written as `{"value":"eq"}`).
 - An optional nullable number with `format: decimal` is generated as `decimal?`, not `OptionalNullable<decimal>`: an
   unset value and `null` are both omitted. v1 does the same and logs a validation warning; csharpv2 logs none.
+- A JSON string holding an unpaired surrogate escape (`"\ud800"`) is rejected when read into a string property; v1
+  reads it. Inside an unknown union value or an `UnknownFields` entry it is read, then fails the request when written
+  back.
+- With `preserveUnknownFields`, the next page of an operation paginated through its request body is requested without
+  the body's `UnknownFields`; `AdditionalProperties` are kept.
 - Usage examples write a date-time literal without an offset as `DateTime.Parse("…").ToUniversalTime()`, which reads
   it in the machine's time zone, while the SDK sends the same literal as a default in UTC: a copied example can send
   another instant than the default.
