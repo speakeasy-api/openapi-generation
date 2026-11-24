@@ -21,34 +21,38 @@ public class DiscriminatedUnionGenerator : UnionGeneratorBase
         return classSymbol
             .GetMembers()
             .OfType<IPropertySymbol>()
-            .Where(p =>
-                p.Type.NullableAnnotation == NullableAnnotation.Annotated
-                && p.Name != "Index"
-                && p.Name != "Type"
-            );
+            .Where(p => p.Type.NullableAnnotation == NullableAnnotation.Annotated && p.Name != "Index" && p.Name != "Type"{{if schemaValidationLenient}} && !IsJsonIgnored(p){{end}});
     }
 
     private protected override string GenerateReadVariantLogic(UnionModel model)
     {
-        var switchCasesList = model.Properties
-            .SelectMany(prop =>
-            {
-                var values = prop.DiscriminatorValues.Length > 0
-                    ? (System.Collections.Generic.IEnumerable<string>)prop.DiscriminatorValues
-                    : new[] { prop.Name.ToLowerInvariant() };
-
-                return values.Select((discriminatorValue, i) =>
+        var switchCasesList =
+            model.Properties
+                .SelectMany(prop =>
                 {
-                    var factory = i < prop.DiscriminatorFactories.Length ? prop.DiscriminatorFactories[i] : "";
-                    var methodName = factory.Length > 0
-                        ? factory
-                        : prop.FactoryMethodName ?? $"Create{prop.Name}";
-                    return $"\"{discriminatorValue}\" => {model.FullyQualifiedName}.{methodName}(System.Text.Json.JsonSerializer.Deserialize(jsonText, _ti{prop.Name})!),";
-                });
-            })
-            .ToList();
+                    var values = prop.DiscriminatorValues.Length > 0
+                        ? (System.Collections.Generic.IEnumerable<string>)prop.DiscriminatorValues
+                        : new[] { prop.Name.ToLowerInvariant() };
 
-        var switchCases = string.Join($"\n{Indent(2)}", switchCasesList);
+                    return values.Select((discriminatorValue, i) =>
+                    {
+                        var factory = i < prop.DiscriminatorFactories.Length ? prop.DiscriminatorFactories[i] : "";
+                        var methodName = factory.Length > 0
+                            ? factory
+                            : prop.FactoryMethodName ?? $"Create{prop.Name}";
+    {{- if schemaValidationLenient}}
+                        if (!prop.IsValueType)
+                            return $"\"{discriminatorValue}\" => ReadVariant(options, jsonText, root, _ti{prop.Name}, {model.FullyQualifiedName}.{methodName}),";
+    {{- end}}
+                        return $"\"{discriminatorValue}\" => {model.FullyQualifiedName}.{methodName}(System.Text.Json.JsonSerializer.Deserialize(jsonText, _ti{prop.Name})!),";
+                    });
+                })
+                .ToList();
+
+        var switchCases = string.Join("\n", switchCasesList);
+{{- if schemaValidationLenient}}
+        var readVariant = model.Properties.Any(p => !p.IsValueType) ? "\n\n" + GenerateLenientReadVariant(model) : "";
+{{- end}}
 
         if (model.Open)
         {
@@ -66,9 +70,9 @@ public class DiscriminatedUnionGenerator : UnionGeneratorBase
 
                 return discriminator switch
                 {
-                    {{interp "switchCases"}}
+                {{interp "Indent(switchCases, 1)"}}
                     _ => {{interp "model.FullyQualifiedName"}}.CreateUnknown(root.Clone())
-                };
+                };{{if schemaValidationLenient}}{{interp "readVariant"}}{{end}}
                 """;
             // clang-format on
         }
@@ -89,10 +93,44 @@ public class DiscriminatedUnionGenerator : UnionGeneratorBase
             reader = readerCopy;
             return discriminator switch
             {
-                {{interp "switchCases"}}
+            {{interp "Indent(switchCases, 1)"}}
                 _ => throw new System.Text.Json.JsonException($"Unknown discriminator value: {discriminator}")
-            };
+            };{{if schemaValidationLenient}}{{interp "readVariant"}}{{end}}
             """;
         // clang-format on
     }
+{{- if schemaValidationLenient}}
+
+    private static string GenerateLenientReadVariant(UnionModel model)
+    {
+        var recordFailure = model.HasValidationFailure
+            ? "var result = create(value);\nresult.ValidationFailure = ex;\nreturn result;"
+            : "return create(value);";
+
+        // clang-format off
+        return $$"""
+            static {{interp "model.FullyQualifiedName"}} ReadVariant<TVariant>(
+                System.Text.Json.JsonSerializerOptions options,
+                string jsonText,
+                System.Text.Json.JsonElement root,
+                System.Text.Json.Serialization.Metadata.JsonTypeInfo<TVariant> typeInfo,
+                System.Func<TVariant, {{interp "model.FullyQualifiedName"}}> create)
+            {
+                try
+                {
+                    return create(System.Text.Json.JsonSerializer.Deserialize(jsonText, typeInfo)!);
+                }
+                catch (System.Exception ex) when (global::{{getModelNamespace ""}}.LenientModelReader.IsMalformedValue(ex))
+                {
+                    if (!global::{{getModelNamespace ""}}.LenientModelReader.TryConstructUnvalidated(root, typeInfo, out var value))
+                    {
+                        throw;
+                    }
+            {{interp "Indent(recordFailure, 2)"}}
+                }
+            }
+            """;
+        // clang-format on
+    }
+{{- end}}
 }

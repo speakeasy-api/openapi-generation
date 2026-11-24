@@ -19,13 +19,14 @@ public abstract class UnionGeneratorBase : IIncrementalGenerator
 
     public virtual void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var models = context.SyntaxProvider
-            .ForAttributeWithMetadataName(
-                AttributeFullName,
-                predicate: static (s, _) => s is ClassDeclarationSyntax,
-                transform: (ctx, _) => ExtractModel(ctx)
-            )
-            .Where(static m => m is not null);
+        var models =
+            context.SyntaxProvider
+                .ForAttributeWithMetadataName(
+                    AttributeFullName,
+                    predicate: static (s, _) => s is ClassDeclarationSyntax,
+                    transform: (ctx, _) => ExtractModel(ctx)
+                )
+                .Where(static m => m is not null);
 
         context.RegisterSourceOutput(models, (spc, model) => Emit(model!, spc));
     }
@@ -54,39 +55,44 @@ public abstract class UnionGeneratorBase : IIncrementalGenerator
         }
 
         var unknownRawMember = open ? unknownMember + "Raw" : null;
-        var properties = FilterProperties(classSymbol)
-            .Where(p => p.Name != unknownRawMember)
-            .Select(p =>
-            {
-                var discAttributes = p.GetAttributes()
-                    .Where(a => a.AttributeClass?.ToDisplayString() == DiscriminatorValueAttributeName)
-                    .Where(a => a.ConstructorArguments.FirstOrDefault().Value is string)
-                    .ToList();
-                var discValues = discAttributes
-                    .Select(a => (string)a.ConstructorArguments[0].Value!)
-                    .ToEquatableArray();
-                var discFactories = discAttributes
-                    .Select(a => a.NamedArguments.FirstOrDefault(n => n.Key == "Factory").Value.Value as string ?? "")
-                    .ToEquatableArray();
+        var properties =
+            FilterProperties(classSymbol)
+                .Where(p => p.Name != unknownRawMember)
+                .Select(p =>
+                {
+                    var discAttributes =
+                        p.GetAttributes()
+                            .Where(a => a.AttributeClass?.ToDisplayString() == DiscriminatorValueAttributeName)
+                            .Where(a => a.ConstructorArguments.FirstOrDefault().Value is string)
+                            .ToList();
+                    var discValues =
+                        discAttributes
+                            .Select(a => (string)a.ConstructorArguments[0].Value!)
+                            .ToEquatableArray();
+                    var discFactories =
+                        discAttributes
+                            .Select(a => a.NamedArguments.FirstOrDefault(n => n.Key == "Factory").Value.Value as string ?? "")
+                            .ToEquatableArray();
 
-                var requiredJsonProps = GetRequiredJsonPropertyNames(p.Type);
-                var factoryMethodName = FindFactoryMethodName(classSymbol, p.Type);
-                var isValueType = UnwrapNullable(p.Type).IsValueType;
-                var isOpenUnion = UnwrapNullable(p.Type).AllInterfaces
-                    .Any(i => i.ToDisplayString() == OpenUnionInterfaceName);
+                    var requiredJsonProps = GetRequiredJsonPropertyNames(p.Type);
+                    var factoryMethodName = FindFactoryMethodName(classSymbol, p.Type);
+                    var isValueType = UnwrapNullable(p.Type).IsValueType;
+                    var isOpenUnion =
+                        UnwrapNullable(p.Type).AllInterfaces
+                            .Any(i => i.ToDisplayString() == OpenUnionInterfaceName);
 
-                return new UnionPropertyModel(
-                    Name: p.Name,
-                    FullyQualifiedType: p.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat.AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier)),
-                    DiscriminatorValues: discValues,
-                    DiscriminatorFactories: discFactories,
-                    RequiredJsonPropertyNames: requiredJsonProps,
-                    FactoryMethodName: factoryMethodName,
-                    IsValueType: isValueType,
-                    IsOpenUnion: isOpenUnion
-                );
-            })
-            .ToEquatableArray();
+                    return new UnionPropertyModel(
+                        Name: p.Name,
+                        FullyQualifiedType: p.Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat.AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier)),
+                        DiscriminatorValues: discValues,
+                        DiscriminatorFactories: discFactories,
+                        RequiredJsonPropertyNames: requiredJsonProps,
+                        FactoryMethodName: factoryMethodName,
+                        IsValueType: isValueType,
+                        IsOpenUnion: isOpenUnion
+                    );
+                })
+                .ToEquatableArray();
 
         if (properties.Length < 1)
             return null;
@@ -97,7 +103,7 @@ public abstract class UnionGeneratorBase : IIncrementalGenerator
             ? $"global::{classSymbol.Name}"
             : $"global::{ns.ToDisplayString()}.{classSymbol.Name}";
 
-        return new UnionModel(classSymbol.Name, namespaceDecl, fqn, nullable, discriminatorField, open, unknownMember, properties);
+        return new UnionModel(classSymbol.Name, namespaceDecl, fqn, nullable, discriminatorField, open, unknownMember, properties{{if schemaValidationLenient}}, HasValidationFailure: classSymbol.GetMembers("ValidationFailure").OfType<IPropertySymbol>().Any(IsJsonIgnored){{end}});
     }
 
     /// <summary>Returns the JSON names of the <c>[JsonRequired]</c>-annotated public
@@ -117,9 +123,7 @@ public abstract class UnionGeneratorBase : IIncrementalGenerator
             .OfType<IPropertySymbol>()
             .Where(p => p.DeclaredAccessibility == Accessibility.Public)
             .Where(p => p.GetAttributes().Any(a => a.AttributeClass?.Name == "JsonRequiredAttribute"))
-            .Select(p => p.GetAttributes()
-                .FirstOrDefault(a => a.AttributeClass?.Name == "JsonPropertyNameAttribute")
-                ?.ConstructorArguments.FirstOrDefault().Value?.ToString() ?? p.Name)
+            .Select(p => p.GetAttributes().FirstOrDefault(a => a.AttributeClass?.Name == "JsonPropertyNameAttribute")?.ConstructorArguments.FirstOrDefault().Value?.ToString() ?? p.Name)
             .ToEquatableArray();
     }
 
@@ -132,13 +136,18 @@ public abstract class UnionGeneratorBase : IIncrementalGenerator
         return classSymbol
             .GetMembers()
             .OfType<IPropertySymbol>()
-            .Where(p => p.Type.NullableAnnotation == NullableAnnotation.Annotated && p.Name != "Index");
+            .Where(p => p.Type.NullableAnnotation == NullableAnnotation.Annotated && p.Name != "Index"{{if schemaValidationLenient}} && !IsJsonIgnored(p){{end}});
     }
+{{- if schemaValidationLenient}}
+
+    private protected static bool IsJsonIgnored(IPropertySymbol property) =>
+        property.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == "System.Text.Json.Serialization.JsonIgnoreAttribute");
+{{- end}}
 
     private void Emit(UnionModel model, SourceProductionContext spc)
     {
         var source = GenerateConverter(model);
-        spc.AddSource(HintName(model.FullyQualifiedName + "Converter"), source);
+        spc.AddSource(HintName(model.FullyQualifiedName + "Converter"), GeneratedSource(source));
     }
 
     private protected virtual string GenerateConverter(UnionModel model)
@@ -147,18 +156,9 @@ public abstract class UnionGeneratorBase : IIncrementalGenerator
         var writeBody = GenerateWriteMethodBody(model);
 
         // The union's converter factory passes the JsonTypeInfo of each variant.
-        var fieldDecls = string.Join("\n        ", model.Properties.Select(p =>
-        {
-            var t = p.FullyQualifiedType.TrimEnd('?');
-            return $"private readonly System.Text.Json.Serialization.Metadata.JsonTypeInfo<{t}> _ti{p.Name};";
-        }));
-        var ctorParams = string.Join(",\n            ", model.Properties.Select(p =>
-        {
-            var t = p.FullyQualifiedType.TrimEnd('?');
-            return $"System.Text.Json.Serialization.Metadata.JsonTypeInfo<{t}> ti{p.Name}";
-        }));
-        var ctorAssigns = string.Join("\n            ", model.Properties.Select(p =>
-            $"_ti{p.Name} = ti{p.Name};"));
+        var fieldDecls = string.Join("\n", model.Properties.Select(p => $"private readonly System.Text.Json.Serialization.Metadata.JsonTypeInfo<{p.FullyQualifiedType.TrimEnd('?')}> _ti{p.Name};"));
+        var ctorParams = string.Join(",\n", model.Properties.Select(p => $"System.Text.Json.Serialization.Metadata.JsonTypeInfo<{p.FullyQualifiedType.TrimEnd('?')}> ti{p.Name}"));
+        var ctorAssigns = string.Join("\n", model.Properties.Select(p => $"_ti{p.Name} = ti{p.Name};"));
 
         // STJ short-circuits to default(T) for reference types when JSON is null without invoking Read.
         // Forcing HandleNull lets the generated Read enforce the nullable/non-nullable contract.
@@ -170,24 +170,24 @@ public abstract class UnionGeneratorBase : IIncrementalGenerator
 
             {{interp "model.NamespaceDeclaration"}}public sealed class {{interp "model.Name"}}Converter : System.Text.Json.Serialization.JsonConverter<{{interp "model.FullyQualifiedName"}}>
             {
-                {{interp "fieldDecls"}}
+            {{interp "Indent(fieldDecls, 1)"}}
 
                 public {{interp "model.Name"}}Converter(
-                    {{interp "ctorParams"}})
+            {{interp "Indent(ctorParams, 2)"}})
                 {
-                    {{interp "ctorAssigns"}}
+            {{interp "Indent(ctorAssigns, 2)"}}
                 }
 
                 public override bool HandleNull => true;
 
                 public override {{interp "model.FullyQualifiedName"}}? Read(ref System.Text.Json.Utf8JsonReader reader, System.Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
                 {
-                    {{interp "readBody"}}
+            {{interp "Indent(readBody, 2)"}}
                 }
 
                 public override void Write(System.Text.Json.Utf8JsonWriter writer, {{interp "model.FullyQualifiedName"}}? value, System.Text.Json.JsonSerializerOptions options)
                 {
-                    {{interp "writeBody"}}
+            {{interp "Indent(writeBody, 2)"}}
                 }
             }
             #pragma warning restore 0618
@@ -201,7 +201,7 @@ public abstract class UnionGeneratorBase : IIncrementalGenerator
         // clang-format off
         var openNullHandling = $$"""
             using var nullDoc = System.Text.Json.JsonDocument.ParseValue(ref reader);
-                return {{interp "model.FullyQualifiedName"}}.CreateUnknown(nullDoc.RootElement.Clone());
+            return {{interp "model.FullyQualifiedName"}}.CreateUnknown(nullDoc.RootElement.Clone());
             """;
         // clang-format on
 
@@ -214,16 +214,15 @@ public abstract class UnionGeneratorBase : IIncrementalGenerator
                 : $"throw new System.Text.Json.JsonException(\"Cannot deserialize JSON null into non-nullable union {model.Name}.\");";
 
         var variantLogic = GenerateReadVariantLogic(model);
-        var indentedVariantLogic = Indent(1) + variantLogic.Replace("\n", $"\n{Indent(1)}");
 
         // clang-format off
         return $$"""
             if (reader.TokenType == System.Text.Json.JsonTokenType.Null)
             {
-                {{interp "nullHandling"}}
+            {{interp "Indent(nullHandling, 1)"}}
             }
 
-            {{interp "indentedVariantLogic"}}
+            {{interp "variantLogic"}}
             """;
         // clang-format on
     }
@@ -243,22 +242,23 @@ public abstract class UnionGeneratorBase : IIncrementalGenerator
             // clang-format on
             : $"throw new System.InvalidOperationException(\"Cannot serialize null for non-nullable union {model.Name}.\");";
 
-        var propertiesChecksList = model.Properties
-            .Select(prop =>
-            {
-                var propType = prop.FullyQualifiedType.TrimEnd('?');
-                // clang-format off
-                var checkCode = $$"""
-                if (value.{{interp "prop.Name"}} != null)
+        var propertiesChecksList =
+            model.Properties
+                .Select(prop =>
                 {
-                    System.Text.Json.JsonSerializer.Serialize(writer, ({{interp "propType"}})value.{{interp "prop.Name"}}, _ti{{interp "prop.Name"}});
-                    return;
-                }
-                """;
-                // clang-format on
-                return Indent(1) + checkCode.Replace("\n", $"\n{Indent(1)}");
-            })
-            .ToList();
+                    var propType = prop.FullyQualifiedType.TrimEnd('?');
+                    // clang-format off
+                    var checkCode = $$"""
+                    if (value.{{interp "prop.Name"}} != null)
+                    {
+                        System.Text.Json.JsonSerializer.Serialize(writer, ({{interp "propType"}})value.{{interp "prop.Name"}}, _ti{{interp "prop.Name"}});
+                        return;
+                    }
+                    """;
+                    // clang-format on
+                    return checkCode;
+                })
+                .ToList();
 
         if (model.Open)
         {
@@ -275,7 +275,7 @@ public abstract class UnionGeneratorBase : IIncrementalGenerator
                 }
                 """;
             // clang-format on
-            propertiesChecksList.Insert(0, Indent(1) + unknownCheck.Replace("\n", $"\n{Indent(1)}"));
+            propertiesChecksList.Insert(0, unknownCheck);
         }
 
         var propertiesChecks = string.Join("\n\n", propertiesChecksList);
@@ -291,7 +291,7 @@ public abstract class UnionGeneratorBase : IIncrementalGenerator
         return $$"""
             if (value == null)
             {
-                {{interp "nullHandling"}}
+            {{interp "Indent(nullHandling, 1)"}}
             }
 
             {{interp "propertiesChecks"}}
@@ -344,6 +344,7 @@ public abstract class UnionGeneratorBase : IIncrementalGenerator
         string DiscriminatorField,
         bool Open,
         string UnknownMember,
-        EquatableArray<UnionPropertyModel> Properties
+        EquatableArray<UnionPropertyModel> Properties{{if schemaValidationLenient}},
+        bool HasValidationFailure{{end}}
     );
 }
