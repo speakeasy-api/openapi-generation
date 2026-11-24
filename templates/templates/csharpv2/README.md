@@ -336,6 +336,8 @@ keeps its v1 meaning.
   wrote them as is. Both escape characters below U+0020, U+0085, U+2028 and U+2029.
 - An additional-properties key equal to a declared property's JSON name, ignoring case, is dropped on read; on write
   the declared property wins. v1 bound a case-variant key to the declared property.
+- With `preserveUnknownFields`, an `UnknownFields` entry whose key is a declared property's JSON name is written in
+  place of that property, which is then not written or checked for presence.
 - Server-sent events, cancellation: the operation's `CancellationToken` cancels the enumeration. On net8.0 and later a
   pending read is interrupted (`TaskCanceledException`). On netstandard2.0 a pending read is raced against the token:
   when the token wins, the stream reader is disposed and `OperationCanceledException` is thrown. A read that completes
