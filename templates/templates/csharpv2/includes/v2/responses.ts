@@ -76,6 +76,7 @@ function templateJSONHandler(
     varName: string,
     targetType: string,
     typeDef: TypeDef,
+    bodyType: "default" | "error" | "error-union" = "default",
   ): string {
     const displayType = targetType.replaceAll(/global::(?:\w+\.)*/g, "");
     const errorMessage = `Failed to deserialize response body into ${displayType}.`;
@@ -83,17 +84,39 @@ function templateJSONHandler(
     const deserialize = `global::System.Text.Json.JsonSerializer.Deserialize(httpResponseBody, ${typeInfoRef})`;
     const assignment = isValueType(typeDef)
       ? deserialize
-      : `${deserialize} ?? throw new global::System.Text.Json.JsonException("Deserialization error: ${targetType} cannot be null.")`;
+      : `${deserialize} ?? throw new global::System.Text.Json.JsonException("Deserialization error: ${displayType} cannot be null.")`;
+
+    let preamble = "";
+    let catchBody = `throw new ResponseValidationException("${errorMessage}", ${httpMetaArgs}, ex);`;
+    if (schemaValidationLenient()) {
+      const throwDefaultError = `throw new ${templateDefaultError(
+        false,
+      )}("${errorMessage}", ${httpMetaArgs}, ex);`;
+      catchBody =
+        bodyType === "error-union" || isValueType(typeDef)
+          ? throwDefaultError
+          : `if (!global::${getModelNamespace(
+              "",
+            )}.LenientModelReader.TryConstructUnvalidated(httpResponseBody, ${typeInfoRef}, out ${varName}))
+    {
+        ${throwDefaultError}
+    }`;
+      if (bodyType === "error") {
+        preamble = `ResponseValidationException? deserializationException = null;\n`;
+        catchBody = `deserializationException = new ResponseValidationException("${errorMessage}", ${httpMetaArgs}, ex);
+    ${catchBody}`;
+      }
+    }
 
     return `var httpResponseBody = ${templateReadAsString()};
 ${targetType} ${varName};
-try
+${preamble}try
 {
     ${varName} = ${assignment};
 }
 catch (global::System.Exception ex)
 {
-    throw new ResponseValidationException("${errorMessage}", ${httpMetaArgs}, ex);
+    ${catchBody}
 }\n`;
   }
 
@@ -102,7 +125,12 @@ catch (global::System.Exception ex)
       return templateErrorUnion(
         content.Content.Type,
         responseFormat,
-        templateJSONDeserialization("obj", resultType, content.Content.Type),
+        templateJSONDeserialization(
+          "obj",
+          resultType,
+          content.Content.Type,
+          "error-union",
+        ),
       );
     }
 
@@ -110,6 +138,7 @@ catch (global::System.Exception ex)
       "payload",
       `${resultType}Payload`,
       content.Content.Type,
+      "error",
     );
     if (hasRawResponseField(content.Content.Type)) {
       switch (responseFormat) {
@@ -126,7 +155,13 @@ catch (global::System.Exception ex)
       }
     }
 
-    return handler + `\nthrow new ${resultType}(payload, ${httpMetaArgs});`;
+    const deserializationExceptionArg = schemaValidationLenient()
+      ? ", deserializationException"
+      : "";
+    return (
+      handler +
+      `\nthrow new ${resultType}(payload, ${httpMetaArgs}${deserializationExceptionArg});`
+    );
   }
 
   let handler = templateJSONDeserialization(
