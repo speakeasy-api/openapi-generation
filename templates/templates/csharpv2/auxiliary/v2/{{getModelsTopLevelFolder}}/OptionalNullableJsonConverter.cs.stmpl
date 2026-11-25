@@ -9,7 +9,7 @@ namespace {{getModelNamespace ""}}
     /// <summary>
     /// System.Text.Json converter for <see cref="OptionalNullable{T}"/>.
     /// </summary>
-    public sealed class OptionalNullableJsonConverter<T> : JsonConverter<OptionalNullable<T>>
+    {{stjConverterVisibility "OptionalNullableJsonConverter<T>"}} sealed class OptionalNullableJsonConverter<T> : JsonConverter<OptionalNullable<T>>
     {
         public override OptionalNullable<T> Read(
             ref Utf8JsonReader reader,
@@ -24,16 +24,16 @@ namespace {{getModelNamespace ""}}
 
             var info = (JsonTypeInfo<T>)options.GetTypeInfo(typeof(T));
 {{- if schemaValidationLenient}}
-            if (LenientModelReader.IsLenient(options))
+            if (global::{{getJsonContextNamespace ""}}.LenientModelReader.IsLenient(options))
             {
                 using var document = JsonDocument.ParseValue(ref reader);
                 try
                 {
                     return OptionalNullable<T>.Set(JsonSerializer.Deserialize(document.RootElement, info));
                 }
-                catch (global::System.Exception e) when (LenientModelReader.IsMalformedValue(e))
+                catch (global::System.Exception e) when (global::{{getJsonContextNamespace ""}}.LenientModelReader.IsMalformedValue(e))
                 {
-                    if (!LenientModelReader.TryConstructUnvalidated(document.RootElement, info, out var constructed))
+                    if (!global::{{getJsonContextNamespace ""}}.LenientModelReader.TryConstructUnvalidated(document.RootElement, info, out var constructed))
                     {
                         throw;
                     }
@@ -65,7 +65,7 @@ namespace {{getModelNamespace ""}}
     /// <summary>
     /// System.Text.Json converter for <see cref="OptionalNullable{T}"/> using the value converter from <typeparamref name="TFactory"/>.
     /// </summary>
-    public sealed class OptionalNullableJsonConverter<T, TFactory> : JsonConverter<OptionalNullable<T>>
+    {{stjConverterVisibility "OptionalNullableJsonConverter<T, TFactory>"}} sealed class OptionalNullableJsonConverter<T, TFactory> : JsonConverter<OptionalNullable<T>>
         where TFactory : JsonConverterFactory, new()
     {
         private JsonConverter<T>? _inner;
@@ -82,16 +82,16 @@ namespace {{getModelNamespace ""}}
             }
 {{- if schemaValidationLenient}}
 
-            if (LenientModelReader.IsLenient(options))
+            if (global::{{getJsonContextNamespace ""}}.LenientModelReader.IsLenient(options))
             {
                 using var document = JsonDocument.ParseValue(ref reader);
                 try
                 {
                     return OptionalNullable<T>.Set(ReadInner(document.RootElement.GetRawText(), options));
                 }
-                catch (global::System.Exception e) when (LenientModelReader.IsMalformedValue(e))
+                catch (global::System.Exception e) when (global::{{getJsonContextNamespace ""}}.LenientModelReader.IsMalformedValue(e))
                 {
-                    if (!LenientModelReader.TryReadElementwise(document.RootElement, json => ReadInner(json, options), out var constructed))
+                    if (!global::{{getJsonContextNamespace ""}}.LenientModelReader.TryReadElementwise(document.RootElement, json => ReadInner(json, options), out var constructed))
                     {
                         throw;
                     }

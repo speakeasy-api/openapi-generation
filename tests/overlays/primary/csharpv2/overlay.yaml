@@ -2630,6 +2630,49 @@ actions:
                     $ref: "#/components/schemas/EnvelopeOrRecordList"
   - target: $.components.schemas
     update:
+      OffsetFreeDateTimeDefaults:
+        type: object
+        description: >-
+          An object whose date-time default and const values have no UTC
+          offset. Such values are sent as UTC with the same date and time on
+          every machine.
+        properties:
+          defaultDateTime:
+            type: string
+            format: date-time
+            default: "2024-01-02T03:04:05"
+          constDateTime:
+            type: string
+            format: date-time
+            const: "2024-01-02T03:04:05"
+  - target: $.paths
+    update:
+      /anything/offsetFreeDateTimeDefaults:
+        post:
+          operationId: offsetFreeDateTimeDefaultsPost
+          description: >-
+            Sends an optional date-time query parameter and a body whose
+            default and const date-time values have no UTC offset.
+          tags:
+            - generation
+          parameters:
+            - name: at
+              in: query
+              schema:
+                type: string
+                format: date-time
+                default: "2024-01-02T03:04:05"
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/OffsetFreeDateTimeDefaults"
+          responses:
+            "204":
+              description: No content
+  - target: $.components.schemas
+    update:
       StampedFailure:
         type: object
         description: >-

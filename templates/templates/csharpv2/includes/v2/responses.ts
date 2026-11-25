@@ -94,9 +94,7 @@ function templateJSONHandler(
       catchBody =
         bodyType === "error-union" || isValueType(typeDef)
           ? throwDefaultError
-          : `if (!global::${getModelNamespace(
-              "",
-            )}.LenientModelReader.TryConstructUnvalidated(httpResponseBody, ${typeInfoRef}, out ${varName}))
+          : `if (!global::${getJsonContextNamespace()}.LenientModelReader.TryConstructUnvalidated(httpResponseBody, ${typeInfoRef}, out ${varName}))
     {
         ${throwDefaultError}
     }`;

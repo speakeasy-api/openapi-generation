@@ -2,13 +2,10 @@
 {{- $enumType := sanitizeType .Local.Enum.Type false "" }}
 {{- $stringEnum := eq $enumType "string" }}
 {{- $deprecated := and .Local.Comments .Local.Comments.Deprecated }}
+{{- $type := getEnumQualifiedName .Local }}
 
-{{- if $deprecated }}
-#pragma warning disable 0618
-{{- end}}
     {{- templateComments .Local.Comments 1 "class" false}}
     {{- templateDeprecationAnnotation .Local.Comments 1 "class"}}
-    [GenerateEnumConverter(Open = true, Type = EnumType.{{if $stringEnum}}String{{else}}Int{{end}})]
     [System.Text.Json.Serialization.JsonConverter(typeof({{ $className }}OpenEnumConverter))]
     public {{templatePartialModifier}}class {{ $className }} : IEquatable<{{ $className }}>, global::{{getScopeNamespace "utils" true}}.IOpenEnum<{{ $enumType }}>
     {
@@ -64,6 +61,65 @@
         public static bool operator !=({{$className}}? left, {{$className}}? right) => !(left == right);
 
         public override int GetHashCode() => Value.GetHashCode();
+    }
+{{- if $deprecated }}{{"\n"}}#pragma warning disable 0618{{- end}}
+
+    public sealed class {{ $className }}OpenEnumConverter : global::System.Text.Json.Serialization.JsonConverter<{{$type}}>
+    {
+        public override {{$type}}? Read(ref global::System.Text.Json.Utf8JsonReader reader, global::System.Type typeToConvert, global::System.Text.Json.JsonSerializerOptions options)
+        {
+            if (reader.TokenType == global::System.Text.Json.JsonTokenType.Null)
+            {
+                return null;
+            }
+            {{- if $stringEnum }}
+
+            var value = reader.GetString();
+            if (value == null)
+            {
+                return null;
+            }
+
+            return {{$type}}.Of(value);
+            {{- else }}
+
+            if (!reader.TryGetInt64(out var value))
+            {
+                var token = global::System.Text.Encoding.UTF8.GetString(reader.HasValueSequence ? global::System.Buffers.BuffersExtensions.ToArray(reader.ValueSequence) : reader.ValueSpan.ToArray());
+                // decimal parsing rounds tokens longer than its 28 exact digits, and negative exponents that underflow to zero.
+                if (token.Length > 28
+                    || !reader.TryGetDecimal(out var number)
+                    || number != decimal.Truncate(number)
+                    || number < long.MinValue
+                    || number > long.MaxValue
+                    || (number == 0 && token.IndexOfAny(new[] { 'e', 'E' }) >= 0))
+                {
+                    throw new global::System.Text.Json.JsonException($"Expected an integral value for {{$className}}, got {token}");
+                }
+                value = (long)number;
+            }
+
+            try
+            {
+                return {{$type}}.Of(checked(({{$enumType}})value));
+            }
+            catch (global::System.OverflowException ex)
+            {
+                throw new global::System.Text.Json.JsonException($"Value {value} is out of range for {{$className}}", ex);
+            }
+            {{- end }}
+        }
+
+        public override void Write(global::System.Text.Json.Utf8JsonWriter writer, {{$type}}? value, global::System.Text.Json.JsonSerializerOptions options)
+        {
+            if (value == null)
+            {
+                writer.WriteNullValue();
+                return;
+            }
+
+            writer.{{if $stringEnum}}WriteStringValue{{else}}WriteNumberValue{{end}}(value.Value);
+        }
     }
 {{- if $deprecated }}
 #pragma warning restore 0618

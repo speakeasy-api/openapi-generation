@@ -50,9 +50,10 @@ function build_variant() {
         --set csharp.targetFramework=netstandard2.0 "${sdk_dir}"
 
     local sdk_project
-    sdk_project="$(cd "${sdk_dir}" && find src -mindepth 2 -maxdepth 2 -name '*.csproj' \
-        ! -name '*.Models.csproj' ! -name '*.Generators.csproj')"
+    sdk_project="$(cd "${sdk_dir}" && find . -name '*.csproj' ! -name '*.Generators.csproj' \
+        ! -path '*/Tests/*' ! -path '*/bin/*' ! -path '*/obj/*' | sed 's#^\./##' | sort)"
     [[ -n "${sdk_project}" ]] || fail "SDK project not found" "${variant}"
+    [[ "${sdk_project}" != *$'\n'* ]] || fail "Several SDK projects found: ${sdk_project//$'\n'/, }" "${variant}"
 
     local net_tfm
     net_tfm="$(sed -nE 's#.*<TargetFrameworks>netstandard2\.0;([^<]+)</TargetFrameworks>.*#\1#p' "${sdk_dir}/${sdk_project}")"
@@ -60,7 +61,7 @@ function build_variant() {
 
     print_msg_with_ctx "${BUILD_ICON} {green}{bold}Building netstandard2.0 SDK{reset}" "variant=${variant}|project=${sdk_project}"
     (cd "${sdk_dir}" && dotnet build "${sdk_project}" -c Debug -warnaserror "-warnNotAsError:${WARNINGS_NOT_AS_ERRORS}" \
-        -p:BuildInParallel=false -nodeReuse:false "-flp:logfile=${BUILD_LOG};warningsonly;verbosity=minimal")
+        -nodeReuse:false "-flp:logfile=${BUILD_LOG};warningsonly;verbosity=minimal")
 
     check_no_cs0618 "${variant}" "${sdk_dir}/${BUILD_LOG}"
 }

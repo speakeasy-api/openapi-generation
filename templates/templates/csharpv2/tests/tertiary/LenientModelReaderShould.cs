@@ -2,7 +2,7 @@
 using System;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using No_Security.API.Models;
+using No_Security.API.Utils.Json;
 using Xunit;
 
 public class LenientModelReaderShould

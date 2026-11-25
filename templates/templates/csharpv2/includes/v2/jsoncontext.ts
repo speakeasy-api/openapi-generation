@@ -916,34 +916,21 @@ interface UnionVariant {
 function unionVariantTypeInfo(variantType: TypeDef, csType: string): string {
   const valueInfo = (converter: string) =>
     `System.Text.Json.Serialization.Metadata.JsonMetadataServices.CreateValueInfo<${csType}>(options, ${converter})`;
-  const isContainer = (t: TypeDef | undefined) =>
-    t?.Type?.toString() === "array" || t?.Type?.toString() === "map";
-  const leaf = isContainer(variantType) ? variantType.ItemType : variantType;
-  if (!leaf || isContainer(leaf)) {
-    return `(System.Text.Json.Serialization.Metadata.JsonTypeInfo<${csType}>)options.GetTypeInfo(typeof(${csType}))!`;
-  }
-  const factory = getStjConverterFactory(leaf);
+  const factory = getStjConverterFactory(variantType);
   if (factory) {
     return valueInfo(
       `new ${factory}().CreateConverter(typeof(${csType}), options)!`,
     );
   }
-  const kind = leaf.Type?.toString();
-  if (kind === "any" && leaf === variantType) {
+  if (variantType.Type?.toString() === "any") {
     return valueInfo(`new ${getObjectJsonConverterType()}()`);
-  }
-  if (kind === "date" && requiresNodatime()) {
-    const utilsNs = getScopeNamespace("utils", true);
-    return valueInfo(
-      `global::${utilsNs}.FormatJsonConverters.Create(typeof(${csType}), new global::${utilsNs}.LocalDateJsonConverter())`,
-    );
   }
   return `(System.Text.Json.Serialization.Metadata.JsonTypeInfo<${csType}>)options.GetTypeInfo(typeof(${csType}))!`;
 }
 
 // Single source of truth for union-variant derivation. Consumed by
-// union-discr.cs.stmpl / union-undiscr.cs.stmpl for property + factory-param
-// emission.
+// union-discr.cs.stmpl / union-undiscr.cs.stmpl for property emission and by
+// union-converter-factory.cs.stmpl for factory-param emission.
 //
 // csharpTypeForJsonContext returns class/union/error names qualified with
 // their model namespace (no `global::`) but emits non-aliased primitives
