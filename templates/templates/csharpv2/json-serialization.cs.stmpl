@@ -75,7 +75,9 @@ public static class JsonSerialization
     /// </code>
     /// <para>
     /// A resolver placed after the application's context does not apply to SDK models that the context also
-    /// describes: their additional properties are dropped and explicit <c>null</c> values are accepted.
+    /// describes: their additional properties are dropped and explicit <c>null</c> values are accepted. Union
+    /// members are the exception: unless every member type of a union resolves through the options to an SDK
+    /// contract, the union reads and writes all its members with the SDK's contracts and options.
     /// </para>
     /// <para>
     /// Reads are strict, as with <see cref="Deserialize{T}"/>. Differences from <see cref="Serialize{T}"/> and

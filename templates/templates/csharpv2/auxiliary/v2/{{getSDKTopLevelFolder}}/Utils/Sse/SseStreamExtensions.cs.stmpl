@@ -17,7 +17,7 @@ namespace {{getScopeNamespace "utils"}}.Sse
     /// Extension methods for HttpResponseMessage to expose Server-Sent Events as
     /// an <see cref="IAsyncEnumerable{T}"/> stream.
     /// </summary>
-    public static class SseStreamExtensions
+    internal static class SseStreamExtensions
     {
         private const string EndedBeforeSentinelMessage = "The event stream ended before the end-of-stream sentinel was received.";
 
@@ -177,7 +177,7 @@ namespace {{getScopeNamespace "utils"}}.Sse
                 return value != null;
             }
 {{- if schemaValidationLenient}}
-            catch (Exception e) when (global::{{getModelNamespace ""}}.LenientModelReader.IsMalformedValue(e))
+            catch (Exception e) when (global::{{getJsonContextNamespace ""}}.LenientModelReader.IsMalformedValue(e))
 {{- else}}
             catch (JsonException)
 {{- end}}
@@ -188,7 +188,7 @@ namespace {{getScopeNamespace "utils"}}.Sse
                     return value != null;
                 }
 {{- if schemaValidationLenient}}
-                catch (Exception ex) when (global::{{getModelNamespace ""}}.LenientModelReader.IsMalformedValue(ex))
+                catch (Exception ex) when (global::{{getJsonContextNamespace ""}}.LenientModelReader.IsMalformedValue(ex))
 {{- else}}
                 catch (JsonException ex)
 {{- end}}
@@ -218,14 +218,14 @@ namespace {{getScopeNamespace "utils"}}.Sse
             {
                 using var ms = WriteEvent(ev, dataIsPlainText: false);
                 using var document = JsonDocument.Parse(ms);
-                if (!global::{{getModelNamespace ""}}.LenientModelReader.TryConstructUnvalidated(document.RootElement, typeInfo, out var constructed))
+                if (!global::{{getJsonContextNamespace ""}}.LenientModelReader.TryConstructUnvalidated(document.RootElement, typeInfo, out var constructed))
                 {
                     return false;
                 }
                 value = constructed;
                 return true;
             }
-            catch (Exception e) when (global::{{getModelNamespace ""}}.LenientModelReader.IsMalformedValue(e))
+            catch (Exception e) when (global::{{getJsonContextNamespace ""}}.LenientModelReader.IsMalformedValue(e))
             {
                 return false;
             }

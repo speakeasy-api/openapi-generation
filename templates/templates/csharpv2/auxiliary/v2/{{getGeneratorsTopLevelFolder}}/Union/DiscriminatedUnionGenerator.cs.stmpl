@@ -120,9 +120,9 @@ public class DiscriminatedUnionGenerator : UnionGeneratorBase
                 {
                     return create(global::System.Text.Json.JsonSerializer.Deserialize(jsonText, typeInfo)!);
                 }
-                catch (System.Exception ex) when (global::{{getModelNamespace ""}}.LenientModelReader.IsMalformedValue(ex))
+                catch (global::System.Exception ex) when (global::{{getJsonContextNamespace ""}}.LenientModelReader.IsMalformedValue(ex) && global::{{getJsonContextNamespace ""}}.JsonOptions.ReadsUnionsLeniently(options))
                 {
-                    if (!global::{{getModelNamespace ""}}.LenientModelReader.TryConstructUnvalidated(root, typeInfo, out var value))
+                    if (!global::{{getJsonContextNamespace ""}}.LenientModelReader.TryConstructUnvalidated(root, typeInfo, out var value))
                     {
                         throw;
                     }

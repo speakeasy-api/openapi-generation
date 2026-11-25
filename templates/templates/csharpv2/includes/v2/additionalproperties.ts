@@ -118,8 +118,10 @@ function collectAdditionalPropertiesTypes(): AdditionalPropertiesType[] {
   forEachJsonObjectType((t, type) => {
     const field = getAdditionalPropertiesFieldDef(t);
     if (!field) return;
-    const factory = field.Type?.ItemType
-      ? getStjConverterFactory(field.Type.ItemType)
+    const item = field.Type?.ItemType;
+    const factory = item
+      ? getStjConverterFactory(item) ||
+        getUnsupportedFormatConverterFactory(item)
       : "";
     result.push({
       Type: type.startsWith("global::") ? type : `global::${type}`,

@@ -29,6 +29,19 @@ actions:
         properties:
           text:
             type: string
+      ShapeHolder:
+        x-speakeasy-include: true
+        description: An object whose property is a discriminated union with required member fields.
+        type: object
+        properties:
+          shape:
+            $ref: "#/components/schemas/ImplicitConversionShape"
+      ShapeHolderOrLabel:
+        x-speakeasy-include: true
+        description: An undiscriminated union of an object holding a discriminated union and a string.
+        oneOf:
+          - $ref: "#/components/schemas/ShapeHolder"
+          - type: string
   - target: $.paths
     update:
       /anything/globalRegion:

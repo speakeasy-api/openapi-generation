@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 {{- if requiresNodatime}}
 using NodaTime;
 {{- end}}
@@ -26,7 +27,24 @@ internal static class JsonOptions
             {{.Local.Resolvers}});
 
     private static readonly IJsonTypeInfoResolver _baseResolverChain =
-        _combinedResolver.WithAddedModifier(UseObjectConverter){{if .Local.AdditionalPropertiesTypes}}.WithAddedModifier(InstallAdditionalProperties){{end}};
+        _combinedResolver.WithAddedModifier(MarkSdkContract).WithAddedModifier(UseObjectConverter){{if .Local.AdditionalPropertiesTypes}}.WithAddedModifier(InstallAdditionalProperties){{end}};
+
+    private static readonly ConditionalWeakTable<JsonTypeInfo, object> _sdkContracts = new ConditionalWeakTable<JsonTypeInfo, object>();
+
+    private static void MarkSdkContract(JsonTypeInfo typeInfo) => _sdkContracts.GetValue(typeInfo, static _ => _sdkContracts);
+{{- /* A default-mode application JsonSerializerContext writes union properties through its own options, which resolve the member types to no contract or to the application's. */}}
+
+    internal static JsonSerializerOptions UnionMemberOptions(JsonSerializerOptions options, params Type[] memberTypes)
+    {
+        foreach (var memberType in memberTypes)
+        {
+            if (!options.TryGetTypeInfo(memberType, out var typeInfo) || !_sdkContracts.TryGetValue(typeInfo, out _))
+            {
+                return {{if schemaValidationLenient}}StrictSerializerOptions{{else}}SerializerOptions{{end}};
+            }
+        }
+        return options;
+    }
 
     private static void UseObjectConverter(JsonTypeInfo typeInfo)
     {
@@ -57,12 +75,10 @@ internal static class JsonOptions
 {{- if schemaValidationLenient}}
 
     internal static readonly JsonSerializerOptions LenientSerializerOptions =
-        global::{{getModelNamespace ""}}.LenientModelReader.Register(
-            SerializerOptions,
-            new JsonSerializerOptions(SerializerOptions)
-            {
-                TypeInfoResolver = _baseResolverChain.WithAddedModifier(ClearRequired).WithAddedModifier(IgnoreExplicitNull),
-            });
+        new JsonSerializerOptions(SerializerOptions)
+        {
+            TypeInfoResolver = _baseResolverChain.WithAddedModifier(ClearRequired).WithAddedModifier(IgnoreExplicitNull),
+        };
 
     private static void ClearRequired(JsonTypeInfo typeInfo)
     {

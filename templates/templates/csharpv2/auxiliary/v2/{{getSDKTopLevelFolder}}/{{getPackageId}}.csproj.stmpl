@@ -143,7 +143,6 @@
 {{- end}}
 
   <ItemGroup>
-    <ProjectReference Include="{{getModelsProjectReference}}" />
     <ProjectReference Include="{{getGeneratorsProjectReference}}"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false"

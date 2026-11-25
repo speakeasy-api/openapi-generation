@@ -22,6 +22,8 @@ public static partial class Compat
 {
     public const bool OpenEnumsCacheUnknownValues = false;
 
+    public static readonly bool DecimalStringsAllowThousandsAndTrailingSign = false;
+
     public const string SerializerNamespace = "System.Text.Json";
 
     public static T DeserializeJson<T>(string json) =>
@@ -32,7 +34,7 @@ public static partial class Compat
         TryConstructUnvalidated<T>(json, out var value) ? value : default;
 
     public static bool TryConstructUnvalidated<T>(string json, out T value) =>
-        global::{{getModelNamespace ""}}.LenientModelReader.TryConstructUnvalidated(json, TypeInfo<T>(), out value);
+        global::{{getJsonContextNamespace ""}}.LenientModelReader.TryConstructUnvalidated(json, TypeInfo<T>(), out value);
 {{- end}}
 
     public static string SerializeJson(object? value) =>

@@ -35,6 +35,12 @@ internal partial class ResolverApplicationUnionContext : JsonSerializerContext
 {
 }
 
+[JsonSerializable(typeof(ResolverApplicationUnionModel))]
+[JsonSerializable(typeof(FormUnionObject))]
+internal partial class ResolverApplicationMemberContext : JsonSerializerContext
+{
+}
+
 public class JsonTypeInfoResolverShould
 {
     private static JsonSerializerOptions SdkFirst() =>
@@ -141,6 +147,36 @@ public class JsonTypeInfoResolverShould
                 Name = "n",
                 Value = FormUnionObjectOrString.CreateFormUnionObject(new FormUnionObject { Label = null! }),
             }));
+    }
+
+    [Fact]
+    public void KeepSdkContractsForUnionMembersTheApplicationContextDeclares()
+    {
+        var options = new JsonSerializerOptions
+        {
+            TypeInfoResolver = JsonTypeInfoResolver.Combine(
+                JsonSerialization.TypeInfoResolver,
+                ResolverApplicationMemberContext.Default),
+        };
+
+        Assert.Throws<JsonException>(() => Write(
+            options,
+            new ResolverApplicationUnionModel
+            {
+                Name = "n",
+                Value = FormUnionObjectOrString.CreateFormUnionObject(new FormUnionObject { Label = null! }),
+            }));
+    }
+
+    [Fact]
+    public void ReadUnionMembersOfDefaultModeApplicationContextsThroughSdkContracts()
+    {
+        var json = "{\"Name\":\"n\",\"Value\":{\"label\":\"l\",\"count\":5}}";
+
+        var read = JsonSerializer.Deserialize(json, ResolverApplicationUnionContext.Default.ResolverApplicationUnionModel)!;
+
+        Assert.Equal("l", read.Value?.FormUnionObject?.Label);
+        Assert.Equal(5, read.Value?.FormUnionObject?.Count);
     }
 
     private static JsonSerializerOptions CaseInsensitive() =>

@@ -133,7 +133,7 @@ public class SecurityGenerator : IIncrementalGenerator
         return $$"""
             #nullable enable
             #pragma warning disable 0618
-            {{interp "typeNsDecl"}}public static class {{interp "typeName"}}Applier
+            {{interp "typeNsDecl"}}internal static class {{interp "typeName"}}Applier
             {
                 public static global::System.Net.Http.HttpRequestMessage Apply(global::System.Func<{{interp "typeFqn"}}?> source, global::System.Net.Http.HttpRequestMessage request, global::System.Collections.Generic.List<string>? allowedFields = null)
                 {

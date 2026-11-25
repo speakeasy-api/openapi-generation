@@ -120,41 +120,4 @@
 {{- templateUnionImplicitConversions .Local.Type}}
 
     }
-
-    // Factory must live in user source (not source-generator output) so STJ's
-    // own source generator can resolve it from the [JsonConverter] attribute
-    // and bake it into JsonTypeInfo<{{$className}}>.Converter at compile time
-    // (SYSLIB1220 otherwise).
-    public sealed class {{$className}}ConverterFactory : System.Text.Json.Serialization.JsonConverterFactory
-    {
-        public override bool CanConvert(System.Type typeToConvert) => typeToConvert == typeof({{$className}});
-
-        public override System.Text.Json.Serialization.JsonConverter CreateConverter(System.Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
-        {
-{{- if schemaValidationLenient}}
-            options = global::{{getModelNamespace ""}}.LenientModelReader.StrictOptionsFor(options);
-{{- end}}
-  {{- if and $unknownMember (not $nullable)}}
-            global::{{getModelNamespace ""}}.UnionScoring.RegisterNullAsUnknown(typeof({{$className}}));
-  {{- end}}
-            global::{{getModelNamespace ""}}.UnionScoring.RegisterUnion(typeof({{$className}}), SelectMember);
-            return new {{$className}}Converter(
-              {{- range $i, $v := getUnionVariants .Local.Type}}
-                {{- if $i}},{{end}}
-                {{$v.TypeInfo}}
-              {{- end}});
-        }
-
-        private static global::{{getModelNamespace ""}}.UnionMember SelectMember(object value)
-        {
-            var union = ({{$className}})value;
-          {{- range getUnionVariants .Local.Type}}
-            if (union.{{.FieldName}} != null)
-            {
-                return new global::{{getModelNamespace ""}}.UnionMember(typeof({{.CsType}}), union.{{.FieldName}});
-            }
-          {{- end}}
-            return default;
-        }
-    }
 {{- if $suppressDeprecated}}{{"\n"}}#pragma warning restore 0618{{end}}

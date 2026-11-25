@@ -70,103 +70,95 @@ public partial class NullableItemFormatCollectionsAdditionalShould
     }
 
     [Fact]
-    public void ConvertNullableItemCollectionsWithBigIntegerStringFactory()
-    {
-        var factory = new BigIntegerStringJsonConverterFactory();
-        AssertRoundTrip(
-            factory,
-            new List<BigInteger?> { null, LargeBigInteger },
-            "[null,\"123456789012345678901234567890\"]"
+    public void ConvertCollectionsWithBigIntegerStringFactory() =>
+        AssertCollectionsRoundTrip(
+            new BigIntegerStringJsonConverterFactory(),
+            LargeBigInteger,
+            BigInteger.MinusOne,
+            "\"123456789012345678901234567890\"",
+            "\"-1\""
         );
-        AssertRoundTrip(
-            factory,
-            new Dictionary<string, BigInteger?> { ["a"] = null, ["b"] = LargeBigInteger },
-            "{\"a\":null,\"b\":\"123456789012345678901234567890\"}"
-        );
-    }
 
     [Fact]
-    public void ConvertNullableItemCollectionsWithBigIntegerNumberFactory()
-    {
-        var factory = new BigIntegerJsonConverterFactory();
-        AssertRoundTrip(
-            factory,
-            new List<BigInteger?> { null, LargeBigInteger },
-            "[null,123456789012345678901234567890]"
+    public void ConvertCollectionsWithBigIntegerNumberFactory() =>
+        AssertCollectionsRoundTrip(
+            new BigIntegerJsonConverterFactory(),
+            LargeBigInteger,
+            BigInteger.MinusOne,
+            "123456789012345678901234567890",
+            "-1"
         );
-        AssertRoundTrip(
-            factory,
-            new Dictionary<string, BigInteger?> { ["a"] = null, ["b"] = LargeBigInteger },
-            "{\"a\":null,\"b\":123456789012345678901234567890}"
-        );
-    }
 
     [Fact]
-    public void ConvertNullableItemCollectionsWithDecimalStringFactory()
-    {
-        var factory = new DecimalStringJsonConverterFactory();
-        AssertRoundTrip(
-            factory,
-            new List<decimal?> { null, PreciseDecimal },
-            "[null,\"3.1415926535897932384626433833\"]"
+    public void ConvertCollectionsWithDecimalStringFactory() =>
+        AssertCollectionsRoundTrip(
+            new DecimalStringJsonConverterFactory(),
+            PreciseDecimal,
+            -0.5m,
+            "\"3.1415926535897932384626433833\"",
+            "\"-0.5\""
         );
-        AssertRoundTrip(
-            factory,
-            new Dictionary<string, decimal?> { ["a"] = null, ["b"] = PreciseDecimal },
-            "{\"a\":null,\"b\":\"3.1415926535897932384626433833\"}"
-        );
-    }
 
     [Fact]
-    public void ConvertNullableItemCollectionsWithDecimalNumberFactory()
-    {
-        var factory = new DecimalJsonConverterFactory();
-        AssertRoundTrip(
-            factory,
-            new List<decimal?> { null, PreciseDecimal },
-            "[null,3.1415926535897932384626433833]"
+    public void ConvertCollectionsWithDecimalNumberFactory() =>
+        AssertCollectionsRoundTrip(
+            new DecimalJsonConverterFactory(),
+            PreciseDecimal,
+            -0.5m,
+            "3.1415926535897932384626433833",
+            "-0.5"
         );
-        AssertRoundTrip(
-            factory,
-            new Dictionary<string, decimal?> { ["a"] = null, ["b"] = PreciseDecimal },
-            "{\"a\":null,\"b\":3.1415926535897932384626433833}"
-        );
-    }
 
     [Fact]
-    public void ConvertNullableItemCollectionsWithDateTimeFactory()
-    {
-        var factory = new DateTimeJsonConverterFactory();
-        AssertRoundTrip(
-            factory,
-            new List<DateTime?> { null, Timestamp },
-            "[null,\"2024-01-02T03:04:05.0000000Z\"]"
+    public void ConvertCollectionsWithDateTimeFactory() =>
+        AssertCollectionsRoundTrip(
+            new DateTimeJsonConverterFactory(),
+            Timestamp,
+            Timestamp.AddDays(1),
+            "\"2024-01-02T03:04:05.0000000Z\"",
+            "\"2024-01-03T03:04:05.0000000Z\""
         );
-        AssertRoundTrip(
-            factory,
-            new Dictionary<string, DateTime?> { ["a"] = null, ["b"] = Timestamp },
-            "{\"a\":null,\"b\":\"2024-01-02T03:04:05.0000000Z\"}"
-        );
-    }
 
     [Fact]
     public void RejectUnsupportedCollectionsInBigIntegerFactory()
     {
-        AssertRejected(new BigIntegerStringJsonConverterFactory());
-        AssertRejected(new BigIntegerJsonConverterFactory());
+        AssertRejected<BigInteger>(new BigIntegerStringJsonConverterFactory());
+        AssertRejected<BigInteger>(new BigIntegerJsonConverterFactory());
     }
 
     [Fact]
     public void RejectUnsupportedCollectionsInDecimalFactory()
     {
-        AssertRejected(new DecimalStringJsonConverterFactory());
-        AssertRejected(new DecimalJsonConverterFactory());
+        AssertRejected<decimal>(new DecimalStringJsonConverterFactory());
+        AssertRejected<decimal>(new DecimalJsonConverterFactory());
+    }
+
+    [Theory]
+    [InlineData("\"-1.5e2\"", -150.0)]
+    [InlineData("\" +0.25 \"", 0.25)]
+    public void ReadDecimalStringsWithSignAndExponent(string json, double expected)
+    {
+        foreach (var typeInfo in DecimalTypeInfos())
+        {
+            Assert.Equal((decimal)expected, JsonSerializer.Deserialize(json, typeInfo));
+        }
+    }
+
+    [Theory]
+    [InlineData("\"1,000\"")]
+    [InlineData("\"5-\"")]
+    public void RejectDecimalStringsWithThousandsSeparatorOrTrailingSign(string json)
+    {
+        foreach (var typeInfo in DecimalTypeInfos())
+        {
+            Assert.Throws<JsonException>(() => JsonSerializer.Deserialize(json, typeInfo));
+        }
     }
 
     [Fact]
     public void RejectUnsupportedCollectionsInDateTimeFactory()
     {
-        AssertRejected(new DateTimeJsonConverterFactory());
+        AssertRejected<DateTime>(new DateTimeJsonConverterFactory());
     }
 
     private static NullableItemFormatCollections Request(CollectionOrString collectionOrString) =>
@@ -187,6 +179,32 @@ public partial class NullableItemFormatCollectionsAdditionalShould
         Assert.Equal(expected.DateTimeItems, actual.DateTimeItems);
     }
 
+    private static void AssertCollectionsRoundTrip<T>(
+        JsonConverterFactory factory,
+        T first,
+        T second,
+        string firstJson,
+        string secondJson
+    )
+        where T : struct
+    {
+        AssertRoundTrip(factory, first, firstJson);
+        AssertRoundTrip<T?>(factory, first, firstJson);
+        AssertRoundTrip<T?>(factory, null, "null");
+        AssertRoundTrip(factory, new List<T> { first, second }, $"[{firstJson},{secondJson}]");
+        AssertRoundTrip(factory, new List<T?> { null, first }, $"[null,{firstJson}]");
+        AssertRoundTrip(
+            factory,
+            new Dictionary<string, T> { ["a"] = first, ["b"] = second },
+            $"{{\"a\":{firstJson},\"b\":{secondJson}}}"
+        );
+        AssertRoundTrip(
+            factory,
+            new Dictionary<string, T?> { ["a"] = null, ["b"] = first },
+            $"{{\"a\":null,\"b\":{firstJson}}}"
+        );
+    }
+
     private static void AssertRoundTrip<T>(JsonConverterFactory factory, T value, string expectedJson)
     {
         Assert.True(factory.CanConvert(typeof(T)));
@@ -198,12 +216,43 @@ public partial class NullableItemFormatCollectionsAdditionalShould
 
         Assert.Equal(expectedJson, json);
         Assert.Equal(value, JsonSerializer.Deserialize(json, typeInfo));
+        var wrongContainer = expectedJson.StartsWith("[") ? "{}" : "[]";
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize(wrongContainer, typeInfo));
     }
 
-    private static void AssertRejected(JsonConverterFactory factory)
+    private static IEnumerable<JsonTypeInfo<decimal>> DecimalTypeInfos()
     {
-        Assert.False(factory.CanConvert(typeof(List<string>)));
-        Assert.Throws<NotSupportedException>(() => factory.CreateConverter(typeof(List<string>), Options));
+        var factories = new JsonConverterFactory[]
+        {
+            new DecimalStringJsonConverterFactory(),
+            new DecimalJsonConverterFactory(),
+        };
+        foreach (var factory in factories)
+        {
+            var converter = factory.CreateConverter(typeof(decimal), Options)!;
+            yield return JsonMetadataServices.CreateValueInfo<decimal>(Options, converter);
+        }
+    }
+
+    private static void AssertRejected<T>(JsonConverterFactory factory)
+        where T : struct
+    {
+        foreach (var type in new[] { typeof(List<string>), typeof(Dictionary<int, T>), typeof(Dictionary<int, T?>) })
+        {
+            Assert.False(factory.CanConvert(type));
+            Assert.Throws<NotSupportedException>(() => factory.CreateConverter(type, Options));
+        }
+        AssertNullHandling<List<T>>(factory, "[null]");
+        AssertNullHandling<Dictionary<string, T>>(factory, "{\"a\":null}");
+    }
+
+    private static void AssertNullHandling<T>(JsonConverterFactory factory, string jsonWithNullItem)
+        where T : class
+    {
+        var typeInfo = JsonMetadataServices.CreateValueInfo<T>(Options, factory.CreateConverter(typeof(T), Options)!);
+
+        Assert.Null(JsonSerializer.Deserialize("null", typeInfo));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize(jsonWithNullItem, typeInfo));
     }
 
     [JsonSerializable(typeof(string))]

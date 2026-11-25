@@ -4,9 +4,22 @@ using No_Security.API.Models.Errors;
 using No_Security.API.Models.Shared;
 using No_Security.API.Utils.Json;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using System.Threading.Tasks;
 using Xunit;
+
+public sealed class ApplicationShapeModel
+{
+    public string? Name { get; set; }
+
+    public ShapeHolderOrLabel? Value { get; set; }
+}
+
+[JsonSerializable(typeof(ApplicationShapeModel))]
+internal partial class ApplicationShapeContext : JsonSerializerContext
+{
+}
 
 public class JsonSerializationShould
 {
@@ -53,6 +66,19 @@ public class JsonSerializationShould
 
         Assert.Equal(ImplicitConversionShapeType.Circle, shape.Type);
         Assert.Equal(0.0, shape.ImplicitConversionCircle!.Radius);
+    }
+
+    [Fact]
+    public void ReadUnionMembersStrictlyThroughApplicationContextsCombinedFirst()
+    {
+        var options = new JsonSerializerOptions
+        {
+            TypeInfoResolver = JsonTypeInfoResolver.Combine(ApplicationShapeContext.Default, JsonSerialization.TypeInfoResolver),
+        };
+
+        var valid = JsonSerializer.Deserialize<ApplicationShapeModel>("{\"Value\":{\"shape\":" + ValidCircle + "}}", options)!;
+        Assert.Equal(1.0, valid.Value!.ShapeHolder!.Shape!.ImplicitConversionCircle!.Radius);
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<ApplicationShapeModel>("{\"Value\":{\"shape\":" + CircleMissingRadius + "}}", options));
     }
 
     [Fact]

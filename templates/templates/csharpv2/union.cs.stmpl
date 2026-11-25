@@ -10,3 +10,4 @@
 {{- else}}
   {{- templateString "union-undiscr.cs.stmpl" $data | trimSuffix "\n"}}
 {{- end}}
+{{templateString "union-converter-factory.cs.stmpl" .Local | trimSuffix "\n"}}
