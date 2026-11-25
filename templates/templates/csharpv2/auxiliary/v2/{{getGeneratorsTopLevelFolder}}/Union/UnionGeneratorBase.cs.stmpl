@@ -168,7 +168,7 @@ public abstract class UnionGeneratorBase : IIncrementalGenerator
             #pragma warning disable 0618
             using System.Linq;
 
-            {{interp "model.NamespaceDeclaration"}}public sealed class {{interp "model.Name"}}Converter : System.Text.Json.Serialization.JsonConverter<{{interp "model.FullyQualifiedName"}}>
+            {{interp "model.NamespaceDeclaration"}}internal sealed class {{interp "model.Name"}}Converter : System.Text.Json.Serialization.JsonConverter<{{interp "model.FullyQualifiedName"}}>
             {
             {{interp "Indent(fieldDecls, 1)"}}
 

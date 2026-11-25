@@ -57,12 +57,10 @@ internal static class JsonOptions
 {{- if schemaValidationLenient}}
 
     internal static readonly JsonSerializerOptions LenientSerializerOptions =
-        global::{{getModelNamespace ""}}.LenientModelReader.Register(
-            SerializerOptions,
-            new JsonSerializerOptions(SerializerOptions)
-            {
-                TypeInfoResolver = _baseResolverChain.WithAddedModifier(ClearRequired).WithAddedModifier(IgnoreExplicitNull),
-            });
+        new JsonSerializerOptions(SerializerOptions)
+        {
+            TypeInfoResolver = _baseResolverChain.WithAddedModifier(ClearRequired).WithAddedModifier(IgnoreExplicitNull),
+        };
 
     private static void ClearRequired(JsonTypeInfo typeInfo)
     {

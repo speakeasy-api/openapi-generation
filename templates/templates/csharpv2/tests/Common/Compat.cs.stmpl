@@ -32,7 +32,7 @@ public static class Compat
         TryConstructUnvalidated<T>(json, out var value) ? value : default;
 
     public static bool TryConstructUnvalidated<T>(string json, out T value) =>
-        global::{{getModelNamespace ""}}.LenientModelReader.TryConstructUnvalidated(json, TypeInfo<T>(), out value);
+        global::{{getJsonContextNamespace ""}}.LenientModelReader.TryConstructUnvalidated(json, TypeInfo<T>(), out value);
 {{- end}}
 
     public static string SerializeJson(object? value) =>

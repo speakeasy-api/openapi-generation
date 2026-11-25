@@ -15,7 +15,7 @@ namespace {{getScopeNamespace "utils"}}
     using NodaTime;
 {{- end}}
 
-    public class Utilities
+    internal class Utilities
     {
         public static bool IsDictionary(object? o)
         {

@@ -252,10 +252,10 @@ keeps its v1 meaning.
   `<Enum>OpenEnumConverter`. These and `Utils.LocalDateJsonConverter` are public. `OptionalNullableJsonConverter<T>`,
   `OptionalNullableJsonConverter<T, TFactory>` and the `Utils` factories (`BigIntegerJsonConverterFactory`,
   `BigIntegerStringJsonConverterFactory`, `DecimalJsonConverterFactory`, `DecimalStringJsonConverterFactory`,
-  `DateTimeJsonConverterFactory`) are public only when a model names them; the converters the factories create are
-  internal.
-- Internal types. `Utils.Utilities`, `Utils.Constants`, `Utils.Retries.Retries` and the `Utils.Sse` types
-  (`SseStreamParser`, `SseEvent`, `SseParseException`, `SseStreamExtensions`) are internal.
+  `DateTimeJsonConverterFactory`, `LocalDateJsonConverterFactory`, `UnsupportedFormatJsonConverterFactory<T>`) are
+  public only when a model names them; the converters the factories create are internal.
+- Internal types. `Utils.Utilities`, `Utils.Retries.Retries` and the `Utils.Sse` types (`SseStreamParser`,
+  `SseEvent`, `SseParseException`, `SseStreamExtensions`) are internal. `Utils.Constants` stays public.
 - Model namespaces. Models are always under `<Package>.Models`; v1 used the `imports.paths` values as given, so only
   SDKs whose paths are empty or do not start with `Models/` see their namespaces change. `OptionalNullable<T>`,
   `IOptionalNullable` and `IOpenUnion` move from `<Package>.Utils` to `<Package>.Models`.
@@ -305,6 +305,8 @@ keeps its v1 meaning.
   and `ServerVariables` is read-only, so server variables of a built SDK cannot change: build another SDK.
   `Hooks` is the SDK's registry, so hooks can still be registered after construction. Code that stores
   `SDKConfiguration` in an `SDKConfig` variable or parameter uses `var` or the `SDKConfiguration` type instead.
+- Closed enums. `<Enum>Extension.ToEnum(value)` is a static method (v1: an extension method on `string` or `long`),
+  and enum members no longer carry `[JsonPropertyName]`; the enum converter maps wire values.
 - Union type tags. Each `<Union>Type` value, including `Null` and the unknown member, is one cached instance:
   repeated access and `FromString` return the same object, and `Value` is get-only (v1: a new instance per access).
 
@@ -345,10 +347,15 @@ keeps its v1 meaning.
   while the end of the stream ends the enumeration normally.
 - Server-sent events, read errors: an I/O error while the stream is read is thrown from the enumeration as an
   `IOException`. v1 ended the stream without an exception.
+- Date-time values: a `DateTime` of kind `Unspecified`, and a date-time default without an offset, is sent as UTC
+  with the same date and time; v1 treated it as local time, so the instant sent depended on the machine's time
+  zone. Reads accept ISO 8601 date-time text only
+  (`2024-01-02`, `2024-01-02T03:04:05`, with optional fraction and `Z` or offset; `T` and `Z` in either case); v1 also
+  accepted other formats such as `1/2/2024`.
 
 Unchanged apart from model namespaces: the SDK class and sub-SDKs, `SDKBuilder`, operation signatures other than the
-cancellation token, request and response envelopes, hook interfaces and `SDKHooks`, retries, closed enum `Value()` /
-`ToEnum()` extensions, union factories and implicit conversions, and the members of `OptionalNullable<T>`.
+cancellation token, request and response envelopes, hook interfaces and `SDKHooks`, retries, closed enum `Value()`
+extensions, union factories and implicit conversions, and the members of `OptionalNullable<T>`.
 
 ## Known limitations
 
