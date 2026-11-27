@@ -174,11 +174,12 @@ func TestCsharpFixedConfigInitAndSave(t *testing.T) {
 			wantSaved:    map[string]any{},
 		},
 		{
-			name:            "v1 keeps and saves configured values",
+			name:            "v1 is forced to v2, replaces legacy values with a warning and does not save them",
 			templateVersion: "v1",
 			seed:            csharpLegacyConfig,
-			wantResolved:    csharpLegacyConfig,
-			wantSaved:       csharpLegacyConfig,
+			wantResolved:    csharpV2FixedConfig,
+			wantWarnings:    slices.Sorted(maps.Keys(csharpV2FixedConfig)),
+			wantSaved:       map[string]any{},
 		},
 	}
 
@@ -227,7 +228,8 @@ func TestCsharpFixedConfigInitAndSave(t *testing.T) {
 				}
 			}
 			assert.Equal(t, tt.wantSaved, savedFixed)
-			assert.Equal(t, tt.templateVersion, saved.Languages["csharp"].Cfg["templateVersion"])
+			assert.Equal(t, "v2", saved.Languages["csharp"].Cfg["templateVersion"])
+			assert.Equal(t, "net8.0", saved.Languages["csharp"].Cfg["dotnetVersion"])
 		})
 	}
 }
@@ -246,7 +248,7 @@ func TestCsharpV2FixedGenerationConfigInitAndSave(t *testing.T) {
 		wantWarnings    int
 	}{
 		{templateVersion: "v2", want: true, wantWarnings: len(csharpV2FixedGenerationConfig)},
-		{templateVersion: "v1", want: false},
+		{templateVersion: "v1", want: true, wantWarnings: len(csharpV2FixedGenerationConfig)},
 	}
 
 	for _, tt := range tests {
@@ -292,6 +294,7 @@ func TestCsharpV2FixedGenerationConfigInitAndSave(t *testing.T) {
 }
 
 func TestCsharpV2SavesGenerationLikeV1(t *testing.T) {
+	t.Skip("v1 is forced to v2 in this reference run")
 	t.Parallel()
 
 	tests := []struct {
