@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	stderrors "errors"
 	"fmt"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -499,6 +500,9 @@ type Generator struct {
 
 	generatedLicense generationaccess.GeneratedLicense
 	licenseResolved  bool
+
+	fixedConfigKeys           []string
+	userFixedGenerationValues map[string]userGenerationValue
 }
 
 // New constructs a new Generator with some default values and then applies all
@@ -925,7 +929,7 @@ func (g *Generator) saveConfig(ctx context.Context) (configChecksum string, errs
 		config.WithFileSystem(g),
 	}
 
-	if err := config.SaveConfig(g.outDir, &g.subsystem.Config.Configuration, configOpts...); err != nil {
+	if err := config.SaveConfig(g.outDir, g.configurationToSave(), configOpts...); err != nil {
 		return "", []error{err}
 	}
 
@@ -936,6 +940,29 @@ func (g *Generator) saveConfig(ctx context.Context) (configChecksum string, errs
 	}
 
 	return configChecksum, nil
+}
+
+func (g *Generator) configurationToSave() *config.Configuration {
+	cfg := &g.subsystem.Config.Configuration
+
+	langCfg, ok := cfg.Languages[g.target.Target]
+	saveLanguageWithoutFixedKeys := ok && len(g.fixedConfigKeys) > 0
+	if !saveLanguageWithoutFixedKeys && len(g.userFixedGenerationValues) == 0 {
+		return cfg
+	}
+
+	saved := *cfg
+	saved.Generation = withUserGenerationValues(cfg.Generation, g.userFixedGenerationValues)
+	if saveLanguageWithoutFixedKeys {
+		langCfg.Cfg = maps.Clone(langCfg.Cfg)
+		for _, key := range g.fixedConfigKeys {
+			delete(langCfg.Cfg, key)
+		}
+		saved.Languages = maps.Clone(cfg.Languages)
+		saved.Languages[g.target.Target] = langCfg
+	}
+
+	return &saved
 }
 
 // cleanOrphanedFiles removes files that are no longer needed.
@@ -1602,10 +1629,25 @@ func (g *Generator) initInternal(ctx context.Context, target, outDir string) err
 	g.target = t
 	g.comments.SetTags(target, "sdk") // TODO "terraform", "sdk" is not really appropriate, but...
 
+	fixedConfig, err := templatesConfig.GetFixedConfig(g.target)
+	if err != nil {
+		return err
+	}
+	languageFixedKeys, generationFixed := splitFixedConfig(fixedConfig)
+
 	var cfg *config.Configuration
+	var genYAML []byte
 
 	switch {
 	case g.outDir != "":
+		if len(generationFixed) > 0 {
+			configRes, err := config.FindConfigFile(g.outDir, g)
+			if err != nil {
+				return err
+			}
+			genYAML = configRes.Data
+		}
+
 		c, err := g.LoadConfig(ctx, g.outDir, g.target.Target)
 		if err != nil {
 			return err
@@ -1630,6 +1672,7 @@ func (g *Generator) initInternal(ctx context.Context, target, outDir string) err
 			if err = yaml.Unmarshal(genYamlBytes, &cfg); err != nil {
 				return err
 			}
+			genYAML = genYamlBytes
 		}
 
 		g.lockFile = config.NewLockFile()
@@ -1649,6 +1692,10 @@ func (g *Generator) initInternal(ctx context.Context, target, outDir string) err
 	logging.From(ctx).Debug("Resolving configuration for target" + g.target.Target)
 	if err = c.Resolve(g.target, g.outDir, g); err != nil {
 		logging.From(ctx).Warn(fmt.Sprintf("Failed to resolve config: %v", err))
+	}
+	g.fixedConfigKeys = languageFixedKeys
+	if g.userFixedGenerationValues, err = applyFixedGenerationConfig(ctx, g.target, &c.Generation, generationFixed, genYAML); err != nil {
+		return err
 	}
 	logging.From(ctx).Debug("Configuration resolved")
 
