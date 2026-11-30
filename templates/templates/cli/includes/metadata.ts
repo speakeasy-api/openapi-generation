@@ -1554,7 +1554,7 @@ function templateVariantMetaEntry(
   const discriminatorKey = getDiscriminatorKey(unionTypeDef);
 
   const parts: string[] = [];
-  parts.push(`DiscriminatorValue: "${variant.name}"`);
+  parts.push(`DiscriminatorValue: "${escapeGoString(variant.name)}"`);
   parts.push(`FlagName: "${variantFlagName}"`);
   parts.push(`FieldName: "${variantFieldName}"`);
   parts.push(`CanExpand: ${expand}`);

@@ -2310,7 +2310,9 @@ function enumLiteralFromValue(
   value: unknown,
 ) {
   if (getEnumFormat(typeDef) === "union") {
-    return typeof value === "string" ? quote(value) : `${value}`;
+    return typeof value === "string"
+      ? escapeTemplateDelimiters(quote(value))
+      : `${value}`;
   }
 
   const idx = typeDef.Enum?.Values.findIndex((v) => v === `${value}`);

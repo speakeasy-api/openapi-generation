@@ -112,7 +112,9 @@ function enumLiteralFromValue(
   typeDef: TypeDef,
   value: unknown,
 ) {
-  return typeof value === "string" ? quote(value) : `${value}`;
+  return typeof value === "string"
+    ? escapeTemplateDelimiters(quote(value))
+    : `${value}`;
 }
 
 function getEnumNamesFromValues(values: string[]): string[] {
@@ -253,7 +255,7 @@ function resolveDiscriminator(
     }
     default: {
       return {
-        literal: `"${fieldValue}"`,
+        literal: escapeTemplateDelimiters(`"${fieldValue}"`),
         type: field.Type,
         importFunc: () => "",
       };
@@ -543,7 +545,10 @@ function toInbound(options: {
       } else {
         zod = zodRef;
         if (defaultValue) {
-          zod = zodDefault(zod, JSON.stringify(defaultValue));
+          zod = zodDefault(
+            zod,
+            escapeTemplateDelimiters(JSON.stringify(defaultValue)),
+          );
         }
       }
 

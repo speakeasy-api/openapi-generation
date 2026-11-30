@@ -2770,7 +2770,9 @@ class StringSchemaValidatorOneOf extends StringSchemaValidator {
   }
 
   template(): string {
-    const formatted = this.values.map((v) => `"${v}"`);
+    const formatted = this.values.map((v) =>
+      escapeTemplateDelimiters(`"${v}"`),
+    );
 
     if (formatted.join(", ").length > 10) {
       return `stringvalidator.OneOf(\n${formatted

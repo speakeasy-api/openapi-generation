@@ -2026,7 +2026,9 @@ function sanitizeUnionType(
     for (let i = 0; i < typeDef.Discriminator.Mapping.length; i++) {
       const mapping = typeDef.Discriminator.Mapping[i];
       taggedMembers.push(
-        `Annotated[${unionMembers[i]}, ${tagRef}("${mapping.Name}")]`,
+        escapeTemplateDelimiters(
+          `Annotated[${unionMembers[i]}, ${tagRef}("${mapping.Name}")]`,
+        ),
       );
     }
 

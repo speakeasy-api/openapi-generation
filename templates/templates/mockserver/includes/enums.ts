@@ -2,7 +2,9 @@
 function sanitizeEnumValue(value: any, type: GojaEnum<DataType>): string {
   switch (type.toString()) {
     case "string":
-      return `"${value.replaceAll(`\\`, `\\\\`).replaceAll(`"`, `\\"`)}"`;
+      return escapeTemplateDelimiters(
+        `"${value.replaceAll(`\\`, `\\\\`).replaceAll(`"`, `\\"`)}"`,
+      );
     case "int32":
     case "integer":
       return `${value}`;

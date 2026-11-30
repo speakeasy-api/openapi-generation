@@ -310,7 +310,7 @@ function genQueryParamEncoder(
     let group = (groupings[groupKey] ||= []);
     // For const fields, use the const value directly instead of accessor
     const valueExpr = fieldDef.Const
-      ? JSON.stringify(fieldDef.Const.Value)
+      ? escapeTemplateDelimiters(JSON.stringify(fieldDef.Const.Value))
       : accessor;
     group.push([ann.Name, valueExpr]);
   }
