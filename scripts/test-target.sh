@@ -84,6 +84,25 @@ function targettest_sdk() {
 
     print_msg_with_ctx "${TARGET_ICON} {blue}{bold}Running Target Tests{reset}" "target=${target}|variant=${variant}"
     run_cmd go run cmd/targettest/main.go -t "${target}" -o "${sdk_target_dir}" || exit 1
+    if [[ "${target}" == "csharpv2" ]]; then
+        check_csharpv2_pack "${sdk_target_dir}" "${variant}"
+    fi
+}
+
+function check_csharpv2_pack() {
+    local -r sdk_target_dir="$1"
+    local -r variant="$2"
+    local -a dependencies
+    case "${variant}" in
+        primary) dependencies=(FluentAssertions) ;;
+        secondary | quaternary) dependencies=(NodaTime) ;;
+        review) dependencies=(NodaTime Polly RestSharp) ;;
+        *)
+            print_msg_with_ctx "${SKIP_ICON} {yellow}{bold}Skipping Package Check{reset}" "target=csharpv2|variant=${variant}"
+            return
+            ;;
+    esac
+    run_cmd "${SCRIPT_DIR}/check-csharpv2-pack.sh" "${sdk_target_dir}" "${dependencies[@]}" || exit 1
 }
 
 function check_no_newtonsoft() {
