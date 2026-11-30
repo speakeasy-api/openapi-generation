@@ -457,12 +457,13 @@ function sanitizeEnum(
 
 // @ts-ignore
 function sanitizeComments(comment: string): string {
-  return comment
-    .replaceAll(/(\r)([^\n])/g, "\n$2")
-    .replaceAll("\r\n", "\n")
-    .replaceAll("*/", "* /")
-    .replaceAll("<?php", "< ?php")
-    .replaceAll("{{", `{{"{{"}}`); // Need to sanitize these so they don't conflict with the templates
+  return escapeTemplateDelimiters(
+    comment
+      .replaceAll(/(\r)([^\n])/g, "\n$2")
+      .replaceAll("\r\n", "\n")
+      .replaceAll("*/", "* /")
+      .replaceAll("<?php", "< ?php"),
+  ); // Need to sanitize these so they don't conflict with the templates
 }
 
 // @ts-ignore
@@ -524,10 +525,9 @@ function templateStringValue(
   fieldDef: FieldDef,
   additionalContext?: TemplateValueContext,
 ): string {
-  return `'${val
-    .replaceAll(/\\/g, "\\\\")
-    .replaceAll(/'/g, "\\'")
-    .replaceAll("{{", `{{"{{"}}`)
+  return `'${escapeTemplateDelimiters(
+    val.replaceAll(/\\/g, "\\\\").replaceAll(/'/g, "\\'"),
+  )
     .replaceAll(/\r/g, "\\r")
     .replaceAll(/\n/g, "\\n")}'`;
 }

@@ -109,7 +109,9 @@ function templateSecurityAnnotation(annotation: SecurityAnnotation): string {
 function templateDict(dict: { [key: string]: string }): string {
   let entries = [];
   for (let [key, value] of Object.entries(dict)) {
-    key = key.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    key = escapeTemplateDelimiters(
+      key.replace(/\\/g, "\\\\").replace(/'/g, "\\'"),
+    );
     entries.push(`'${key}' => '${value}'`);
   }
   return `[${entries.join(", ")}]`;

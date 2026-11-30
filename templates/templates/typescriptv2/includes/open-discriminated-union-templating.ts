@@ -19,7 +19,9 @@ function templateOpenDiscriminatedUnion(
       const keyName = mapping.Name;
       // Use simple property syntax for valid identifiers, computed syntax otherwise
       const isValidIdentifier = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(keyName);
-      const key = isValidIdentifier ? keyName : JSON.stringify(keyName);
+      const key = isValidIdentifier
+        ? keyName
+        : escapeTemplateDelimiters(JSON.stringify(keyName));
       return isValidIdentifier
         ? `${key}: ${unionZod[idx]}`
         : `[${key}]: ${unionZod[idx]}`;

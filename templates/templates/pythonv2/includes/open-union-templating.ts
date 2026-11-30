@@ -175,7 +175,7 @@ function openUnionSiblingVariants(unionTypeDef: TypeDef): Map<string, string> {
     const entries = [...valuesByKey.keys()].sort().map((key) => {
       const values = [...valuesByKey.get(key)!]
         .sort()
-        .map((value) => JSON.stringify(value))
+        .map((value) => escapeTemplateDelimiters(JSON.stringify(value)))
         .join(", ");
       return `(${JSON.stringify(key)}, frozenset({${values}}))`;
     });
@@ -264,7 +264,11 @@ function openUnionVariantEntries(
       false,
       suffixForTypes,
     );
-    entries.push(`    ${JSON.stringify(mapping.Name)}: ${memberTypeName},`);
+    entries.push(
+      `    ${escapeTemplateDelimiters(
+        JSON.stringify(mapping.Name),
+      )}: ${memberTypeName},`,
+    );
   }
 
   return entries.join("\n");

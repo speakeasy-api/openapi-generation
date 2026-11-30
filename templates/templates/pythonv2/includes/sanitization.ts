@@ -2026,7 +2026,9 @@ function sanitizeUnionType(
     for (let i = 0; i < typeDef.Discriminator.Mapping.length; i++) {
       const mapping = typeDef.Discriminator.Mapping[i];
       taggedMembers.push(
-        `Annotated[${unionMembers[i]}, ${tagRef}("${mapping.Name}")]`,
+        escapeTemplateDelimiters(
+          `Annotated[${unionMembers[i]}, ${tagRef}("${mapping.Name}")]`,
+        ),
       );
     }
 
@@ -2095,15 +2097,16 @@ registerTemplateFunc("sanitizeTypedDictUnionType", sanitizeTypedDictUnionType);
 
 // @ts-ignore
 function sanitizeComments(comment: string): string {
-  return comment
-    .trim()
-    .replaceAll(`"`, '\\"')
-    .replaceAll(/(\r)([^\n])/g, "\n$2")
-    .replaceAll("\r\n", "\n")
-    .replaceAll(/\u200B/g, "\\u200B")
-    .replaceAll(/"$/g, `" `)
-    .replaceAll(/\\$/g, `\\ `)
-    .replaceAll("{{", `{{"{{"}}`); // Need to sanitize these so they don't conflict with the templates
+  return escapeTemplateDelimiters(
+    comment
+      .trim()
+      .replaceAll(`"`, '\\"')
+      .replaceAll(/(\r)([^\n])/g, "\n$2")
+      .replaceAll("\r\n", "\n")
+      .replaceAll(/\u200B/g, "\\u200B")
+      .replaceAll(/"$/g, `" `)
+      .replaceAll(/\\$/g, `\\ `),
+  ); // Need to sanitize these so they don't conflict with the templates
 }
 
 // @ts-ignore
@@ -2230,7 +2233,7 @@ function templateStringValue(
     return value;
   }
 
-  return quote(value).replaceAll("{{", `{{"{{"}}`);
+  return escapeTemplateDelimiters(quote(value));
 }
 
 registerTemplateFunc("templateStringValue", templateStringValue);

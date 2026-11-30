@@ -568,7 +568,7 @@ function templateStringValue(
   fieldDef: FieldDef,
   additionalContext?: TemplateValueContext,
 ): string {
-  value = quote(value).replaceAll("{{", `{{"{{"}}`);
+  value = escapeTemplateDelimiters(quote(value));
 
   const needsPointer =
     (fieldDef.Optional || (fieldDef.Nullable && value !== "nil")) &&
@@ -811,10 +811,9 @@ registerTemplateFunc("getGolangPackage", getGolangPackage);
 
 // @ts-ignore
 function sanitizeComments(comment: string): string {
-  return comment
-    .replaceAll("\uFEFF", "")
-    .replaceAll("\r\n", "\n")
-    .replaceAll("{{", `{{"{{"}}`); // Need to sanitize these so they don't conflict with the templates
+  return escapeTemplateDelimiters(
+    comment.replaceAll("\uFEFF", "").replaceAll("\r\n", "\n"),
+  ); // Need to sanitize these so they don't conflict with the templates
 }
 
 // @ts-ignore

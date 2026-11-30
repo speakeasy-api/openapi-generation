@@ -109,3 +109,7 @@ function sanitizeStatusCodes(statusCodes: string[]): string[] {
     )
     .sort();
 }
+
+function escapeTemplateDelimiters(value: string): string {
+  return value.replaceAll("{{", `{{"{{"}}`);
+}

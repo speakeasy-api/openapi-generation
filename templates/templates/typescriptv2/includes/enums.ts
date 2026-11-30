@@ -106,7 +106,7 @@ function formatTypeScriptEnumDescription(
 function sanitizeEnumValue(value: any, type: GojaEnum<DataType>): string {
   switch (type.toString()) {
     case "string":
-      return `"${value}"`.replaceAll("{{", `{{"{{"}}`);
+      return escapeTemplateDelimiters(`"${value}"`);
     case "int32":
     case "integer":
       return `${value}`;

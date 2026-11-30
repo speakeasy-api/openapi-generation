@@ -54,7 +54,9 @@ function attemptGenerateImportState(entity: TerraformManagedResource): {
       if (idRef.type.Type.toString() === "enum") {
         addGenImport("slices");
 
-        const enumValues = idRef.type.Enum.Values.map((v) => JSON.stringify(v));
+        const enumValues = idRef.type.Enum.Values.map((v) =>
+          escapeTemplateDelimiters(JSON.stringify(v)),
+        );
         const valuesVar = getPluralizedVarSymbolName(
           symbolManager,
           idRef.accessor,

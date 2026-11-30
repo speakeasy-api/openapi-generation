@@ -1135,9 +1135,9 @@ function templateDeprecated(
     return "";
   }
 
-  let deprecated = `warning: ** DEPRECATED ** - ${String(
-    comments.DeprecationMessage,
-  ).replaceAll("{{", `{{"{{"}}`)}.`;
+  let deprecated = `warning: ** DEPRECATED ** - ${escapeTemplateDelimiters(
+    String(comments.DeprecationMessage),
+  )}.`;
 
   if (comments.DeprecationReplacement) {
     const replacement = sanitizeDeprecationReplacement(
@@ -1770,10 +1770,6 @@ function templateOAuth2Scopes(op: Operation): string {
   return `[${scopes.map((s) => `"${s}"`).join(",")}]`;
 }
 registerTemplateFunc("templateOAuth2Scopes", templateOAuth2Scopes);
-
-function escapeTemplateDelimiters(value: string): string {
-  return value.replaceAll("{{", `{{"{{"}}`);
-}
 
 // @ts-ignore
 function templateOperationTags(op: Operation): string {

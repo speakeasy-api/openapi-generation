@@ -131,7 +131,7 @@ function zodDescribeFromTypeDef(zodSchema: string, typeDef: TypeDef): string {
 function zodEnum(values: string[]): string {
   return (
     `z.enum([\n` +
-    values.map((v) => `"${v}",\n`.replaceAll("{{", `{{"{{"}}`)).join("") +
+    values.map((v) => escapeTemplateDelimiters(`"${v}",\n`)).join("") +
     `])`
   );
 }

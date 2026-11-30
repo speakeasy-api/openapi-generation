@@ -1164,9 +1164,11 @@ function oneOfDiscriminatedClassAnnotationsLegacy(
     }
 
     const cls = importedClass(associatedType);
-    return `\n    @${javaImportJacksonAnn(
-      "JsonSubTypes.Type",
-    )}(value = ${cls}.class, name="${m.Name}")`;
+    return escapeTemplateDelimiters(
+      `\n    @${javaImportJacksonAnn(
+        "JsonSubTypes.Type",
+      )}(value = ${cls}.class, name="${m.Name}")`,
+    );
   })
     .filter(Boolean)
     .join(",");
@@ -1909,11 +1911,12 @@ function templateModelDefaultValueSuppliers(
 }
 
 function objectToJavaJsonStringContent(o: Object): string {
-  return JSON.stringify(o)
-    .replaceAll("\n", "")
-    .replaceAll("\\", "\\\\")
-    .replaceAll('"', '\\"')
-    .replaceAll("{{", `{{"{{"}}`);
+  return escapeTemplateDelimiters(
+    JSON.stringify(o)
+      .replaceAll("\n", "")
+      .replaceAll("\\", "\\\\")
+      .replaceAll('"', '\\"'),
+  );
 }
 
 function modelSingletonValueSupplier(
@@ -2967,7 +2970,9 @@ function generateDiscriminatorMappings(type: TypeDef, scope: string): string[] {
     }
 
     const className = importedClass(associatedType);
-    return `registerType("${mapping.Name}", ${className}.class);`;
+    return escapeTemplateDelimiters(
+      `registerType("${mapping.Name}", ${className}.class);`,
+    );
   }).filter(Boolean);
 
   return mappings;
@@ -3068,7 +3073,7 @@ function generateAllDiscriminatorGetters(type: TypeDef): string {
     // Find the hardcoded discriminator value for this model type
     const hardcodedValue = getHardcodedDiscriminatorValue(type, unionType);
     const returnValue = hardcodedValue
-      ? `"${hardcodedValue}"`
+      ? escapeTemplateDelimiters(`"${hardcodedValue}"`)
       : `"${generateSafeUnknownDiscriminator(unionType)}"`;
 
     const getter = `
