@@ -1800,7 +1800,8 @@ function templateWhoamiCredentials(): string {
     const singleLineDescription = field.description
       .replace(/\n/g, " ")
       .replace(/\s+/g, " ")
-      .trim();
+      .trim()
+      .replaceAll("{{", `{{"{{"}}`);
     lines.push(`// ${singleLineDescription}`);
     lines.push(`{`);
     if (field.isArray) {
@@ -2252,7 +2253,8 @@ function templateWhoamiGlobals(): string {
     const singleLineDescription = desc
       .replace(/\n/g, " ")
       .replace(/\s+/g, " ")
-      .trim();
+      .trim()
+      .replaceAll("{{", `{{"{{"}}`);
     lines.push(`// ${singleLineDescription}`);
     lines.push(`{`);
     lines.push(

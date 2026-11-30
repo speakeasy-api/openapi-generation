@@ -175,7 +175,7 @@ function sanitizeEnumName(value: string): string {
 function sanitizeEnumValue(value: any, type: GojaEnum<DataType>): string {
   switch (type.toString()) {
     case "string":
-      return `"${value}"`;
+      return `"${value}"`.replaceAll("{{", `{{"{{"}}`);
     case "int32":
     case "integer":
       return `${value}`;

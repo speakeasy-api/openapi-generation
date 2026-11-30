@@ -28,7 +28,7 @@ require (
 	github.com/sabhiram/go-gitignore v0.0.0-20210923224102-525f6e181f06
 	github.com/sergi/go-diff v1.4.0
 	github.com/sourcegraph/jsonrpc2 v0.2.2
-	github.com/speakeasy-api/easytemplate v0.12.4
+	github.com/speakeasy-api/easytemplate v0.12.6
 	github.com/speakeasy-api/generation-context v1.1.0
 	github.com/speakeasy-api/jq v0.13.0
 	github.com/speakeasy-api/jsonpath v0.6.3

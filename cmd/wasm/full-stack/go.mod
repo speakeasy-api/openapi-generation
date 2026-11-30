@@ -61,7 +61,7 @@ require (
 	github.com/sergi/go-diff v1.4.0 // indirect
 	github.com/shopspring/decimal v1.4.0 // indirect
 	github.com/sourcegraph/jsonrpc2 v0.2.2 // indirect
-	github.com/speakeasy-api/easytemplate v0.12.4 // indirect
+	github.com/speakeasy-api/easytemplate v0.12.6 // indirect
 	github.com/speakeasy-api/git-diff-parser v0.2.0 // indirect
 	github.com/speakeasy-api/jq v0.13.0 // indirect
 	github.com/speakeasy-api/jsonpath v0.6.3 // indirect

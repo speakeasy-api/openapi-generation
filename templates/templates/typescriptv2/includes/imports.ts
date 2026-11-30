@@ -51,6 +51,14 @@ function addImport(
   type: TSImportType = typeImport,
   importType: ImportTypeLocation = standardImports,
 ): string {
+  if (
+    importType !== standardImports &&
+    importType !== usageImports &&
+    importType !== testImports
+  ) {
+    throw new Error(`Unknown import type: ${importType}`);
+  }
+
   let imports: TSImports = context.RecursiveComputed?.[importType];
   if (!imports) {
     imports = {};

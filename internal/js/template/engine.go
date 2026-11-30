@@ -121,6 +121,8 @@ func New(ctx context.Context, target types.Target, cfg Config) *Engine {
 		easytemplate.WithWriteFunc(getWriteFileFunc(ctx, target, cfg)),
 		easytemplate.WithSearchLocations(searchLocations),
 		easytemplate.WithJSFuncs(getJSFuncs(ctx, target, cfg)),
+		easytemplate.WithFileScriptsOnly(),
+		easytemplate.WithLaterPassFuncs(laterPassTmplFuncs...),
 		easytemplate.WithJSFiles(map[string]string{
 			"faker":       faker.JS,
 			"jsonpointer": jsonpointer.JS,
@@ -928,9 +930,23 @@ func getSymbolCasingOverrides(cfg Config) []string {
 	return casing.CustomCasingOverrides(rawCustomCasings)
 }
 
-// cachedSprigFuncs is computed once since sprig.FuncMap() is deterministic and
-// allocates a new map with 100+ entries each time it's called.
-var cachedSprigFuncs = sprig.FuncMap()
+// A template function emitted for evaluation on a recursive pass must be
+// listed here.
+var laterPassTmplFuncs = []string{
+	"addImport",
+	"constants",
+	"templateCircularImports",
+	"templateImports",
+	"templateLazyImports",
+	"templateModelImports",
+	"templateRecursiveImports",
+	"templateSDKImports",
+	"templateUsageImports",
+}
+
+// cachedSprigFuncs is computed once since the sprig func map is deterministic
+// and allocates a new map with 100+ entries each time it's built.
+var cachedSprigFuncs = sprig.HermeticTxtFuncMap()
 
 func getTmplFuncsMap(ctx context.Context, cfg Config) template.FuncMap {
 	// Start with our custom funcs, then merge cached sprig funcs in.

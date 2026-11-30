@@ -1,8 +1,10 @@
 package template
 
 import (
+	"context"
 	"testing"
 
+	"github.com/Masterminds/sprig/v3"
 	"github.com/dop251/goja"
 	"github.com/speakeasy-api/openapi-generation/v2/internal/configuration"
 	"github.com/speakeasy-api/openapi-generation/v2/internal/subsystem"
@@ -28,6 +30,19 @@ func TestNullishString(t *testing.T) {
 			assert.Equal(t, tt.want, nullishString(tt.value))
 		})
 	}
+}
+
+func TestGetTmplFuncsMap_UsesHermeticSprigFuncs(t *testing.T) {
+	funcs := getTmplFuncsMap(context.Background(), Config{})
+	hermetic := sprig.HermeticTxtFuncMap()
+
+	for name := range sprig.TxtFuncMap() {
+		_, want := hermetic[name]
+		_, got := funcs[name]
+		assert.Equal(t, want, got, name)
+	}
+
+	assert.Contains(t, funcs, "isFeatureUsed")
 }
 
 func TestGetSymbolCasingOverrides(t *testing.T) {

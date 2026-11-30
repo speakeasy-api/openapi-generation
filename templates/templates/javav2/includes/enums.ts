@@ -58,7 +58,7 @@ type JavaEnumMember = {
 function sanitizeEnumValue(value: any, type: GojaEnum<DataType>): string {
   switch (type.toString() as DataType) {
     case "string":
-      return `"${value.replaceAll("\\", "\\\\")}"`;
+      return `"${value.replaceAll("\\", "\\\\")}"`.replaceAll("{{", `{{"{{"}}`);
     case "int32":
       return value;
     case "integer":

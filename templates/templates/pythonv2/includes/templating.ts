@@ -1135,7 +1135,9 @@ function templateDeprecated(
     return "";
   }
 
-  let deprecated = `warning: ** DEPRECATED ** - ${comments.DeprecationMessage}.`;
+  let deprecated = `warning: ** DEPRECATED ** - ${String(
+    comments.DeprecationMessage,
+  ).replaceAll("{{", `{{"{{"}}`)}.`;
 
   if (comments.DeprecationReplacement) {
     const replacement = sanitizeDeprecationReplacement(
