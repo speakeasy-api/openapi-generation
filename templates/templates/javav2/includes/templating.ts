@@ -1909,11 +1909,12 @@ function templateModelDefaultValueSuppliers(
 }
 
 function objectToJavaJsonStringContent(o: Object): string {
-  return JSON.stringify(o)
-    .replaceAll("\n", "")
-    .replaceAll("\\", "\\\\")
-    .replaceAll('"', '\\"')
-    .replaceAll("{{", `{{"{{"}}`);
+  return escapeTemplateDelimiters(
+    JSON.stringify(o)
+      .replaceAll("\n", "")
+      .replaceAll("\\", "\\\\")
+      .replaceAll('"', '\\"'),
+  );
 }
 
 function modelSingletonValueSupplier(

@@ -124,10 +124,10 @@ function templateAnnotations(
       // 4. Restore template escapes (unmodified for the template engine)
       const templateEscapePlaceholder = "\x00TMPL_BRACE\x00";
       value = value
-        .replaceAll('{{ "{{" }}', templateEscapePlaceholder)
+        .replaceAll(escapeTemplateDelimiters("{{"), templateEscapePlaceholder)
         .replaceAll("\\", "\\\\")
         .replaceAll('"', '\\"')
-        .replaceAll(templateEscapePlaceholder, '{{ "{{" }}');
+        .replaceAll(templateEscapePlaceholder, escapeTemplateDelimiters("{{"));
     }
 
     renderedAnnotations += `${anno.Tag}:${delim}${value}${delim} `;
@@ -289,7 +289,7 @@ function templateConstsAndDefaultsAnnotation(
     }
 
     if (typeof value === "string") {
-      return quote(value).slice(1, -1).replaceAll(/{{/g, '{{ "{{" }}');
+      return escapeTemplateDelimiters(quote(value).slice(1, -1));
     }
 
     return value;

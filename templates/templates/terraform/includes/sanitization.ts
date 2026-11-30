@@ -510,7 +510,7 @@ function templateStringValue(
   fieldDef: FieldDef,
   additionalContext?: TemplateValueContext,
 ): string {
-  value = value.replaceAll(/"/g, '\\"').replaceAll("{{", `{{"{{"}}`);
+  value = escapeTemplateDelimiters(value.replaceAll(/"/g, '\\"'));
   return fieldDef.Optional
     ? `${
         additionalContext?.useTypesPackage ? "types" : sanitizeSDKPackageName()

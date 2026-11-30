@@ -422,7 +422,7 @@ function toOutbound(options: {
     }
     case "string": {
       if (constValue !== undefined) {
-        const cv = quote(String(constValue)).replaceAll("{{", `{{"{{"}}`);
+        const cv = escapeTemplateDelimiters(quote(String(constValue)));
         const zod = useConstAsDefault
           ? z.default(z.literal(cv), `${cv} as const`)
           : z.literal(cv);
@@ -440,7 +440,7 @@ function toOutbound(options: {
       if (patternConstraint) {
         const { pattern, message, maxLength } = patternConstraint;
         const literal = (s: string) =>
-          JSON.stringify(s).replaceAll("{{", `{{"{{"}}`);
+          escapeTemplateDelimiters(JSON.stringify(s));
         const errorMessage = message || `Value must match pattern ${pattern}`;
         if (maxLength !== undefined) {
           zod = z.refine(
@@ -462,7 +462,7 @@ function toOutbound(options: {
         );
       }
       if (defaultValue != null) {
-        const dv = quote(String(defaultValue)).replaceAll("{{", `{{"{{"}}`);
+        const dv = escapeTemplateDelimiters(quote(String(defaultValue)));
         zod = z.default(zod, dv);
       }
 
@@ -1524,11 +1524,11 @@ function toInbound(options: {
       let dv =
         defaultValue == null
           ? ""
-          : `${quote(String(defaultValue)).replaceAll("{{", `{{"{{"}}`)}`;
+          : `${escapeTemplateDelimiters(quote(String(defaultValue)))}`;
 
       if (isLaxMode()) {
         if (constValue !== undefined) {
-          const cv = quote(String(constValue)).replaceAll("{{", `{{"{{"}}`);
+          const cv = escapeTemplateDelimiters(quote(String(constValue)));
           return LaxMode.literal({
             const: cv,
             default: dv ? cv : "",
@@ -1540,7 +1540,7 @@ function toInbound(options: {
       }
 
       if (constValue !== undefined) {
-        const cv = quote(String(constValue)).replaceAll("{{", `{{"{{"}}`);
+        const cv = escapeTemplateDelimiters(quote(String(constValue)));
         if (useConstAsDefault) {
           dv = `${cv}`;
         }

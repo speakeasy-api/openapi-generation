@@ -1062,7 +1062,7 @@ function templateStringValue(
     // strings with explicit \n instead.
     val = val.replaceAll(/\\/g, "\\\\");
     val = val.replaceAll(/"/g, '\\"');
-    val = val.replaceAll(/{{/g, `{{"{{"}}`);
+    val = escapeTemplateDelimiters(val);
     val = val.replaceAll(/\r/g, "\\r");
     val = val.replaceAll(/\n/g, "\\n");
     return `"${val}"`;
@@ -1078,7 +1078,7 @@ function templateStringValue(
   }
 
   if (additionalContext?.isUsage || additionalContext?.isTest) {
-    val = val.replaceAll(/{{/g, `{{"{{"}}`);
+    val = escapeTemplateDelimiters(val);
   }
 
   val = val.replaceAll(/\r/g, "\\r");

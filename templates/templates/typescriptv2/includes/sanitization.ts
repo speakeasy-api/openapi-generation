@@ -561,13 +561,14 @@ registerTemplateFunc("templateConstName", templateConstName);
 
 // @ts-ignore
 function sanitizeComments(comment: string): string {
-  return comment
-    .replaceAll("*/", "* /")
-    .replaceAll("\r\n", "\n")
-    .replaceAll("\uFEFF", "")
-    .replaceAll(/\u00A0/g, " ")
-    .replaceAll(/\u200b/g, " ")
-    .replaceAll("{{", `{{"{{"}}`);
+  return escapeTemplateDelimiters(
+    comment
+      .replaceAll("*/", "* /")
+      .replaceAll("\r\n", "\n")
+      .replaceAll("\uFEFF", "")
+      .replaceAll(/\u00A0/g, " ")
+      .replaceAll(/\u200b/g, " "),
+  );
 }
 
 // @ts-ignore
@@ -964,7 +965,7 @@ function templateStringValue(
     return val;
   }
 
-  return quote(val).replaceAll("{{", `{{"{{"}}`);
+  return escapeTemplateDelimiters(quote(val));
 }
 
 // @ts-ignore
@@ -978,7 +979,7 @@ function templateEnumValue(
 
     return getEnumDataType(fieldDef.Type) === "number"
       ? val
-      : `"${val}"`.replaceAll("{{", `{{"{{"}}`);
+      : escapeTemplateDelimiters(`"${val}"`);
   }
 
   let names = getEnumNames(fieldDef.Type);

@@ -489,7 +489,7 @@ function templateStringValue(
   fieldDef: FieldDef,
   additionalContext?: TemplateValueContext,
 ): string {
-  const str = `"${val.replaceAll(/"/g, '\\"').replaceAll("{{", `{{"{{"}}`)}"`;
+  const str = `"${escapeTemplateDelimiters(val.replaceAll(/"/g, '\\"'))}"`;
   return str.includes("\n") ? `@${str}` : str;
 }
 

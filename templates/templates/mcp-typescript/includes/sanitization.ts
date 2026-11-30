@@ -130,13 +130,14 @@ function sanitizeComments(comment: string | undefined): string {
     return "";
   }
 
-  return comment
-    .replaceAll("*/", "* /")
-    .replaceAll("\r\n", "\n")
-    .replaceAll("\uFEFF", "")
-    .replaceAll(/\u00A0/g, " ")
-    .replaceAll(/\u200b/g, " ")
-    .replaceAll("{{", `{{"{{"}}`);
+  return escapeTemplateDelimiters(
+    comment
+      .replaceAll("*/", "* /")
+      .replaceAll("\r\n", "\n")
+      .replaceAll("\uFEFF", "")
+      .replaceAll(/\u00A0/g, " ")
+      .replaceAll(/\u200b/g, " "),
+  );
 }
 
 function sanitizeConstName(name: string, prefix: string) {
@@ -175,7 +176,7 @@ function sanitizeEnumName(value: string): string {
 function sanitizeEnumValue(value: any, type: GojaEnum<DataType>): string {
   switch (type.toString()) {
     case "string":
-      return `"${value}"`.replaceAll("{{", `{{"{{"}}`);
+      return escapeTemplateDelimiters(`"${value}"`);
     case "int32":
     case "integer":
       return `${value}`;

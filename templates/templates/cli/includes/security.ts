@@ -1797,11 +1797,9 @@ function templateWhoamiCredentials(): string {
 
   for (const field of fields) {
     // Sanitize description for single-line comment
-    const singleLineDescription = field.description
-      .replace(/\n/g, " ")
-      .replace(/\s+/g, " ")
-      .trim()
-      .replaceAll("{{", `{{"{{"}}`);
+    const singleLineDescription = escapeTemplateDelimiters(
+      field.description.replace(/\n/g, " ").replace(/\s+/g, " ").trim(),
+    );
     lines.push(`// ${singleLineDescription}`);
     lines.push(`{`);
     if (field.isArray) {
@@ -2250,11 +2248,9 @@ function templateWhoamiGlobals(): string {
       field.Comments?.Summary?.trim() ||
       field.Comments?.Description?.trim()?.split(/[.\n]/)[0]?.trim() ||
       `Global ${sanitizeFlagName(field.Name)} parameter`;
-    const singleLineDescription = desc
-      .replace(/\n/g, " ")
-      .replace(/\s+/g, " ")
-      .trim()
-      .replaceAll("{{", `{{"{{"}}`);
+    const singleLineDescription = escapeTemplateDelimiters(
+      desc.replace(/\n/g, " ").replace(/\s+/g, " ").trim(),
+    );
     lines.push(`// ${singleLineDescription}`);
     lines.push(`{`);
     lines.push(

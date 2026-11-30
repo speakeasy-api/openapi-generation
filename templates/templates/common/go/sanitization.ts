@@ -773,7 +773,7 @@ function templateConstContainerValue(
       withSortedKeys(fieldDef.Const.Value ?? {}),
     ).map(
       ([key, value]) =>
-        `${JSON.stringify(key).replaceAll("{{", `{{"{{"}}`)}: ${renderItem(
+        `${escapeTemplateDelimiters(JSON.stringify(key))}: ${renderItem(
           value,
         )}`,
     );
@@ -832,7 +832,7 @@ function templateStringValue(
       : `${value}`;
   }
 
-  value = quote(value).replaceAll("{{", `{{"{{"}}`);
+  value = escapeTemplateDelimiters(quote(value));
 
   return needsPointer
     ? `${
@@ -1199,10 +1199,9 @@ function sanitizeComments(comment: string): string {
   if (typeof comment !== "string") {
     return String(comment ?? "");
   }
-  return comment
-    .replaceAll("\uFEFF", "")
-    .replaceAll("\r\n", "\n")
-    .replaceAll(/{{/g, '{{ "{{" }}'); // Need to sanitize these so they don't conflict with the templates
+  return escapeTemplateDelimiters(
+    comment.replaceAll("\uFEFF", "").replaceAll("\r\n", "\n"),
+  ); // Need to sanitize these so they don't conflict with the templates
 }
 
 registerTemplateFunc("sanitizeComments", sanitizeComments);

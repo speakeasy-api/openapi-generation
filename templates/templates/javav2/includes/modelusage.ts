@@ -256,10 +256,10 @@ function postProcessBasicValue(field: FieldDef, value: string): string {
   ) {
     return value;
   } else {
-    return value //
-      .toString()
-      .replaceAll("{{", `{{"{{"}}`)
-      .replaceAll("\n", "\\n");
+    return escapeTemplateDelimiters(
+      value //
+        .toString(),
+    ).replaceAll("\n", "\\n");
   }
 }
 registerTemplateFunc("postProcessBasicValue", postProcessBasicValue);

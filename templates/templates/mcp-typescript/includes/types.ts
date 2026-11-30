@@ -1449,7 +1449,7 @@ function toOutbound(options: {
     }
     case "string": {
       if (constValue !== undefined) {
-        const cv = quote(String(constValue)).replaceAll("{{", `{{"{{"}}`);
+        const cv = escapeTemplateDelimiters(quote(String(constValue)));
         return {
           inputType: cv,
           importInputTypes: () => "",
@@ -1460,7 +1460,7 @@ function toOutbound(options: {
 
       let zod = "z.string()";
       if (defaultValue != null) {
-        const dv = quote(String(defaultValue)).replaceAll("{{", `{{"{{"}}`);
+        const dv = escapeTemplateDelimiters(quote(String(defaultValue)));
         zod += `.default(${dv})`;
       }
 
