@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.969.5] - 2026-11-30
+### :wrench: Chores
+- [`2a93058`](https://github.com/speakeasy-api/openapi-generation/commit/2a93058eeed661830d446b0b3e15c2de94d769aa) - update easytemplate and template engine options ([#252](https://github.com/speakeasy-api/openapi-generation/pull/252)) *(commit by [@AshGodfrey](https://github.com/AshGodfrey))*
+
+
 ## [v2.969.4] - 2026-11-27
 ### :bug: Bug Fixes
 - [`354bce7`](https://github.com/speakeasy-api/openapi-generation/commit/354bce7cbd1cd234f46b962d42dd9aaa9aa31f0d) - **csharp**: spread additionalProperties behind spreadAdditionalProperties fix flag ([#247](https://github.com/speakeasy-api/openapi-generation/pull/247)) *(commit by [@2ynn](https://github.com/2ynn))*
@@ -21229,3 +21234,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [v2.969.2]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.1...v2.969.2
 [v2.969.3]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.2...v2.969.3
 [v2.969.4]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.3...v2.969.4
+[v2.969.5]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.4...v2.969.5
