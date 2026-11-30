@@ -258,7 +258,9 @@ function templateComments(
       lines.push("");
     }
 
-    let deprecated = `@deprecated ${type}: ${comments.DeprecationMessage}.`;
+    let deprecated = `@deprecated ${type}: ${String(
+      comments.DeprecationMessage,
+    ).replaceAll("{{", `{{"{{"}}`)}.`;
 
     if (comments.DeprecationReplacement) {
       const replacement = sanitizeDeprecationReplacement(

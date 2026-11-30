@@ -129,7 +129,11 @@ function zodDescribeFromTypeDef(zodSchema: string, typeDef: TypeDef): string {
  * Returns the Zod schema of z.enum([...values]). Only valid for string enums.
  */
 function zodEnum(values: string[]): string {
-  return `z.enum([\n` + values.map((v) => `"${v}",\n`).join("") + `])`;
+  return (
+    `z.enum([\n` +
+    values.map((v) => `"${v}",\n`.replaceAll("{{", `{{"{{"}}`)).join("") +
+    `])`
+  );
 }
 
 /**
