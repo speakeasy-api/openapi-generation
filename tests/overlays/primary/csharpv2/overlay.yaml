@@ -680,8 +680,224 @@ actions:
             type: string
           count:
             type: integer
+      ConstKindWithIntegerExtras:
+        type: object
+        description: Integer additional properties next to a constant declared property.
+        properties:
+          kind:
+            type: string
+            const: widget
+        additionalProperties:
+          type: integer
+      DecimalExtras:
+        type: object
+        description: Additional properties typed as decimal numbers.
+        properties:
+          label:
+            type: string
+        additionalProperties:
+          type: number
+          format: decimal
+      BigIntStringListExtras:
+        type: object
+        description: Additional properties typed as lists of big integers sent as JSON strings.
+        properties:
+          label:
+            type: string
+        additionalProperties:
+          type: array
+          items:
+            type: string
+            format: bigint
+      StringMapExtras:
+        type: object
+        description: Additional properties typed as maps of strings.
+        properties:
+          label:
+            type: string
+        additionalProperties:
+          type: object
+          additionalProperties:
+            type: string
+      AnyMapExtras:
+        type: object
+        description: Additional properties typed as maps of free-form values.
+        properties:
+          label:
+            type: string
+        additionalProperties:
+          type: object
+          additionalProperties: true
+      UntypedExtras:
+        type: object
+        description: Free-form additional properties next to a declared property.
+        properties:
+          normalField:
+            type: string
+        additionalProperties: true
+      ExtrasNode:
+        type: object
+        description: Additional properties typed as the containing schema, next to a declared child of the same schema.
+        properties:
+          label:
+            type: string
+          child:
+            $ref: "#/components/schemas/ExtrasNode"
+        additionalProperties:
+          $ref: "#/components/schemas/ExtrasNode"
+      ExtrasListNode:
+        type: object
+        description: Additional properties typed as lists of the containing schema.
+        properties:
+          label:
+            type: string
+        additionalProperties:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExtrasListNode"
+      ExtrasUnionNode:
+        type: object
+        description: Additional properties typed as a union whose object member is the containing schema.
+        properties:
+          label:
+            type: string
+        additionalProperties:
+          $ref: "#/components/schemas/ExtrasUnionValue"
+      ExtrasUnionValue:
+        description: Either an object of the schema holding it as additional properties, or a string.
+        anyOf:
+          - $ref: "#/components/schemas/ExtrasUnionNode"
+          - type: string
+      AdditionalPropertiesShapes:
+        type: object
+        description: Holds one object of each additional-properties shape.
+        properties:
+          constKind:
+            $ref: "#/components/schemas/ConstKindWithIntegerExtras"
+          decimals:
+            $ref: "#/components/schemas/DecimalExtras"
+          bigIntLists:
+            $ref: "#/components/schemas/BigIntStringListExtras"
+          stringMaps:
+            $ref: "#/components/schemas/StringMapExtras"
+          anyMaps:
+            $ref: "#/components/schemas/AnyMapExtras"
+          untyped:
+            $ref: "#/components/schemas/UntypedExtras"
+          node:
+            $ref: "#/components/schemas/ExtrasNode"
+          listNode:
+            $ref: "#/components/schemas/ExtrasListNode"
+          unionNode:
+            $ref: "#/components/schemas/ExtrasUnionNode"
+      NestedDateTimeCollections:
+        description: Date-times nested two collections deep (a list of lists or a map of lists), or a boolean.
+        oneOf:
+          - type: array
+            items:
+              type: array
+              items:
+                type: string
+                format: date-time
+          - type: object
+            additionalProperties:
+              type: array
+              items:
+                type: string
+                format: date-time
+          - type: boolean
+      NestedBigIntCollections:
+        description: Big integers nested two collections deep (a list of lists or a map of lists), or a boolean.
+        oneOf:
+          - type: array
+            items:
+              type: array
+              items:
+                type: integer
+                format: bigint
+          - type: object
+            additionalProperties:
+              type: array
+              items:
+                type: integer
+                format: bigint
+          - type: boolean
+      NestedDecimalCollections:
+        description: Decimals nested two collections deep (a list of lists or a map of lists), or a boolean.
+        oneOf:
+          - type: array
+            items:
+              type: array
+              items:
+                type: number
+                format: decimal
+          - type: object
+            additionalProperties:
+              type: array
+              items:
+                type: number
+                format: decimal
+          - type: boolean
+      NestedFormatCollections:
+        type: object
+        description: Holds unions whose members nest formatted values two collections deep.
+        properties:
+          dateTimes:
+            $ref: "#/components/schemas/NestedDateTimeCollections"
+          bigInts:
+            $ref: "#/components/schemas/NestedBigIntCollections"
+          decimals:
+            $ref: "#/components/schemas/NestedDecimalCollections"
   - target: $.paths
     update:
+      /anything/nestedFormatCollections:
+        post:
+          operationId: nestedFormatCollectionsPost
+          description: >
+            Sends unions whose members nest date-times, big integers and decimals two collections deep, and reads
+            the echoed unions back.
+          tags:
+            - requestBodies
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/NestedFormatCollections"
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      json:
+                        $ref: "#/components/schemas/NestedFormatCollections"
+      /anything/additionalPropertiesShapes:
+        post:
+          operationId: additionalPropertiesShapesPost
+          description: >
+            Sends objects whose schemas declare additional properties of several value shapes and reads the echoed
+            objects back. Additional properties are sent and read as properties of each object.
+          tags:
+            - requestBodies
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/AdditionalPropertiesShapes"
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      json:
+                        $ref: "#/components/schemas/AdditionalPropertiesShapes"
       /anything/optionalEnumListParams:
         get:
           operationId: optionalEnumListParamsGet

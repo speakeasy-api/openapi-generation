@@ -526,6 +526,7 @@ function collectJsonContextRegistrations(): { Type: string; Name: string }[] {
     collectJsonContextDeps(typeDef, deps, visited);
     collectFormJsonContextTypes(typeDef, formJsonDeps, formVisited);
     collectUnionVariantTypes(typeDef, deps);
+    collectAdditionalPropertiesValueTypes(typeDef, deps);
   });
   collectOperationJsonShapes(context.Global.AST.MainSDK, deps);
 
@@ -656,9 +657,11 @@ interface NullCheckedType {
   Fields: { JsonName: string; Required: boolean }[];
 }
 
-function collectNullCheckedTypes(): NullCheckedType[] {
-  const result: NullCheckedType[] = [];
+function forEachJsonObjectType(
+  visitObject: (t: TypeDef, type: string) => void,
+): void {
   const visited = new Set<string>();
+  const nonJsonTypes = collectNonJsonTypes();
 
   const visit = (t: TypeDef | undefined) => {
     while (t?.Type?.toString() === "array" || t?.Type?.toString() === "map") {
@@ -671,21 +674,8 @@ function collectNullCheckedTypes(): NullCheckedType[] {
     if (visited.has(type)) return;
     visited.add(type);
 
-    if (kind === "class" || kind === "error") {
-      const fields = (t.Fields ?? [])
-        .filter((f) => {
-          const state = requiredState(f);
-          return (
-            (state === "DisallowNull" ||
-              (state === "Always" && !isValueType(f.Type))) &&
-            v2RequiredEligible(f)
-          );
-        })
-        .map((f) => ({
-          JsonName: jsonFieldNameLiteral(getJsonAnnotation(f)!),
-          Required: requiredState(f) === "Always",
-        }));
-      if (fields.length > 0) result.push({ Type: type, Fields: fields });
+    if ((kind === "class" || kind === "error") && !nonJsonTypes.has(type)) {
+      visitObject(t, type);
     }
 
     for (const field of t.Fields ?? []) visit(field.Type);
@@ -699,7 +689,26 @@ function collectNullCheckedTypes(): NullCheckedType[] {
   )) {
     visit(typeDef);
   }
+}
 
+function collectNullCheckedTypes(): NullCheckedType[] {
+  const result: NullCheckedType[] = [];
+  forEachJsonObjectType((t, type) => {
+    const fields = (t.Fields ?? [])
+      .filter((f) => {
+        const state = requiredState(f);
+        return (
+          (state === "DisallowNull" ||
+            (state === "Always" && !isValueType(f.Type))) &&
+          v2RequiredEligible(f)
+        );
+      })
+      .map((f) => ({
+        JsonName: jsonFieldNameLiteral(getJsonAnnotation(f)!),
+        Required: requiredState(f) === "Always",
+      }));
+    if (fields.length > 0) result.push({ Type: type, Fields: fields });
+  });
   return result;
 }
 
@@ -739,6 +748,7 @@ function getJsonOptionsJobs(): Job[] {
         ),
         NumberHandling: JSON_NUMBER_HANDLING,
         NullCheckedTypes: collectNullCheckedTypes(),
+        AdditionalPropertiesTypes: collectAdditionalPropertiesTypes(),
         HasOpenUnion: hasAnyOpenUnion(),
       },
     ),

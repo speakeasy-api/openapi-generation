@@ -34,6 +34,7 @@ declare global {
     visited?: Record<string, boolean>,
   ): Set<string>;
   function templateImports(imports: Set<string>, indent: number): string;
+  function addUsageImport(namespace: string, local?: boolean): string;
 
   // models.ts
   type CSharpModel = {
