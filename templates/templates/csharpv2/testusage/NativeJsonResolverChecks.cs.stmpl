@@ -1,0 +1,260 @@
+{{- if eq .Global.AST.MainSDK.TestGroup "primary" -}}
+#nullable enable
+using Openapi.Models.Shared;
+using Openapi.Utils.Json;
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
+using UnionBigIntStrDecimalJson = Openapi.Models.Operations.UnionBigIntStrDecimalJson;
+using UnionDateTimeBigIntJson = Openapi.Models.Operations.UnionDateTimeBigIntJson;
+
+public sealed class ResolverCheckApplicationModel
+{
+    public long Count { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Choice? Choice { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public UnionDateTimeBigIntJson? Moment { get; set; }
+
+    public DecimalExtras? Extras { get; set; }
+}
+
+[JsonSerializable(typeof(ResolverCheckApplicationModel))]
+[JsonSerializable(typeof(InfectedWithAnyData))]
+internal partial class ResolverCheckApplicationContext : JsonSerializerContext
+{
+}
+
+public sealed class ResolverCheckApplicationUnionModel
+{
+    public string? Name { get; set; }
+
+    public FormUnionObjectOrString? Value { get; set; }
+}
+
+[JsonSerializable(typeof(ResolverCheckApplicationUnionModel))]
+internal partial class ResolverCheckApplicationUnionContext : JsonSerializerContext
+{
+}
+
+// Program.cs is written by the usage test, so these checks run from a module initializer.
+internal static class NativeJsonResolverChecks
+{
+    [ModuleInitializer]
+    internal static void Run()
+    {
+        Check(JsonSerialization.TypeInfoResolver, "resolver");
+        Check(
+            JsonTypeInfoResolver.Combine(JsonSerialization.TypeInfoResolver, ResolverCheckApplicationContext.Default),
+            "resolver combined with an application context");
+        CheckApplicationModel();
+        CheckApplicationUnionModel();
+        CheckNestedCollections();
+    }
+
+    private static void Check(IJsonTypeInfoResolver resolver, string configuration)
+    {
+        var options = new JsonSerializerOptions { TypeInfoResolver = resolver };
+
+        var choice = RoundTrip<Choice>(options, "{\"kind\":\"number\",\"number\":\"5\"}", configuration);
+        Require(choice.Type.Value == "number" && choice.NumberChoice?.Number == 5, "discriminated union", configuration);
+
+        var bigint = RoundTrip<UnionDateTimeBigIntJson>(options, "12345678901234567890123", configuration);
+        Require(
+            bigint.Type.Value == "bigint" && bigint.Bigint == BigInteger.Parse("12345678901234567890123"),
+            "BigInteger union member",
+            configuration);
+
+        var dateTime = RoundTrip<UnionDateTimeBigIntJson>(options, "\"2024-01-02T03:04:05+02:00\"", configuration);
+        Require(
+            dateTime.Type.Value == "date-time"
+                && dateTime.DateTime?.ToUniversalTime() == new DateTime(2024, 1, 2, 1, 4, 5, DateTimeKind.Utc),
+            "DateTime union member",
+            configuration);
+        RequireJson(
+            "\"2024-01-02T03:04:05.0000000Z\"",
+            Serialize(options, UnionDateTimeBigIntJson.CreateDateTime(new DateTime(2024, 1, 2, 3, 4, 5, DateTimeKind.Utc))),
+            "written DateTime union member",
+            configuration);
+
+        var stringWire = RoundTrip<UnionBigIntStrDecimalJson>(options, "\"12345678901234567890123\"", configuration);
+        Require(
+            stringWire.Type.Value == "bigint" && stringWire.Bigint == BigInteger.Parse("12345678901234567890123"),
+            "string-wire BigInteger union member",
+            configuration);
+
+        var any = RoundTrip<InfectedWithAnyData>(options, "{\"foo\":[1,{\"a\":2.5}]}", configuration);
+        Require(
+            any.Any is Dictionary<string, object?> map
+                && map["foo"] is List<object?> list
+                && list[0] is long first
+                && first == 1
+                && list[1] is Dictionary<string, object?> nested
+                && nested["a"] is double second
+                && second == 2.5,
+            "object union member",
+            configuration);
+
+        var number = RoundTrip<NumberChoice>(options, "{\"kind\":\"number\",\"number\":\"5\"}", configuration);
+        Require(number.Number == 5, "quoted number in a model", configuration);
+
+        var envelope = RoundTrip<FieldEnvelope>(options, "{\"label\":\"x\",\"arbitrary\":{\"a\":[1]}}", configuration);
+        Require(
+            envelope.Arbitrary is Dictionary<string, object?> arbitrary && arbitrary["a"] is List<object?> { Count: 1 },
+            "object property",
+            configuration);
+
+        RoundTrip<AnyMapExtras>(options, "{\"label\":\"l\",\"k\":{\"a\":1}}", configuration);
+        var extras = RoundTrip<DecimalExtras>(options, "{\"label\":\"l\",\"d\":1.50}", configuration);
+        Require(extras.Label == "l" && extras.AdditionalProperties?["d"] == 1.50m, "additional properties", configuration);
+
+        var unset = RoundTrip<FilteredFields>(options, "{\"displayName\":\"d\",\"kind\":\"filtered\",\"requiredNullable\":null}", configuration);
+        var explicitNull = RoundTrip<FilteredFields>(
+            options,
+            "{\"displayName\":\"d\",\"kind\":\"filtered\",\"requiredNullable\":null,\"optionalNullable\":null}",
+            configuration);
+        Require(!unset.OptionalNullable.IsSet && explicitNull.OptionalNullable.IsNull, "OptionalNullable", configuration);
+
+        RequireRejected<FilteredFields>(options, "{\"displayName\":null,\"kind\":\"filtered\",\"requiredNullable\":null}", "explicit null", configuration);
+    }
+
+    private static void CheckApplicationModel()
+    {
+        const string configuration = "application model";
+        var options = new JsonSerializerOptions
+        {
+            TypeInfoResolver = JsonTypeInfoResolver.Combine(
+                JsonSerialization.TypeInfoResolver,
+                ResolverCheckApplicationContext.Default),
+        };
+        var info = (JsonTypeInfo<ResolverCheckApplicationModel>)options.GetTypeInfo(typeof(ResolverCheckApplicationModel));
+
+        const string json =
+            "{\"Count\":3,\"Choice\":{\"kind\":\"number\",\"number\":\"5\"},\"Moment\":12345678901234567890123,"
+            + "\"Extras\":{\"label\":\"l\",\"d\":1.50}}";
+        var model = JsonSerializer.Deserialize(json, info)!;
+        Require(
+            model.Count == 3
+                && model.Choice?.NumberChoice?.Number == 5
+                && model.Moment?.Bigint == BigInteger.Parse("12345678901234567890123")
+                && model.Extras?.AdditionalProperties?["d"] == 1.50m,
+            "SDK models in an application model",
+            configuration);
+        RequireJson(
+            "{\"Count\":3,\"Choice\":{\"kind\":\"number\",\"number\":5},\"Moment\":12345678901234567890123,"
+                + "\"Extras\":{\"label\":\"l\",\"d\":1.50}}",
+            JsonSerializer.Serialize(model, info),
+            "SDK models in an application model",
+            configuration);
+
+        try
+        {
+            JsonSerializer.Deserialize("{\"Count\":\"3\"}", info);
+            Fail("quoted number in an application model", configuration);
+        }
+        catch (JsonException)
+        {
+        }
+    }
+
+    private static void CheckApplicationUnionModel()
+    {
+        const string configuration = "application model with only a union property, default-mode context";
+        var options = new JsonSerializerOptions
+        {
+            TypeInfoResolver = JsonTypeInfoResolver.Combine(
+                JsonSerialization.TypeInfoResolver,
+                ResolverCheckApplicationUnionContext.Default),
+        };
+        var info = (JsonTypeInfo<ResolverCheckApplicationUnionModel>)options.GetTypeInfo(typeof(ResolverCheckApplicationUnionModel));
+        var value = FormUnionObjectOrString.CreateFormUnionObject(new FormUnionObject { Label = "l" });
+        var json = "{\"Name\":\"n\",\"Value\":" + JsonSerialization.Serialize(value) + "}";
+
+        RequireJson(json, JsonSerializer.Serialize(new ResolverCheckApplicationUnionModel { Name = "n", Value = value }, info), "write", configuration);
+        Require(JsonSerializer.Deserialize(json, info)?.Value?.FormUnionObject?.Label == "l", "read", configuration);
+        try
+        {
+            JsonSerializer.Serialize(
+                new ResolverCheckApplicationUnionModel
+                {
+                    Name = "n",
+                    Value = FormUnionObjectOrString.CreateFormUnionObject(new FormUnionObject { Label = null! }),
+                },
+                info);
+            Fail("null required union member property written", configuration);
+        }
+        catch (JsonException)
+        {
+        }
+    }
+
+    private static void CheckNestedCollections()
+    {
+        const string configuration = "nested collections";
+        var big = BigInteger.Parse("12345678901234567890123");
+        var bigints = JsonSerialization.Deserialize<NestedBigIntCollections>("{\"k\":[12345678901234567890123]}")!;
+        Require(
+            bigints.Type.Value == "mapOfArrayOfBigint" && bigints.MapOfArrayOfBigint?["k"][0] == big,
+            "big integers two collections deep",
+            configuration);
+
+        var options = new JsonSerializerOptions { TypeInfoResolver = JsonSerialization.TypeInfoResolver };
+        var dateTimes = (JsonTypeInfo<NestedDateTimeCollections>)options.GetTypeInfo(typeof(NestedDateTimeCollections));
+        var lists = JsonSerializer.Deserialize("[[\"2024-01-02T03:04:05Z\"]]", dateTimes)!;
+        var boolean = JsonSerializer.Deserialize("true", dateTimes)!;
+        Require(
+            lists.Type.Value == "arrayOfArrayOfDateTime"
+                && lists.ArrayOfArrayOfDateTime?[0][0].ToUniversalTime() == new DateTime(2024, 1, 2, 3, 4, 5, DateTimeKind.Utc)
+                && boolean.Type.Value == "boolean"
+                && boolean.Boolean == true,
+            "date-times two collections deep",
+            configuration);
+    }
+
+    private static T RoundTrip<T>(JsonSerializerOptions options, string json, string configuration)
+    {
+        var info = (JsonTypeInfo<T>)options.GetTypeInfo(typeof(T));
+        var value = JsonSerializer.Deserialize(json, info)!;
+        var expected = JsonSerialization.Serialize(JsonSerialization.Deserialize<T>(json));
+        RequireJson(expected, JsonSerializer.Serialize(value, info), "round trip of " + json, configuration);
+        return value;
+    }
+
+    private static string Serialize<T>(JsonSerializerOptions options, T value) =>
+        JsonSerializer.Serialize(value, (JsonTypeInfo<T>)options.GetTypeInfo(typeof(T)));
+
+    private static void RequireRejected<T>(JsonSerializerOptions options, string json, string description, string configuration)
+    {
+        try
+        {
+            JsonSerializer.Deserialize(json, (JsonTypeInfo<T>)options.GetTypeInfo(typeof(T)));
+        }
+        catch (JsonException)
+        {
+            return;
+        }
+        Fail(description, configuration);
+    }
+
+    private static void RequireJson(string expected, string actual, string description, string configuration) =>
+        Require(JsonNode.DeepEquals(JsonNode.Parse(expected), JsonNode.Parse(actual)), description + ": " + actual, configuration);
+
+    private static void Require(bool condition, string description, string configuration)
+    {
+        if (!condition)
+        {
+            Fail(description, configuration);
+        }
+    }
+
+    private static void Fail(string description, string configuration) =>
+        throw new InvalidOperationException($"Native JSON resolver check failed ({configuration}): {description}");
+}
+{{- end}}

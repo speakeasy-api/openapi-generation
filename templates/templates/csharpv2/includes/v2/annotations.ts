@@ -89,14 +89,13 @@ function templateJSONAnnotation(
   fieldDef: FieldDef,
   annotation: JSONAnnotation,
 ): string {
-  if (annotation.Ignore && !fieldDef.IsAdditionalProperties) {
+  if (annotation.Ignore || fieldDef.IsAdditionalProperties) {
     return "[global::System.Text.Json.Serialization.JsonIgnore]";
   }
 
-  const escaped = fieldDef.IsAdditionalProperties
-    ? "additionalProperties"
-    : jsonFieldNameLiteral(annotation);
-  return `[System.Text.Json.Serialization.JsonPropertyName("${escaped}")]`;
+  return `[global::System.Text.Json.Serialization.JsonPropertyName("${jsonFieldNameLiteral(
+    annotation,
+  )}")]`;
 }
 
 function jsonFieldNameLiteral(annotation: JSONAnnotation): string {

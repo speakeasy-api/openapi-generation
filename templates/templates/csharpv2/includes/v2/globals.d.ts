@@ -34,6 +34,7 @@ declare global {
     visited?: Record<string, boolean>,
   ): Set<string>;
   function templateImports(imports: Set<string>, indent: number): string;
+  function addUsageImport(namespace: string, local?: boolean): string;
 
   // models.ts
   type CSharpModel = {
@@ -267,6 +268,7 @@ declare global {
     indent: number,
   ): string;
   function configureAwait(): string;
+  function systemType(name: string): string;
   function csharpNullableTypeMarkdown(markdown: string): string;
   function csharpTypeDisplayName(type: string): string;
   function templateUsageMethodParameters(

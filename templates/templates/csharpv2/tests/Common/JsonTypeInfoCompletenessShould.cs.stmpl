@@ -96,6 +96,17 @@ public class JsonTypeInfoCompletenessShould
             case JsonTypeInfoKind.Object:
                 foreach (var property in info.Properties)
                 {
+{{- if hasAdditionalProperties}}
+                    if (property.IsExtensionData && property.PropertyType == typeof(global::{{getScopeNamespace "utils" true}}.AdditionalProperties.Sink))
+                    {
+                        var values = ElementType(info.Type.GetProperty(property.Name)!.PropertyType);
+                        if (values != null)
+                        {
+                            yield return (values, property.Name + "{}");
+                        }
+                        continue;
+                    }
+{{- end}}
                     if (property.IsExtensionData || (property.Get == null && property.Set == null))
                     {
                         continue;
