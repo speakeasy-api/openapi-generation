@@ -67,6 +67,165 @@ internal static class JsonOptions
 {{- end}}
         };
 
+    internal static Dictionary<Type, (string JsonName, JsonElement Value, string? IntegralToken, bool Required, bool Nullable)[]> ConstFields =>
+        ConstFieldsHolder.Fields;
+
+    private static class ConstFieldsHolder
+    {
+        internal static readonly Dictionary<Type, (string JsonName, JsonElement Value, string? IntegralToken, bool Required, bool Nullable)[]> Fields =
+            new Dictionary<Type, (string JsonName, JsonElement Value, string? IntegralToken, bool Required, bool Nullable)[]>
+            {
+{{- range .Local.ConstFieldsTypes}}
+{{- if jsonTypeReferencesDeprecated .Type}}
+#pragma warning disable 0618
+{{- end}}
+                [typeof({{.Type}})] = new (string, JsonElement, string?, bool, bool)[] { {{- range $i, $f := .Fields}}{{if $i}},{{end}} ("{{$f.JsonName}}", ConstValue("{{$f.Value}}"), {{$f.IntegralToken}}, {{$f.Required}}, {{$f.Nullable}}){{end}} },
+{{- if jsonTypeReferencesDeprecated .Type}}
+#pragma warning restore 0618
+{{- end}}
+{{- end}}
+            };
+{{- /* Without beforefieldinit the table is built on first use, not when JsonOptions initializes. */}}
+
+        static ConstFieldsHolder() { }
+
+        private static JsonElement ConstValue(string json)
+        {
+            using var document = JsonDocument.Parse(json);
+            return document.RootElement.Clone();
+        }
+    }
+
+    private static readonly Dictionary<Type, Action<JsonTypeInfo>> _constGuards =
+        new Dictionary<Type, Action<JsonTypeInfo>>
+        {
+{{- range .Local.ConstFieldsTypes}}
+{{- $type := .Type}}
+{{- if .Deprecated}}
+#pragma warning disable 0618
+{{- end}}
+            [typeof({{$type}})] = static typeInfo =>
+            {
+  {{- range .Fields}}
+                GuardConstant(typeInfo, "{{.JsonName}}", static ({{$type}} model) => model.{{.Member}}, writeLiteral: {{.WriteLiteral}});
+  {{- end}}
+            },
+{{- if .Deprecated}}
+#pragma warning restore 0618
+{{- end}}
+{{- end}}
+        };
+
+    private static void GuardConstants(JsonTypeInfo typeInfo)
+    {
+        if (_constGuards.TryGetValue(typeInfo.Type, out var install))
+        {
+            install(typeInfo);
+        }
+    }
+
+    private static void GuardConstant<TModel, T>(JsonTypeInfo typeInfo, string jsonName, Func<TModel, T> member, bool writeLiteral)
+    {
+        foreach (var constant in ConstFields[typeInfo.Type])
+        {
+            if (constant.JsonName != jsonName) continue;
+            foreach (var prop in typeInfo.Properties)
+            {
+                if (prop.Name != jsonName || prop.PropertyType != typeof(T)) continue;
+                var custom = prop.CustomConverter switch
+                {
+                    JsonConverter<T> typed => typed,
+                    JsonConverterFactory factory => factory.CreateConverter(typeof(T), typeInfo.Options) as JsonConverter<T>,
+                    _ => null,
+                };
+                prop.CustomConverter = new ConstConverter<T>(jsonName, constant.Value, constant.IntegralToken, constant.Nullable, writeLiteral, custom);
+                prop.Set ??= static (_, _) => { };
+                prop.IsRequired = constant.Required;
+                if (constant.Required && !constant.Nullable && constant.Value.ValueKind != JsonValueKind.Null)
+                {
+                    RequireValueOnWrite(prop);
+                }
+                return;
+            }
+            throw new InvalidOperationException($"Constant property '{jsonName}' of {typeof(TModel)} has no JSON contract of type {typeof(T)}.");
+        }
+    }
+
+    private sealed class ConstConverter<T> : JsonConverter<T>
+    {
+        private readonly string _jsonName;
+        private readonly JsonElement _expected;
+        private readonly byte[] _canonical;
+        private readonly bool _nullable;
+        private readonly bool _writeLiteral;
+        private readonly JsonConverter<T>? _custom;
+
+        public ConstConverter(string jsonName, JsonElement expected, string? integralToken, bool nullable, bool writeLiteral, JsonConverter<T>? custom)
+        {
+            _jsonName = jsonName;
+            _expected = expected;
+            _canonical = System.Text.Encoding.UTF8.GetBytes(integralToken ?? expected.GetRawText());
+            _nullable = nullable;
+            _writeLiteral = writeLiteral;
+            _custom = custom;
+        }
+
+        public override bool HandleNull => true;
+
+        public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            using (var document = JsonDocument.ParseValue(ref reader))
+            {
+                var actual = document.RootElement;
+                if (actual.ValueKind == JsonValueKind.Null && _nullable)
+                {
+                    return default!;
+                }
+                if (!global::{{getModelNamespace ""}}.UnionScoring.ConstEquals(actual, _expected))
+                {
+                    throw new JsonException($"Property '{_jsonName}' does not have its constant value.");
+                }
+            }
+            if (_expected.ValueKind == JsonValueKind.Null)
+            {
+                return default!;
+            }
+            var canonical = new Utf8JsonReader(_canonical);
+            canonical.Read();
+            return Inner(options).Read(ref canonical, typeof(T), options)!;
+        }
+
+        public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options)
+        {
+            if (value is null)
+            {
+                writer.WriteNullValue();
+                return;
+            }
+            if (_writeLiteral && IsCanonical(value, ReadCanonical(options)))
+            {
+                _expected.WriteTo(writer);
+                return;
+            }
+            Inner(options).Write(writer, value, options);
+        }
+
+        private static bool IsCanonical(T value, T canonical) =>
+            value is DateTime dateTime && canonical is DateTime canonicalDateTime
+                ? global::{{getScopeNamespace "utils" true}}.Utilities.ToUtc(dateTime) == global::{{getScopeNamespace "utils" true}}.Utilities.ToUtc(canonicalDateTime)
+                : EqualityComparer<T>.Default.Equals(value, canonical);
+
+        private T ReadCanonical(JsonSerializerOptions options)
+        {
+            var canonical = new Utf8JsonReader(_canonical);
+            canonical.Read();
+            return Inner(options).Read(ref canonical, typeof(T), options)!;
+        }
+
+        private JsonConverter<T> Inner(JsonSerializerOptions options) =>
+            _custom ?? (JsonConverter<T>)options.GetTypeInfo(typeof(T)).Converter;
+    }
+
 {{- if .Local.AdditionalPropertiesTypes}}
 
     private static readonly Dictionary<Type, Action<JsonTypeInfo>> _additionalProperties =
@@ -125,6 +284,7 @@ internal static class JsonOptions
 
     private static IJsonTypeInfoResolver StrictResolver() =>
         _resolverChain
+            .WithAddedModifier(GuardConstants)
             .WithAddedModifier(RejectNullOnWrite);
 
     private static void RejectNullOnWrite(JsonTypeInfo typeInfo)

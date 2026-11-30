@@ -58,13 +58,10 @@ public class DiscriminatedUnionGenerator : UnionGeneratorBase
                 using var jsonDoc = System.Text.Json.JsonDocument.ParseValue(ref readerCopy);
                 reader = readerCopy;
                 var root = jsonDoc.RootElement;
-                if (root.ValueKind != System.Text.Json.JsonValueKind.Object
-                    || !root.TryGetProperty("{{interp "model.DiscriminatorField"}}", out var discriminatorProp)
-                    || discriminatorProp.ValueKind != System.Text.Json.JsonValueKind.String)
+                if (!global::{{getModelNamespace ""}}.UnionScoring.TryGetDiscriminator(root, "{{interp "model.DiscriminatorField"}}", options.PropertyNameCaseInsensitive, out var discriminator))
                 {
                     return {{interp "model.FullyQualifiedName"}}.CreateUnknown(root.Clone());
                 }
-                var discriminator = discriminatorProp.GetString();
                 var jsonText = root.GetRawText();
 
                 return discriminator switch
@@ -83,13 +80,10 @@ public class DiscriminatedUnionGenerator : UnionGeneratorBase
             var readerCopy = reader;
             using var jsonDoc = System.Text.Json.JsonDocument.ParseValue(ref readerCopy);
             var root = jsonDoc.RootElement;
-            if (root.ValueKind != System.Text.Json.JsonValueKind.Object
-                || !root.TryGetProperty("{{interp "model.DiscriminatorField"}}", out var discriminatorProp)
-                || discriminatorProp.ValueKind != System.Text.Json.JsonValueKind.String)
+            if (!global::{{getModelNamespace ""}}.UnionScoring.TryGetDiscriminator(root, "{{interp "model.DiscriminatorField"}}", options.PropertyNameCaseInsensitive, out var discriminator))
             {
                 throw new System.Text.Json.JsonException("Missing or non-string discriminator property: {{interp "model.DiscriminatorField"}}");
             }
-            var discriminator = discriminatorProp.GetString();
             var jsonText = root.GetRawText();
 
             reader = readerCopy;
