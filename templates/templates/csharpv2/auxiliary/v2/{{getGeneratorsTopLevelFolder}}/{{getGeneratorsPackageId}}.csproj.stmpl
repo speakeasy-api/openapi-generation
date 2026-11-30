@@ -9,14 +9,8 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <PackageId>{{getGeneratorsPackageId}}</PackageId>
+    <IsPackable>false</IsPackable>
     <Version>{{.Global.Config.SDKVersion}}</Version>
-    <Description>AOT-safe source generators for {{getPackageId}}</Description>
-    <IncludeBuildOutput>false</IncludeBuildOutput>
-    <DevelopmentDependency>true</DevelopmentDependency>
-    <!-- Suppressed warnings:
-         - NU5128: no runtime DLL ships; compile-time-only tool emits AOT-safe code. -->
-    <NoWarn>$(NoWarn);NU5128</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -29,10 +23,4 @@
     <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
   </ItemGroup>
 
-  <ItemGroup>
-    <None Include="$(OutputPath)$(AssemblyName).dll"
-          Pack="true"
-          PackagePath="analyzers/dotnet/cs"
-          Visible="false" />
-  </ItemGroup>
 </Project>
