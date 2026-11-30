@@ -65,6 +65,16 @@ public class AdditionalPropertiesShould
     }
 
     [Fact]
+    public void SelectUnionVariantWithAdditionalProperties()
+    {
+        var union = JsonSerialization.Deserialize<LabelShapeOrFreeform>("{\"anything\":1}")!;
+
+        Assert.NotNull(union.SiblingFreeform);
+        Assert.Equal(1, union.SiblingFreeform!.AdditionalProperties!["anything"].GetInt32());
+        Assert.Equal("{\"anything\":1}", JsonSerialization.Serialize(union));
+    }
+
+    [Fact]
     public async Task SendAndReadMapsOfFreeFormMaps()
     {
         var sdk = new SDK(serverUrl: Helpers.HttpBinUrl);
@@ -380,6 +390,23 @@ public class AdditionalPropertiesShould
         var longBytes = AllocatedBytes(() => JsonSerializer.Serialize(longChain, typeInfo));
 
         Assert.InRange(longBytes, shortBytes, shortBytes * 8);
+    }
+
+    [Fact]
+    public void ScoreTypedExtrasAsOverflowOnly()
+    {
+        var options = JsonOptions.SerializerOptions;
+        var typeInfo = options.GetTypeInfo(typeof(ExtrasNode));
+        using var valid = JsonDocument.Parse("{\"label\":\"a\",\"x\":{\"label\":\"b\"}}");
+        using var invalid = JsonDocument.Parse("{\"label\":\"a\",\"x\":{\"other\":1,\"more\":2}}");
+
+        var validScore = UnionScoring.Score(valid.RootElement, typeInfo, options);
+        var invalidScore = UnionScoring.Score(invalid.RootElement, typeInfo, options);
+
+        Assert.Equal(1, validScore.Overflow);
+        Assert.Equal(validScore.Matched, invalidScore.Matched);
+        Assert.Equal(validScore.Overflow, invalidScore.Overflow);
+        Assert.Equal(validScore.Missing, invalidScore.Missing);
     }
 
     private static ExtrasNode Chain(int length)

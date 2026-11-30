@@ -408,6 +408,14 @@ wrong parameters.
   exception of a body that cannot be deserialized is a `System.Text.Json.JsonException`.
 - Requests are validated for presence too: serializing a model whose required, non-nullable property is `null` throws
   `JsonException`, so the operation fails before the request is sent. v1 sent the request without the property.
+- Schema constants are validated on read: a property with a `const` accepts only that JSON value, and `null` only when
+  the property is nullable. A required constant must be present. A lenient SDK (`schemaValidation: lenient`) falls
+  back to the constant's value. v1 accepted any value. Date, date-time, decimal, float and big-integer constants
+  written as JSON keep the schema's spelling when the value equals the constant, so a model reads back what it
+  writes. Date-time constants sent as query or header parameters use the ordinary UTC parameter formatting
+  (`2024-01-02T03:04:05.0000000Z`).
+- Union scoring follows a nested discriminated union to the member its discriminator selects, and counts each distinct
+  undeclared property name once.
 - Undiscriminated unions are always resolved by scoring the fields present in the payload. A payload v1 assigned to
   the first member that deserialized (`left-to-right`) may resolve to another member.
 - Property names are matched case-sensitively on read: a JSON field whose name differs from the schema's only in case
@@ -544,6 +552,9 @@ cancellation token, request and response envelopes, hook interfaces and `SDKHook
   key counts as undeclared for that member as for a member without additional properties, so on a tie the member
   declared first is selected and can drop the key. A member whose additional property value does not match `T` fails
   to deserialize and is not a candidate.
+- A constant property that is required and has a `default` is read as optional, and a nullable constant read as
+  `null` keeps its constant value and writes it back (`{"value":null}` is written as `{"value":"eq"}`). An absent
+  optional constant is written too when the model is serialized again (`{}` is written as `{"value":"eq"}`).
 - An optional nullable number with `format: decimal` is generated as `decimal?`, not `OptionalNullable<decimal>`: an
   unset value and `null` are both omitted. v1 does the same and logs a validation warning; csharpv2 logs none.
 - Usage examples write a date-time literal without an offset as `DateTime.Parse("…").ToUniversalTime()`, which reads
@@ -551,6 +562,8 @@ cancellation token, request and response envelopes, hook interfaces and `SDKHook
   another instant than the default.
 - Generated Arazzo tests that assert an optional nullable date or big integer list field of a response model directly
   compare the `OptionalNullable<T>` wrapper instead of its value, and fail.
+- Not optimised for allocations: each union level parses its JSON subtree again, request and response bodies pass
+  through `string`, each retry copies the request body, and each read of a constant property parses the wire value.
 - Generating with `-l csharpv2` into a directory without `gen.yaml` saves a `gen.yaml` without `templateVersion: v2`
   and an SDK that mixes the v2 layout with v1 models and does not compile; seed `templateVersion: v2` first.
 - A `templateVersion` that has no template (for example `v3`) generates the v1 SDK without a warning.

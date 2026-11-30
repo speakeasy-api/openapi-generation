@@ -142,6 +142,12 @@
   {{- if and $unknownMember (not $nullable)}}
             global::{{getModelNamespace ""}}.UnionScoring.RegisterNullAsUnknown(typeof({{$className}}));
   {{- end}}
+            global::{{getModelNamespace ""}}.UnionScoring.RegisterDiscriminator(typeof({{$className}}), {{sanitizeEnumValue $discriminator.TypePropertyName "string"}}, new (string, System.Type)[] {
+              {{- range $v := getUnionVariants .Local.Type}}
+                {{- range $v.DiscriminatorValues}}
+                ({{sanitizeEnumValue . "string"}}, typeof({{$v.CsType}})),
+                {{- end}}
+              {{- end}} });
             return new {{$className}}Converter(
               {{- range $i, $v := getUnionVariants .Local.Type}}
                 {{- if $i}},{{end}}

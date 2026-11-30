@@ -173,6 +173,7 @@ declare global {
   function requiredState(
     fieldDef: FieldDef,
   ): "Always" | "AllowNull" | "DisallowNull" | "Default";
+  function typeReferencesDeprecated(typeDef: TypeDef | undefined): boolean;
 
   // sanitization.ts (csharp v1)
   function isValueType(typeDef: TypeDef): boolean;

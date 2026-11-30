@@ -23,6 +23,18 @@ internal partial class ResolverApplicationContext : JsonSerializerContext
 {
 }
 
+public sealed class ResolverApplicationUnionModel
+{
+    public string? Name { get; set; }
+
+    public FormUnionObjectOrString? Value { get; set; }
+}
+
+[JsonSerializable(typeof(ResolverApplicationUnionModel))]
+internal partial class ResolverApplicationUnionContext : JsonSerializerContext
+{
+}
+
 public class JsonTypeInfoResolverShould
 {
     private static JsonSerializerOptions SdkFirst() =>
@@ -106,6 +118,76 @@ public class JsonTypeInfoResolverShould
         AssertJsonEqual(
             "{\"Count\":3,\"Extras\":{\"label\":\"l\"}}",
             Write(ApplicationFirst(), Read<ResolverApplicationModel>(ApplicationFirst(), json)));
+    }
+
+    [Fact]
+    public void KeepSdkContractsForUnionMembersOfDefaultModeApplicationContexts()
+    {
+        var options = new JsonSerializerOptions
+        {
+            TypeInfoResolver = JsonTypeInfoResolver.Combine(
+                JsonSerialization.TypeInfoResolver,
+                ResolverApplicationUnionContext.Default),
+        };
+        var value = FormUnionObjectOrString.CreateFormUnionObject(new FormUnionObject { Label = "l" });
+        var json = "{\"Name\":\"n\",\"Value\":" + JsonSerialization.Serialize(value) + "}";
+
+        AssertJsonEqual(json, Write(options, new ResolverApplicationUnionModel { Name = "n", Value = value }));
+        Assert.Equal("l", Read<ResolverApplicationUnionModel>(options, json).Value?.FormUnionObject?.Label);
+        Assert.Throws<JsonException>(() => Write(
+            options,
+            new ResolverApplicationUnionModel
+            {
+                Name = "n",
+                Value = FormUnionObjectOrString.CreateFormUnionObject(new FormUnionObject { Label = null! }),
+            }));
+    }
+
+    private static JsonSerializerOptions CaseInsensitive() =>
+        new JsonSerializerOptions
+        {
+            TypeInfoResolver = JsonSerialization.TypeInfoResolver,
+            PropertyNameCaseInsensitive = true,
+        };
+
+    [Fact]
+    public void ReadOpenUnionVariantWithDifferentlyCasedRequiredMember()
+    {
+        var union = Read<NestedObjectChoice>(
+            CaseInsensitive(),
+            "{\"VALUE\":{\"count\":1,\"name\":\"item\",\"extra\":true}}");
+
+        Assert.NotNull(union.ObjectOrMapWrapper);
+        Assert.Null(union.NamedItemWrapper);
+        var item = union.ObjectOrMapWrapper.Value.CountedItem;
+        Assert.NotNull(item);
+        Assert.Equal(1, item.Count);
+        Assert.Equal("item", item.Name);
+    }
+
+    [Fact]
+    public void ReadClosedUnionVariantWithDifferentlyCasedRequiredMember()
+    {
+        var union = Read<FormUnionObjectOrString>(CaseInsensitive(), "{\"LABEL\":\"l\",\"count\":2}");
+
+        Assert.Equal("l", union.FormUnionObject?.Label);
+        Assert.Equal(2, union.FormUnionObject?.Count);
+    }
+
+    [Fact]
+    public void ReadOpenDiscriminatedUnionWithDifferentlyCasedDiscriminator()
+    {
+        var union = Read<Choice>(CaseInsensitive(), "{\"KIND\":\"number\",\"number\":5}");
+
+        Assert.Equal(5, union.NumberChoice?.Number);
+    }
+
+    [Fact]
+    public void ReadClosedDiscriminatedUnionWithDifferentlyCasedDiscriminator()
+    {
+        var union = Read<UnionNullTaggedChoice>(CaseInsensitive(), "{\"KIND\":\"alpha\",\"value\":\"v\"}");
+
+        Assert.Equal("v", union.UnionNullAlpha?.Value);
     }
 
     public static TheoryData<string> Configurations() => new TheoryData<string> { "sdk", "resolver", "sdk-first" };
