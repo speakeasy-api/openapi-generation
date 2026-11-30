@@ -645,6 +645,705 @@ actions:
           - $ref: "#/components/schemas/IsUnknown"
           - $ref: "#/components/schemas/Unknown"
         x-speakeasy-unknown-values: allow
+      CountedItem:
+        type: object
+        properties:
+          count:
+            type: integer
+          name:
+            type: string
+          note:
+            type: string
+      ObjectOrMap:
+        oneOf:
+          - $ref: "#/components/schemas/CountedItem"
+          - type: object
+            additionalProperties: true
+      NamedItem:
+        type: object
+        required:
+          - name
+        properties:
+          name:
+            type: string
+      ObjectOrMapWrapper:
+        type: object
+        required:
+          - value
+        properties:
+          value:
+            $ref: "#/components/schemas/ObjectOrMap"
+      NamedItemWrapper:
+        type: object
+        required:
+          - value
+        properties:
+          value:
+            $ref: "#/components/schemas/NamedItem"
+      NestedObjectChoice:
+        oneOf:
+          - $ref: "#/components/schemas/ObjectOrMapWrapper"
+          - $ref: "#/components/schemas/NamedItemWrapper"
+      CountedItemContainer:
+        type: object
+        properties:
+          value:
+            $ref: "#/components/schemas/CountedItem"
+          entries:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/CountedItem"
+      NamedItemContainer:
+        type: object
+        properties:
+          value:
+            $ref: "#/components/schemas/NamedItem"
+          entries:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/NamedItem"
+          alive:
+            type: boolean
+      ItemContainerChoice:
+        oneOf:
+          - $ref: "#/components/schemas/CountedItemContainer"
+          - $ref: "#/components/schemas/NamedItemContainer"
+      SelectionName:
+        type: object
+        properties:
+          name:
+            type: string
+      SelectionNameCopy:
+        type: object
+        properties:
+          name:
+            type: string
+      SelectionNameNote:
+        type: object
+        properties:
+          name:
+            type: string
+          note:
+            type: string
+      SelectionLooseItem:
+        type: object
+        properties:
+          item: {}
+      SelectionLooseItemWithExtras:
+        type: object
+        properties:
+          item: {}
+          first:
+            type: string
+          second:
+            type: string
+      SelectionTypedItem:
+        type: object
+        properties:
+          item:
+            $ref: "#/components/schemas/SelectionName"
+      SelectionKindPair:
+        type: object
+        properties:
+          value:
+            $ref: "#/components/schemas/KindChoice"
+          other:
+            $ref: "#/components/schemas/KindChoice"
+      SelectionMatchedOverOverflow:
+        description: The later variant matches more declared properties and has more undeclared ones.
+        oneOf:
+          - $ref: "#/components/schemas/SelectionLooseItem"
+          - $ref: "#/components/schemas/SelectionTypedItem"
+      SelectionOverflowOverMissing:
+        description: The later variant has fewer undeclared properties and more missing ones.
+        oneOf:
+          - $ref: "#/components/schemas/SelectionTypedItem"
+          - $ref: "#/components/schemas/SelectionLooseItemWithExtras"
+      SelectionMissingOverOrder:
+        description: The later variant has fewer missing properties.
+        oneOf:
+          - $ref: "#/components/schemas/SelectionNameNote"
+          - $ref: "#/components/schemas/SelectionName"
+      SelectionTie:
+        description: Variants with the same shape, resolved by declaration order.
+        oneOf:
+          - $ref: "#/components/schemas/SelectionName"
+          - $ref: "#/components/schemas/SelectionNameCopy"
+      SelectionTieReversed:
+        description: The variants of SelectionTie in the opposite declaration order.
+        oneOf:
+          - $ref: "#/components/schemas/SelectionNameCopy"
+          - $ref: "#/components/schemas/SelectionName"
+      SelectionKnownOverUnknown:
+        description: The later variant holds more unknown nested values than the earlier one, which is itself unknown.
+        oneOf:
+          - $ref: "#/components/schemas/KindChoice"
+          - $ref: "#/components/schemas/SelectionKindPair"
+      UnionSelectionOrder:
+        type: object
+        properties:
+          matchedOverOverflow:
+            $ref: "#/components/schemas/SelectionMatchedOverOverflow"
+          overflowOverMissing:
+            $ref: "#/components/schemas/SelectionOverflowOverMissing"
+          missingOverOrder:
+            $ref: "#/components/schemas/SelectionMissingOverOrder"
+          tie:
+            $ref: "#/components/schemas/SelectionTie"
+          tieReversed:
+            $ref: "#/components/schemas/SelectionTieReversed"
+          knownOverUnknown:
+            $ref: "#/components/schemas/SelectionKnownOverUnknown"
+      KindA:
+        type: object
+        required:
+          - kind
+        properties:
+          kind:
+            type: string
+            const: a
+          name:
+            type: string
+          mode:
+            type: string
+            default: fast
+      KindB:
+        type: object
+        required:
+          - kind
+        properties:
+          kind:
+            type: string
+            const: b
+          name:
+            type: string
+      KindChoice:
+        oneOf:
+          - $ref: "#/components/schemas/KindA"
+          - $ref: "#/components/schemas/KindB"
+          - type: string
+      KindChoiceReversed:
+        oneOf:
+          - $ref: "#/components/schemas/KindB"
+          - $ref: "#/components/schemas/KindA"
+          - type: string
+      ClosedKindChoice:
+        oneOf:
+          - title: ClosedKindA
+            type: object
+            required:
+              - kind
+            properties:
+              kind:
+                type: string
+                const: a
+          - title: ClosedKindB
+            type: object
+            required:
+              - kind
+            properties:
+              kind:
+                type: string
+                const: b
+          - type: string
+        x-speakeasy-unknown-values: disallow
+      KindOrMap:
+        oneOf:
+          - $ref: "#/components/schemas/KindA"
+          - $ref: "#/components/schemas/KindB"
+          - type: object
+            additionalProperties: true
+      OptionalKind:
+        type: object
+        properties:
+          kind:
+            type: string
+            const: c
+          name:
+            type: string
+      DefaultedKind:
+        type: object
+        required:
+          - kind
+        properties:
+          kind:
+            type: string
+            const: d
+            default: d
+      ConflictingDefaultKind:
+        type: object
+        required:
+          - kind
+        properties:
+          kind:
+            type: string
+            const: e
+            default: z
+      ConflictingDefaultKindOrMap:
+        oneOf:
+          - $ref: "#/components/schemas/ConflictingDefaultKind"
+          - type: object
+            additionalProperties: true
+      QuotedText:
+        type: object
+        required:
+          - text
+        properties:
+          text:
+            type: string
+            const: "say \"hi\" \\ é"
+      QuotedTextOrMap:
+        oneOf:
+          - $ref: "#/components/schemas/QuotedText"
+          - type: object
+            additionalProperties: true
+      FlagOn:
+        type: object
+        required:
+          - flag
+        properties:
+          flag:
+            type: boolean
+            const: true
+      FlagOff:
+        type: object
+        required:
+          - flag
+        properties:
+          flag:
+            type: boolean
+            const: false
+      FlagChoice:
+        oneOf:
+          - $ref: "#/components/schemas/FlagOn"
+          - $ref: "#/components/schemas/FlagOff"
+          - type: object
+            additionalProperties: true
+      LevelZero:
+        type: object
+        required:
+          - level
+        properties:
+          level:
+            type: integer
+            const: 0
+      LevelOne:
+        type: object
+        required:
+          - level
+        properties:
+          level:
+            type: integer
+            const: 1
+      LevelChoice:
+        oneOf:
+          - $ref: "#/components/schemas/LevelZero"
+          - $ref: "#/components/schemas/LevelOne"
+          - type: object
+            additionalProperties: true
+      RatioLow:
+        type: object
+        required:
+          - ratio
+        properties:
+          ratio:
+            type: number
+            const: 1.5
+      RatioHigh:
+        type: object
+        required:
+          - ratio
+        properties:
+          ratio:
+            type: number
+            const: 2.5
+      RatioChoice:
+        oneOf:
+          - $ref: "#/components/schemas/RatioLow"
+          - $ref: "#/components/schemas/RatioHigh"
+          - type: object
+            additionalProperties: true
+      KindHolderA:
+        type: object
+        properties:
+          child:
+            $ref: "#/components/schemas/KindA"
+          items:
+            type: array
+            items:
+              $ref: "#/components/schemas/KindA"
+          entries:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/KindA"
+          maybe:
+            oneOf:
+              - type: "null"
+              - $ref: "#/components/schemas/KindA"
+      KindHolderB:
+        type: object
+        properties:
+          child:
+            $ref: "#/components/schemas/KindB"
+          items:
+            type: array
+            items:
+              $ref: "#/components/schemas/KindB"
+          entries:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/KindB"
+          maybe:
+            oneOf:
+              - type: "null"
+              - $ref: "#/components/schemas/KindB"
+      KindHolderChoice:
+        oneOf:
+          - $ref: "#/components/schemas/KindHolderA"
+          - $ref: "#/components/schemas/KindHolderB"
+          - type: object
+            additionalProperties: true
+      KindNodeA:
+        type: object
+        required:
+          - kind
+        properties:
+          kind:
+            type: string
+            const: a
+          next:
+            $ref: "#/components/schemas/KindNodeA"
+      KindNodeB:
+        type: object
+        required:
+          - kind
+        properties:
+          kind:
+            type: string
+            const: b
+          next:
+            $ref: "#/components/schemas/KindNodeB"
+      KindNodeChoice:
+        oneOf:
+          - $ref: "#/components/schemas/KindNodeA"
+          - $ref: "#/components/schemas/KindNodeB"
+          - type: object
+            additionalProperties: true
+      RichKindA:
+        type: object
+        required:
+          - kind
+        properties:
+          kind:
+            type: string
+            const: a
+          name:
+            type: string
+          note:
+            type: string
+      LeanKindB:
+        type: object
+        required:
+          - kind
+        properties:
+          kind:
+            type: string
+            const: b
+      InnerKindChoice:
+        oneOf:
+          - $ref: "#/components/schemas/RichKindA"
+          - $ref: "#/components/schemas/LeanKindB"
+          - type: string
+      InnerKindWrapper:
+        type: object
+        required:
+          - value
+        properties:
+          value:
+            $ref: "#/components/schemas/InnerKindChoice"
+      LooseNote:
+        type: object
+        properties:
+          name:
+            type: string
+          note:
+            type: string
+      LooseNoteWrapper:
+        type: object
+        required:
+          - value
+        properties:
+          value:
+            $ref: "#/components/schemas/LooseNote"
+          alive:
+            type: boolean
+      WrappedKindChoice:
+        oneOf:
+          - $ref: "#/components/schemas/InnerKindWrapper"
+          - $ref: "#/components/schemas/LooseNoteWrapper"
+      TagData:
+        type: object
+        properties:
+          a:
+            type: string
+          b:
+            type: string
+      Rich:
+        type: object
+        required:
+          - id
+        properties:
+          id:
+            type: string
+          name:
+            type: string
+          meta:
+            $ref: "#/components/schemas/TagData"
+      RichOrMap:
+        oneOf:
+          - $ref: "#/components/schemas/Rich"
+          - type: object
+            additionalProperties: true
+      FallbackWrapper:
+        type: object
+        required:
+          - value
+        properties:
+          value:
+            $ref: "#/components/schemas/RichOrMap"
+      Loose:
+        type: object
+        required:
+          - name
+        properties:
+          name:
+            type: string
+          meta:
+            type: object
+            additionalProperties: true
+      TypedWrapper:
+        type: object
+        required:
+          - value
+        properties:
+          value:
+            $ref: "#/components/schemas/Loose"
+          alive:
+            type: boolean
+      WrapperChoice:
+        oneOf:
+          - $ref: "#/components/schemas/FallbackWrapper"
+          - $ref: "#/components/schemas/TypedWrapper"
+      OpenKindHolder:
+        type: object
+        required:
+          - value
+        properties:
+          value:
+            $ref: "#/components/schemas/KindChoice"
+      OpenKindHolderOrMap:
+        oneOf:
+          - $ref: "#/components/schemas/OpenKindHolder"
+          - type: object
+            additionalProperties: true
+      TaggedLevelA:
+        type: object
+        required:
+          - tag
+          - level
+        properties:
+          tag:
+            type: string
+          level:
+            type: integer
+            const: 1
+      TaggedLevelB:
+        type: object
+        required:
+          - tag
+          - level
+        properties:
+          tag:
+            type: string
+          level:
+            type: integer
+            const: 2
+      TaggedLevel:
+        oneOf:
+          - $ref: "#/components/schemas/TaggedLevelA"
+          - $ref: "#/components/schemas/TaggedLevelB"
+        discriminator:
+          propertyName: tag
+          mapping:
+            a: "#/components/schemas/TaggedLevelA"
+            b: "#/components/schemas/TaggedLevelB"
+      TaggedLevelHolder:
+        type: object
+        required:
+          - item
+        properties:
+          item:
+            $ref: "#/components/schemas/TaggedLevel"
+      TaggedLevelHolderOrMap:
+        oneOf:
+          - $ref: "#/components/schemas/TaggedLevelHolder"
+          - type: object
+            additionalProperties: true
+      LevelDetailOne:
+        type: object
+        required:
+          - level
+        properties:
+          level:
+            type: integer
+            const: 1
+      LevelDetailTwo:
+        type: object
+        required:
+          - level
+        properties:
+          level:
+            type: integer
+            const: 2
+      KindChoiceListHolder:
+        type: object
+        properties:
+          kinds:
+            type: array
+            items:
+              $ref: "#/components/schemas/InnerKindChoice"
+          riches:
+            type: array
+            items:
+              $ref: "#/components/schemas/RichOrMap"
+      LooseListHolder:
+        type: object
+        properties:
+          kinds:
+            type: array
+            items:
+              $ref: "#/components/schemas/LooseNote"
+          riches:
+            type: array
+            items:
+              $ref: "#/components/schemas/Loose"
+          alive:
+            type: boolean
+      ListHolderChoice:
+        oneOf:
+          - $ref: "#/components/schemas/KindChoiceListHolder"
+          - $ref: "#/components/schemas/LooseListHolder"
+      KindChoiceMapHolder:
+        type: object
+        properties:
+          kinds:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/InnerKindChoice"
+          riches:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/RichOrMap"
+      LooseMapHolder:
+        type: object
+        properties:
+          kinds:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/LooseNote"
+          riches:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/Loose"
+          alive:
+            type: boolean
+      MapHolderChoice:
+        oneOf:
+          - $ref: "#/components/schemas/KindChoiceMapHolder"
+          - $ref: "#/components/schemas/LooseMapHolder"
+      Stamped:
+        type: object
+        required:
+          - at
+        properties:
+          at:
+            type: string
+            format: date-time
+            const: "2020-01-01T00:00:00Z"
+          day:
+            type: string
+            format: date
+            const: "2020-01-02"
+      StampedOrMap:
+        oneOf:
+          - $ref: "#/components/schemas/Stamped"
+          - type: object
+            additionalProperties: true
+      CodedFailureA:
+        type: object
+        required:
+          - code
+          - detail
+        properties:
+          code:
+            type: integer
+            const: 7
+          detail:
+            $ref: "#/components/schemas/LevelDetailOne"
+      CodedFailureB:
+        type: object
+        required:
+          - code
+          - detail
+        properties:
+          code:
+            type: integer
+            const: 7
+          detail:
+            $ref: "#/components/schemas/LevelDetailTwo"
+      ConstUnionChoices:
+        type: object
+        properties:
+          kind:
+            $ref: "#/components/schemas/KindChoice"
+          kindReversed:
+            $ref: "#/components/schemas/KindChoiceReversed"
+          closedKind:
+            $ref: "#/components/schemas/ClosedKindChoice"
+          kindOrMap:
+            $ref: "#/components/schemas/KindOrMap"
+          optionalKind:
+            $ref: "#/components/schemas/OptionalKind"
+          defaultedKind:
+            $ref: "#/components/schemas/DefaultedKind"
+          conflictingDefault:
+            $ref: "#/components/schemas/ConflictingDefaultKindOrMap"
+          quotedText:
+            $ref: "#/components/schemas/QuotedTextOrMap"
+          flag:
+            $ref: "#/components/schemas/FlagChoice"
+          level:
+            $ref: "#/components/schemas/LevelChoice"
+          ratio:
+            $ref: "#/components/schemas/RatioChoice"
+          holder:
+            $ref: "#/components/schemas/KindHolderChoice"
+          node:
+            $ref: "#/components/schemas/KindNodeChoice"
+          wrappedKind:
+            $ref: "#/components/schemas/WrappedKindChoice"
+          wrapper:
+            $ref: "#/components/schemas/WrapperChoice"
+          openHolder:
+            $ref: "#/components/schemas/OpenKindHolderOrMap"
+          taggedLevel:
+            $ref: "#/components/schemas/TaggedLevelHolderOrMap"
+          listHolder:
+            $ref: "#/components/schemas/ListHolderChoice"
+          mapHolder:
+            $ref: "#/components/schemas/MapHolderChoice"
+          stamped:
+            $ref: "#/components/schemas/StampedOrMap"
       WorkItemStatus:
         type: string
         description: A closed enum whose wire values differ from their member names.
@@ -1019,6 +1718,66 @@ actions:
                 application/json:
                   schema:
                     $ref: "#/components/schemas/OpenUnionHelperNameCollision"
+      /anything/nestedObjectChoice:
+        get:
+          operationId: nestedObjectChoiceGet
+          description: Returns competing object shapes with a nested object or free-form map.
+          tags:
+            - unions
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/NestedObjectChoice"
+      /anything/itemContainerChoice:
+        get:
+          operationId: itemContainerChoiceGet
+          description: Returns a union with competing object and dictionary value shapes.
+          tags:
+            - unions
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/ItemContainerChoice"
+      /anything/unionSelectionOrder:
+        get:
+          operationId: unionSelectionOrderGet
+          description: Returns undiscriminated unions whose variants differ in a single selection criterion.
+          tags:
+            - unions
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/UnionSelectionOrder"
+      /anything/constUnionChoices:
+        get:
+          operationId: constUnionChoicesGet
+          description: Returns unions whose object variants differ by constant property values.
+          tags:
+            - unions
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/ConstUnionChoices"
+            "400":
+              description: Bad Request
+              content:
+                application/json:
+                  schema:
+                    oneOf:
+                      - $ref: "#/components/schemas/CodedFailureA"
+                      - $ref: "#/components/schemas/CodedFailureB"
       /anything/widgets/{widgetId}/optionalMultipart:
         put:
           operationId: optionalWrappedMultipartBody
@@ -1732,3 +2491,262 @@ actions:
                 application/json:
                   schema:
                     $ref: "#/components/schemas/InheritedMemberNamesError"
+  - target: $.components.schemas
+    update:
+      ActivityNote:
+        x-speakeasy-name-override: ActivityNote
+        type: object
+        required:
+          - type
+        properties:
+          type:
+            type: string
+            const: note
+          text:
+            type: string
+      ActivityOutput:
+        x-speakeasy-name-override: ActivityOutput
+        type: object
+        required:
+          - type
+        properties:
+          type:
+            type: string
+            const: output
+          summary:
+            type: string
+      ActivityStep:
+        oneOf:
+          - $ref: "#/components/schemas/ActivityNote"
+          - $ref: "#/components/schemas/ActivityOutput"
+        x-speakeasy-unknown-values: allow
+      ActivityOrContentList:
+        description: >
+          Lists of two open discriminated unions. An item whose discriminator value only the second union maps
+          reads as Unknown in the first, so the list of the second union is selected.
+        oneOf:
+          - type: array
+            items:
+              $ref: "#/components/schemas/ActivityStep"
+          - type: array
+            items:
+              $ref: "#/components/schemas/SimpleContent"
+      EnvelopeStepHolder:
+        x-speakeasy-name-override: EnvelopeStepHolder
+        type: object
+        required:
+          - step
+        properties:
+          step:
+            $ref: "#/components/schemas/ActivityStep"
+      EnvelopeItem:
+        x-speakeasy-name-override: EnvelopeItem
+        oneOf:
+          - type: string
+          - type: integer
+          - $ref: "#/components/schemas/EnvelopeStepHolder"
+        x-speakeasy-unknown-values: allow
+      EnvelopeBox:
+        x-speakeasy-name-override: EnvelopeBox
+        type: object
+        required:
+          - kind
+          - item
+        properties:
+          kind:
+            type: string
+            const: box
+          item:
+            $ref: "#/components/schemas/EnvelopeItem"
+      EnvelopeOther:
+        x-speakeasy-name-override: EnvelopeOther
+        type: object
+        required:
+          - kind
+        properties:
+          kind:
+            type: string
+            const: other
+      Envelope:
+        x-speakeasy-name-override: Envelope
+        oneOf:
+          - $ref: "#/components/schemas/EnvelopeBox"
+          - $ref: "#/components/schemas/EnvelopeOther"
+        discriminator:
+          propertyName: kind
+          mapping:
+            box: "#/components/schemas/EnvelopeBox"
+            other: "#/components/schemas/EnvelopeOther"
+        x-speakeasy-unknown-values: allow
+      EnvelopeRecord:
+        x-speakeasy-name-override: EnvelopeRecord
+        type: object
+        required:
+          - kind
+          - item
+        properties:
+          kind:
+            type: string
+          item: {}
+      EnvelopeOrRecordList:
+        description: >
+          Lists whose first alternative nests unions several levels deep: a discriminated union whose variant holds an
+          undiscriminated union, whose object variant holds another discriminated union. An Unknown value at any of
+          those levels makes the list of records the better fit.
+        oneOf:
+          - type: array
+            items:
+              $ref: "#/components/schemas/Envelope"
+          - type: array
+            items:
+              $ref: "#/components/schemas/EnvelopeRecord"
+  - target: $.paths
+    update:
+      /anything/activityOrContentList:
+        get:
+          operationId: activityOrContentListGet
+          description: Returns a union of lists of discriminated unions.
+          tags:
+            - unions
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/ActivityOrContentList"
+      /anything/envelopeOrRecordList:
+        get:
+          operationId: envelopeOrRecordListGet
+          description: Returns a union of lists whose items nest discriminated and undiscriminated unions.
+          tags:
+            - unions
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/EnvelopeOrRecordList"
+  - target: $.components.schemas
+    update:
+      StampedFailure:
+        type: object
+        description: >-
+          An error response with a required date-time constant, an optional
+          date constant and an optional date-time constant with a non-zero UTC
+          offset, read into settable properties.
+        required:
+          - at
+        properties:
+          at:
+            type: string
+            format: date-time
+            const: "2020-01-01T00:00:00Z"
+          day:
+            type: string
+            format: date
+            const: "2020-01-02"
+          offsetAt:
+            type: string
+            format: date-time
+            const: "2020-01-01T03:00:00+03:00"
+          message:
+            type: string
+      PreciseConsts:
+        x-speakeasy-include: true
+        type: object
+        description: >-
+          Constants whose schema spelling is not the default write of their
+          type: a float with more digits than single precision keeps, and a
+          big integer string with leading zeros.
+        properties:
+          ratio:
+            type: number
+            format: float
+            const: 1.23456789
+          count:
+            type: string
+            format: bigint
+            const: "0007"
+      OffsetStamped:
+        x-speakeasy-include: true
+        type: object
+        description: >-
+          A date-time constant with a non-zero UTC offset, written with its
+          schema spelling in every time zone.
+        required:
+          - at
+        properties:
+          at:
+            type: string
+            format: date-time
+            const: "2020-01-01T03:00:00+03:00"
+      NullableOpenKindHolder:
+        x-speakeasy-include: true
+        type: object
+        description: >-
+          A required nullable open union, written as null when it carries a
+          JSON null.
+        required:
+          - value
+        properties:
+          value:
+            anyOf:
+              - $ref: "#/components/schemas/KindChoice"
+              - type: "null"
+      TaggedConstA:
+        type: object
+        required:
+          - kind
+          - level
+        properties:
+          kind:
+            type: string
+            const: a
+          level:
+            type: integer
+            const: 1
+          note:
+            type: ["string", "null"]
+            const: fixed
+      TaggedConstB:
+        type: object
+        required:
+          - kind
+        properties:
+          kind:
+            type: string
+            const: b
+      TaggedConstChoice:
+        x-speakeasy-include: true
+        description: >-
+          A discriminated union whose selected variant has a further required
+          constant and a nullable constant.
+        oneOf:
+          - $ref: "#/components/schemas/TaggedConstA"
+          - $ref: "#/components/schemas/TaggedConstB"
+        discriminator:
+          propertyName: kind
+          mapping:
+            a: "#/components/schemas/TaggedConstA"
+            b: "#/components/schemas/TaggedConstB"
+  - target: $.paths
+    update:
+      /anything/stampedFailure:
+        get:
+          operationId: stampedFailureGet
+          description: >-
+            Returns an error response whose date and date-time constants must
+            round-trip with their schema spelling.
+          tags:
+            - unions
+          responses:
+            "200":
+              description: OK
+            "409":
+              description: Conflict
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/StampedFailure"

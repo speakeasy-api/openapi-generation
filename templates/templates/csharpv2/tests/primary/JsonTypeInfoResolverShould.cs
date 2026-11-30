@@ -108,6 +108,53 @@ public class JsonTypeInfoResolverShould
             Write(ApplicationFirst(), Read<ResolverApplicationModel>(ApplicationFirst(), json)));
     }
 
+    private static JsonSerializerOptions CaseInsensitive() =>
+        new JsonSerializerOptions
+        {
+            TypeInfoResolver = JsonSerialization.TypeInfoResolver,
+            PropertyNameCaseInsensitive = true,
+        };
+
+    [Fact]
+    public void ReadOpenUnionVariantWithDifferentlyCasedRequiredMember()
+    {
+        var union = Read<NestedObjectChoice>(
+            CaseInsensitive(),
+            "{\"VALUE\":{\"count\":1,\"name\":\"item\",\"extra\":true}}");
+
+        Assert.NotNull(union.ObjectOrMapWrapper);
+        Assert.Null(union.NamedItemWrapper);
+        var item = union.ObjectOrMapWrapper.Value.CountedItem;
+        Assert.NotNull(item);
+        Assert.Equal(1, item.Count);
+        Assert.Equal("item", item.Name);
+    }
+
+    [Fact]
+    public void ReadClosedUnionVariantWithDifferentlyCasedRequiredMember()
+    {
+        var union = Read<FormUnionObjectOrString>(CaseInsensitive(), "{\"LABEL\":\"l\",\"count\":2}");
+
+        Assert.Equal("l", union.FormUnionObject?.Label);
+        Assert.Equal(2, union.FormUnionObject?.Count);
+    }
+
+    [Fact]
+    public void ReadOpenDiscriminatedUnionWithDifferentlyCasedDiscriminator()
+    {
+        var union = Read<Choice>(CaseInsensitive(), "{\"KIND\":\"number\",\"number\":5}");
+
+        Assert.Equal(5, union.NumberChoice?.Number);
+    }
+
+    [Fact]
+    public void ReadClosedDiscriminatedUnionWithDifferentlyCasedDiscriminator()
+    {
+        var union = Read<UnionNullTaggedChoice>(CaseInsensitive(), "{\"KIND\":\"alpha\",\"value\":\"v\"}");
+
+        Assert.Equal("v", union.UnionNullAlpha?.Value);
+    }
+
     public static TheoryData<string> Configurations() => new TheoryData<string> { "sdk", "resolver", "sdk-first" };
 
     private static T ReadWith<T>(string configuration, string json) =>

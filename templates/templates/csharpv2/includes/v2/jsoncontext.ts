@@ -712,6 +712,135 @@ function collectNullCheckedTypes(): NullCheckedType[] {
   return result;
 }
 
+interface ConstFieldsType {
+  Type: string;
+  Deprecated: boolean;
+  Fields: {
+    JsonName: string;
+    Member: string;
+    Value: string;
+    IntegralToken: string;
+    Required: boolean;
+    Nullable: boolean;
+    WriteLiteral: boolean;
+  }[];
+}
+
+const LITERAL_WRITE_CONST_TYPES = [
+  "date",
+  "date-time",
+  "decimal",
+  "float32",
+  "bigint",
+];
+
+const STRING_WIRE_CONST_TYPES = ["string", "date", "date-time"];
+const NUMBER_WIRE_CONST_TYPES = [
+  "integer",
+  "int32",
+  "bigint",
+  "number",
+  "float32",
+  "decimal",
+];
+const INTEGRAL_CONST_TYPES = ["integer", "int32", "bigint"];
+const JSON_NUMBER = /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/;
+
+function csharpStringLiteralContent(value: string): string {
+  return value.replace(/[\\"\u0000-\u001f\u0085\u2028\u2029]/g, (c) =>
+    c === "\\" || c === '"'
+      ? `\\${c}`
+      : `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
+}
+
+function constWireKind(field: FieldDef): string {
+  const kind = field.Type.Type?.toString() ?? "";
+  return kind === "enum" ? field.Type.Enum?.Type?.Type?.toString() ?? "" : kind;
+}
+
+function constWireToken(field: FieldDef): { json: string; integral: string } {
+  const value = field.Const!.Value;
+  if (value === null || value === undefined)
+    return { json: "null", integral: "" };
+
+  let kind = constWireKind(field);
+  if (kind === "any") {
+    kind =
+      typeof value === "boolean"
+        ? "boolean"
+        : typeof value === "number"
+        ? "number"
+        : "string";
+  }
+  const stringWire =
+    STRING_WIRE_CONST_TYPES.includes(kind) ||
+    ((kind === "bigint" || kind === "decimal") &&
+      field.Type.Format === "string");
+
+  if (stringWire && typeof value !== "object") {
+    return { json: JSON.stringify(`${value}`), integral: "" };
+  }
+  if (kind === "boolean" && typeof value === "boolean") {
+    return { json: `${value}`, integral: "" };
+  }
+  if (NUMBER_WIRE_CONST_TYPES.includes(kind) && typeof value !== "object") {
+    const json = `${value}`;
+    if (JSON_NUMBER.test(json)) {
+      const integral =
+        INTEGRAL_CONST_TYPES.includes(kind) && /^-?\d+$/.test(json)
+          ? json.replace(/^-0$/, "0")
+          : "";
+      return { json, integral };
+    }
+  }
+  throw new Error(
+    `unsupported const value '${JSON.stringify(
+      value,
+    )}' of type '${kind}' for field '${field.OriginalName}'`,
+  );
+}
+
+function collectConstFieldsTypes(): ConstFieldsType[] {
+  const result: ConstFieldsType[] = [];
+  forEachJsonObjectType((t, type) => {
+    const className = sanitizeClassName(t.Name, false);
+    const constFields = (t.Fields ?? []).filter((f) => {
+      const annotation = getJsonAnnotation(f);
+      return (
+        f.Const !== undefined &&
+        f.Const !== null &&
+        annotation !== undefined &&
+        !annotation.Ignore &&
+        !f.IsAdditionalProperties
+      );
+    });
+    const fields = constFields.map((f) => {
+      const token = constWireToken(f);
+      return {
+        JsonName: jsonFieldNameLiteral(getJsonAnnotation(f)!),
+        Member: sanitizeFieldName(f.Name, className),
+        Value: csharpStringLiteralContent(token.json),
+        IntegralToken: token.integral ? `"${token.integral}"` : "null",
+        Required: !f.Optional,
+        Nullable: f.Nullable,
+        WriteLiteral: LITERAL_WRITE_CONST_TYPES.includes(constWireKind(f)),
+      };
+    });
+    if (fields.length > 0)
+      result.push({
+        Type: type,
+        Deprecated:
+          jsonTypeReferencesDeprecated(type) ||
+          constFields.some(
+            (f) => f.Comments?.Deprecated || typeReferencesDeprecated(f.Type),
+          ),
+        Fields: fields,
+      });
+  });
+  return result;
+}
+
 function getJsonContextJobs(types: { Type: string; Name: string }[]): Job[] {
   const className = getJsonContextClassName();
   return [
@@ -748,6 +877,7 @@ function getJsonOptionsJobs(): Job[] {
         ),
         NumberHandling: JSON_NUMBER_HANDLING,
         NullCheckedTypes: collectNullCheckedTypes(),
+        ConstFieldsTypes: collectConstFieldsTypes(),
         AdditionalPropertiesTypes: collectAdditionalPropertiesTypes(),
         HasOpenUnion: hasAnyOpenUnion(),
       },

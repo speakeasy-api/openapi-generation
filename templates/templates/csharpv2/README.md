@@ -308,6 +308,11 @@ keeps its v1 meaning.
   exception of a body that cannot be deserialized is a `System.Text.Json.JsonException`.
 - Requests are validated for presence too: serializing a model whose required, non-nullable property is `null` throws
   `JsonException`, so the operation fails before the request is sent. v1 sent the request without the property.
+- Schema constants are validated on read: a property with a `const` accepts only that JSON value, and `null` only when
+  the property is nullable. A required constant must be present. A lenient SDK (`schemaValidation: lenient`) falls
+  back to the constant's value. v1 accepted any value. Date, date-time, decimal, float and big-integer constants
+  written as JSON keep the schema's spelling, so a model reads back what it writes. Date-time constants sent as query
+  or header parameters use the ordinary UTC parameter formatting (`2024-01-02T03:04:05.0000000Z`).
 - Undiscriminated unions are always resolved by scoring the fields present in the payload. A payload v1 assigned to
   the first member that deserialized (`left-to-right`) may resolve to another member.
 - An additional-properties key equal to a declared property's JSON name, ignoring case, is dropped on read; on write
@@ -329,3 +334,5 @@ cancellation token, request and response envelopes, hook interfaces and `SDKHook
 - When a union variant declares typed additional properties, union selection counts each additional key as one
   undeclared property without scoring its value against `T`. A value that does not match `T` still fails when that
   variant is deserialized.
+- A constant property that is required and has a `default` is read as optional, and a nullable constant read as
+  `null` keeps its constant value.
