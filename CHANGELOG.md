@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.969.6] - 2026-11-30
+### :wrench: Chores
+- [`b19b68a`](https://github.com/speakeasy-api/openapi-generation/commit/b19b68a4c7cf6587b80d3f16f6876b7121add1b0) - scope later-pass template helpers per target ([#253](https://github.com/speakeasy-api/openapi-generation/pull/253)) *(commit by [@AshGodfrey](https://github.com/AshGodfrey))*
+
+
 ## [v2.969.5] - 2026-11-30
 ### :wrench: Chores
 - [`2a93058`](https://github.com/speakeasy-api/openapi-generation/commit/2a93058eeed661830d446b0b3e15c2de94d769aa) - update easytemplate and template engine options ([#252](https://github.com/speakeasy-api/openapi-generation/pull/252)) *(commit by [@AshGodfrey](https://github.com/AshGodfrey))*
@@ -21235,3 +21240,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [v2.969.3]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.2...v2.969.3
 [v2.969.4]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.3...v2.969.4
 [v2.969.5]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.4...v2.969.5
+[v2.969.6]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.5...v2.969.6
