@@ -976,7 +976,9 @@ function templateEnumValue(
   if (getEnumFormat(fieldDef.Type) === "union") {
     const val = `${fieldDef.Type.Enum.Values[idx]}`;
 
-    return getEnumDataType(fieldDef.Type) === "number" ? val : `"${val}"`;
+    return getEnumDataType(fieldDef.Type) === "number"
+      ? val
+      : `"${val}"`.replaceAll("{{", `{{"{{"}}`);
   }
 
   let names = getEnumNames(fieldDef.Type);

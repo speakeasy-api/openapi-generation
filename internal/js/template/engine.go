@@ -122,7 +122,7 @@ func New(ctx context.Context, target types.Target, cfg Config) *Engine {
 		easytemplate.WithSearchLocations(searchLocations),
 		easytemplate.WithJSFuncs(getJSFuncs(ctx, target, cfg)),
 		easytemplate.WithFileScriptsOnly(),
-		easytemplate.WithLaterPassFuncs(laterPassTmplFuncs...),
+		easytemplate.WithLaterPassFuncs(laterPassTmplFuncs[target.Template]...),
 		easytemplate.WithJSFiles(map[string]string{
 			"faker":       faker.JS,
 			"jsonpointer": jsonpointer.JS,
@@ -931,17 +931,19 @@ func getSymbolCasingOverrides(cfg Config) []string {
 }
 
 // A template function emitted for evaluation on a recursive pass must be
-// listed here.
-var laterPassTmplFuncs = []string{
-	"addImport",
-	"constants",
-	"templateCircularImports",
-	"templateImports",
-	"templateLazyImports",
-	"templateModelImports",
-	"templateRecursiveImports",
-	"templateSDKImports",
-	"templateUsageImports",
+// listed here under the template that emits it.
+var laterPassTmplFuncs = map[string][]string{
+	"cli":            {"templateImports"},
+	"csharp":         {"templateUsageImports"},
+	"go":             {"addImport", "templateImports"},
+	"javav2":         {"templateImports"},
+	"mcp-typescript": {"templateImports"},
+	"mockserver":     {"templateImports"},
+	"php":            {"templateImports", "templateModelImports", "templateSDKImports", "templateUsageImports"},
+	"pythonv2":       {"templateCircularImports", "templateImports", "templateLazyImports"},
+	"ruby":           {"templateRecursiveImports"},
+	"terraform":      {"templateImports"},
+	"typescriptv2":   {"constants", "templateImports"},
 }
 
 // cachedSprigFuncs is computed once since the sprig func map is deterministic
