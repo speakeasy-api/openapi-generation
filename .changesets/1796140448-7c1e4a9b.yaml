@@ -1,0 +1,10 @@
+id: 1796140448-7c1e4a9b
+features:
+    - core
+targets:
+    - mcp-typescript
+type: fix
+bump: patch
+description: add a cross-spawn override floor of 7.1.0 so generated MCP servers pick up the Windows batch file command injection fix
+author: AshGodfrey
+date: "2026-12-01"
