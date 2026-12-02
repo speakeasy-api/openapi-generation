@@ -1,6 +1,7 @@
 package org.openapis.openapi;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -22,6 +23,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
+import org.openapis.openapi.models.errors.AsyncAPIException;
 import org.openapis.openapi.models.operations.CancelledRequestResponse;
 import org.openapis.openapi.models.operations.CancelledRequestWithOperationTimeoutResponse;
 import org.openapis.openapi.models.operations.JsonResponse;
@@ -159,6 +161,31 @@ public class TimeoutAdditionalTest {
         assertTimedOut(lateThrown);
         assertTrue(System.nanoTime() - readStarted < TimeUnit.MILLISECONDS.toNanos(500),
                 "a body read after the deadline did not fail immediately");
+    }
+
+    @Test
+    public void testTimeoutSurfacesWhileReadingAnErrorBody() throws Exception {
+        SDK s = SDK.builder().timeout(Duration.ofMillis(1000)).build();
+
+        for (long status : new long[] {400L, 500L}) {
+            UncheckedIOException thrown = assertThrows(UncheckedIOException.class, () -> {
+                s.errors().statusGetXSpeakeasyErrors()
+                    .statusCode(status)
+                    .header("body-delay-ms", "3000")
+                    .call();
+            });
+            assertTrue(thrown.getCause() instanceof HttpTimeoutException, status + ": " + thrown.getCause());
+
+            ExecutionException async = assertThrows(ExecutionException.class, () -> {
+                s.async().errors().statusGetXSpeakeasyErrors()
+                    .statusCode(status)
+                    .header("body-delay-ms", "3000")
+                    .call()
+                    .get();
+            });
+            assertFalse(async.getCause() instanceof AsyncAPIException, status + ": " + async.getCause());
+            assertTimedOut(async);
+        }
     }
 
     @Test

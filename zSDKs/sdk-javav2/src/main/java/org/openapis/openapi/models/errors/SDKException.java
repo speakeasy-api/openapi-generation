@@ -6,6 +6,7 @@ package org.openapis.openapi.models.errors;
 import jakarta.annotation.Nullable;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.net.http.HttpResponse;
 import org.openapis.openapi.utils.Utils;
 
@@ -33,6 +34,9 @@ public class SDKException extends SDKBaseException {
             return new SDKException(
                     message, rawResponse.statusCode(), Utils.extractByteArrayFromBody(rawResponse), rawResponse, cause);
         } catch (IOException e) {
+            if (Utils.isRequestTimeout(e)) {
+                throw new UncheckedIOException(e);
+            }
             // Gracefully handle IOExceptions that occur while reading the body
             // by returning an error without a body.
             return new SDKException(message, rawResponse.statusCode(), null, rawResponse, cause);

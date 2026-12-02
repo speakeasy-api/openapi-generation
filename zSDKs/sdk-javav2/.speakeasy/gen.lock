@@ -618,19 +618,19 @@ trackedFiles:
   src/main/java/org/openapis/openapi/models/errors/AuthException.java:
     last_write_checksum: sha1:e1d682f3ba7ee4defc29ce963711dd78aaf67e81
   src/main/java/org/openapis/openapi/models/errors/BadRequestResponseException.java:
-    last_write_checksum: sha1:242e35886b4b008638c356263822e382cf34b519
+    last_write_checksum: sha1:c6b95d81cfb188bc4acf0fe9d25c328cbb9952d2
   src/main/java/org/openapis/openapi/models/errors/Error.java:
-    last_write_checksum: sha1:77fd793a82cbd4c3a61a312c5cece9349dba4d5a
+    last_write_checksum: sha1:d76f9552e5ede506cc0e703a97db36490a5cb78c
   src/main/java/org/openapis/openapi/models/errors/FailedResponseException.java:
-    last_write_checksum: sha1:dfcb2e4c99e1db1cb6c692a9bad0b14a3c4085cb
+    last_write_checksum: sha1:8243d4a349d2ff76566790518eccccc6f893dd09
   src/main/java/org/openapis/openapi/models/errors/RequestTimeoutError.java:
-    last_write_checksum: sha1:e3a34f4431ebda095bac821efd2e22a22cdcccc9
+    last_write_checksum: sha1:7fa9ae25022442bef91cafdcabd6ef81f2b9a0c5
   src/main/java/org/openapis/openapi/models/errors/SDKBaseException.java:
     last_write_checksum: sha1:ad4df631881555bd52a3a172f9d8c6750075dba2
   src/main/java/org/openapis/openapi/models/errors/SDKException.java:
-    last_write_checksum: sha1:4188f708c11149d04315e224c5d42e8c65e919d5
+    last_write_checksum: sha1:39b011d6bb0123ba6e95f1c19e8ccd9d62bba28f
   src/main/java/org/openapis/openapi/models/errors/Test2ResponseException.java:
-    last_write_checksum: sha1:66de2d1b9219f351d09fe6f78461ca329b7edfc4
+    last_write_checksum: sha1:74a4d7d4fa7b1693e1cdc57b08c1e7d628d4c053
   src/main/java/org/openapis/openapi/models/foo/Address.java:
     last_write_checksum: sha1:feee3133a9ac446ef34e999159cf56ccb0fe041d
   src/main/java/org/openapis/openapi/models/foo/Animal.java:
@@ -1562,7 +1562,7 @@ trackedFiles:
   src/main/java/org/openapis/openapi/utils/Utf8UrlEncoder.java:
     last_write_checksum: sha1:f06edd881fa04c30e27cd1fe5ffb69113de0dec8
   src/main/java/org/openapis/openapi/utils/Utils.java:
-    last_write_checksum: sha1:96de2318cc1519bde29bb319f67589dd025d8170
+    last_write_checksum: sha1:a9f5656398a64c687b8ac84be586326d9c7aa006
   src/main/java/org/openapis/openapi/utils/pagination/AsyncPaginator.java:
     last_write_checksum: sha1:65e815550248cc3f806e8c642024c4fe7246bb91
   src/main/java/org/openapis/openapi/utils/pagination/CursorTracker.java:
