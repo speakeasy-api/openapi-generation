@@ -1,0 +1,10 @@
+id: 1796215512-b03bae11
+features:
+    - core
+targets:
+    - mcp-typescript
+type: fix
+bump: patch
+description: require patched cross-spawn and minimatch versions
+author: 2ynn
+date: "2026-12-02"
