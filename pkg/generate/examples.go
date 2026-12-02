@@ -10,7 +10,7 @@ import (
 	"github.com/speakeasy-api/openapi-generation/v2/internal/examples/precalculator"
 	"github.com/speakeasy-api/openapi/openapi"
 	config "github.com/speakeasy-api/sdk-gen-config"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 // examplesVersion is the version of the examples that are precalculated. This should be updated whenever a change to the generated examples code is made to ensure customers get the fixes

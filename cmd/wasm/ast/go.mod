@@ -3,7 +3,7 @@ module github.com/speakeasy-api/openapi-generation/v2/cmd/wasm/ast
 go 1.26.10
 
 require (
-	github.com/speakeasy-api/openapi v1.24.1
+	github.com/speakeasy-api/openapi v1.28.1
 	github.com/speakeasy-api/openapi-generation/v2 v2.0.0-00010101000000-000000000000
 )
 
@@ -21,7 +21,7 @@ require (
 	github.com/gertd/go-pluralize v0.2.1 // indirect
 	github.com/go-sourcemap/sourcemap v2.1.4+incompatible // indirect
 	github.com/google/go-cmp v0.7.0 // indirect
-	github.com/google/pprof v0.0.0-20250317173921-a4b03ec1a45e // indirect
+	github.com/google/pprof v0.0.0-20250403155104-27863c87afa6 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/hashicorp/go-version v1.9.0 // indirect
 	github.com/hashicorp/hcl/v2 v2.24.0 // indirect
@@ -31,21 +31,21 @@ require (
 	github.com/mitchellh/mapstructure v1.5.0 // indirect
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3 // indirect
 	github.com/speakeasy-api/generation-context v1.1.0 // indirect
-	github.com/speakeasy-api/jq v0.13.0 // indirect
-	github.com/speakeasy-api/jsonpath v0.6.3 // indirect
-	github.com/speakeasy-api/sdk-gen-config v1.60.0 // indirect
+	github.com/speakeasy-api/jq v0.13.1-0.20261202102010-5ddc7f2b8353 // indirect
+	github.com/speakeasy-api/jsonpath v0.7.1 // indirect
+	github.com/speakeasy-api/sdk-gen-config v1.62.1-0.20261202102108-de53137a6707 // indirect
 	github.com/speakeasy-api/speakeasy-client-sdk-go/v3 v3.26.7 // indirect
 	github.com/swaggest/jsonschema-go v0.3.79 // indirect
 	github.com/swaggest/refl v1.4.0 // indirect
 	github.com/zclconf/go-cty v1.19.0 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
 	go.uber.org/zap v1.28.0 // indirect
-	golang.org/x/mod v0.38.0 // indirect
-	golang.org/x/sync v0.22.0 // indirect
-	golang.org/x/sys v0.47.0 // indirect
-	golang.org/x/text v0.41.0 // indirect
-	golang.org/x/tools v0.48.0 // indirect
-	gopkg.in/yaml.v3 v3.0.1 // indirect
+	go.yaml.in/yaml/v3 v3.0.6 // indirect
+	golang.org/x/mod v0.42.0 // indirect
+	golang.org/x/sync v0.25.0 // indirect
+	golang.org/x/sys v0.49.0 // indirect
+	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/tools v0.52.0 // indirect
 )
 
 replace github.com/speakeasy-api/openapi-generation/v2 => ../../..

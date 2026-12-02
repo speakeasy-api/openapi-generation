@@ -7,7 +7,7 @@ import (
 	"github.com/ettle/strcase"
 	"github.com/speakeasy-api/openapi-generation/v2/internal/ast"
 	"github.com/speakeasy-api/openapi/pointer"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 // TypeDefBuilder provides a fluent interface for building TypeDef structures

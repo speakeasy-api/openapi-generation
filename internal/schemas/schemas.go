@@ -34,7 +34,7 @@ import (
 	"github.com/speakeasy-api/openapi/sequencedmap"
 	"github.com/speakeasy-api/openapi/values"
 	config "github.com/speakeasy-api/sdk-gen-config"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 
 	pluralizeModule "github.com/gertd/go-pluralize"
 

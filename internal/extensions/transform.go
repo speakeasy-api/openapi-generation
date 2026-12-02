@@ -5,7 +5,7 @@ import (
 
 	"github.com/itchyny/gojq"
 	"github.com/speakeasy-api/openapi-generation/v2/pkg/errors"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 // TransformerType is a string enum that can right now only be "jq"

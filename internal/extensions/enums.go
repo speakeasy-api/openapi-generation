@@ -6,7 +6,7 @@ import (
 
 	"github.com/speakeasy-api/openapi-generation/v2/pkg/errors"
 	"github.com/speakeasy-api/openapi/jsonschema/oas3"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 func (e *Extensions) GetEnumNames(schema *oas3.Schema) ([]string, map[any]string, error) {

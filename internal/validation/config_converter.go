@@ -259,6 +259,12 @@ func getDefaultRuleEntries() []baseLinter.RuleEntry {
 			Match:    regexp.MustCompile(`.*examples expected ` + bt + `sequence` + bt + `, got ` + bt + `object` + bt + `.*`),
 			Severity: &warnSeverity,
 		},
+		// Downgrade type mismatch errors for boolean property schemas (valid in OpenAPI 3.1, not 3.0)
+		{
+			ID:       "validation-type-mismatch",
+			Match:    regexp.MustCompile(`.*schema\.properties\..*? expected ` + bt + `object` + bt + `, got ` + bt + `boolean` + bt + `.*`),
+			Severity: &warnSeverity,
+		},
 
 		// Downgrade invalid syntax warnings
 		{

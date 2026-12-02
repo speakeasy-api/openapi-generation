@@ -6,7 +6,7 @@ import (
 
 	"github.com/speakeasy-api/openapi/arazzo/criterion"
 	"github.com/speakeasy-api/openapi/expression"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 // Describes parsed and normalized x-speakeasy-polling extension configuration.

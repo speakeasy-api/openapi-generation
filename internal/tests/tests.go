@@ -15,6 +15,7 @@ import (
 	"github.com/speakeasy-api/openapi-generation/v2/internal/types"
 	"github.com/speakeasy-api/openapi-generation/v2/pkg/logging"
 	"github.com/speakeasy-api/openapi/arazzo"
+	"github.com/speakeasy-api/openapi/expression"
 	"github.com/speakeasy-api/openapi/jsonschema/oas3"
 	"github.com/speakeasy-api/openapi/pointer"
 	"github.com/speakeasy-api/openapi/validation"
@@ -401,8 +402,13 @@ func handleWorkflowOutputs(ctx context.Context, opts handleWorkflowOutputsOpts) 
 	outputFields := ast.Fields{}
 
 	for name, output := range arazzoWorkflow.Outputs.All() {
+		var outputExpression expression.Expression
+		if e := output.GetExpression(); e != nil {
+			outputExpression = *e
+		}
+
 		example, ref, im := resolveExpression(ctx, resolveExpressionOpts{
-			expression:         output,
+			expression:         outputExpression,
 			source:             nil, // Shouldn't be needed for outputs
 			msgContext:         fmt.Sprintf("workflow %s with expression in output %s", arazzoWorkflow.WorkflowID, name),
 			expressionNode:     arazzoWorkflow.GetCore().Outputs.GetMapKeyNodeOrRoot(name, arazzoWorkflow.GetRootNode()),

@@ -9,7 +9,7 @@ import (
 
 	"github.com/speakeasy-api/openapi/sequencedmap"
 	"github.com/speakeasy-api/openapi/yml"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 // ResponseBodyTarget represents a reference to a particular field in a response body of a particular operation in an Arazzo workflow
