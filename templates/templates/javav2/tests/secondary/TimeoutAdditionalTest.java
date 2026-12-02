@@ -1,7 +1,6 @@
 package org.openapis.secondary.openapi;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -14,7 +13,6 @@ import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
-import org.openapis.secondary.openapi.models.errors.APIException;
 import org.openapis.secondary.openapi.models.operations.CancelledRequestResponse;
 import org.openapis.secondary.openapi.models.operations.CancelledRequestWithOperationTimeoutResponse;
 import org.openapis.secondary.openapi.models.operations.JsonResponse;
@@ -117,12 +115,13 @@ public class TimeoutAdditionalTest {
         SDK s = SDK.builder().timeout(Duration.ofMillis(1000)).build();
 
         for (long status : new long[] {400L, 500L}) {
-            assertTimedOut(assertThrows(UncheckedIOException.class, () -> {
+            UncheckedIOException thrown = assertThrows(UncheckedIOException.class, () -> {
                 s.errors().statusGetXSpeakeasyErrors()
                     .statusCode(status)
                     .header("body-delay-ms", "3000")
                     .call();
-            }));
+            });
+            assertEquals(InterruptedIOException.class, thrown.getCause().getClass(), status + ": " + thrown.getCause());
 
             ExecutionException async = assertThrows(ExecutionException.class, () -> {
                 s.toAsync().errors().statusGetXSpeakeasyErrors()
@@ -131,8 +130,8 @@ public class TimeoutAdditionalTest {
                     .call()
                     .get(10, TimeUnit.SECONDS);
             });
-            assertFalse(async.getCause() instanceof APIException, status + ": " + async.getCause());
-            assertTimedOut(async);
+            assertEquals(UncheckedIOException.class, async.getCause().getClass(), status + ": " + async.getCause());
+            assertEquals(InterruptedIOException.class, async.getCause().getCause().getClass(), status + ": " + async.getCause());
         }
     }
 }

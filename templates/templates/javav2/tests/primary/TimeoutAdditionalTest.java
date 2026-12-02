@@ -1,9 +1,9 @@
 package org.openapis.openapi;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -23,7 +23,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
-import org.openapis.openapi.models.errors.AsyncAPIException;
+import org.openapis.openapi.models.errors.APIException;
 import org.openapis.openapi.models.operations.CancelledRequestResponse;
 import org.openapis.openapi.models.operations.CancelledRequestWithOperationTimeoutResponse;
 import org.openapis.openapi.models.operations.JsonResponse;
@@ -32,6 +32,7 @@ import org.openapis.openapi.models.shared.JsonEvent;
 import org.openapis.openapi.utils.BackoffStrategy;
 import org.openapis.openapi.utils.Blob;
 import org.openapis.openapi.utils.HTTPClient;
+import org.openapis.openapi.utils.ResponseWithBody;
 import org.openapis.openapi.utils.EventStream;
 import org.openapis.openapi.utils.RetryConfig;
 
@@ -183,9 +184,38 @@ public class TimeoutAdditionalTest {
                     .call()
                     .get();
             });
-            assertFalse(async.getCause() instanceof AsyncAPIException, status + ": " + async.getCause());
-            assertTimedOut(async);
+            Throwable asyncTimeout = status == 400L ? async.getCause() : async.getCause().getCause();
+            assertEquals(HttpTimeoutException.class, asyncTimeout.getClass(), status + ": " + async.getCause());
+            if (status == 500L) {
+                assertEquals(UncheckedIOException.class, async.getCause().getClass(), status + ": " + async.getCause());
+            }
         }
+    }
+
+    @Test
+    public void testCustomClientErrorBodyReadFailures() throws Exception {
+        HttpTimeoutException timeout = new HttpTimeoutException("request timed out");
+        SDK timingOut = SDK.builder().client(new FailingBodyClient(timeout)).build();
+        for (long status : new long[] {400L, 500L}) {
+            UncheckedIOException thrown = assertThrows(UncheckedIOException.class, () -> {
+                timingOut.errors().statusGetXSpeakeasyErrors().statusCode(status).call();
+            });
+            assertSame(timeout, thrown.getCause(), status + ": " + thrown.getCause());
+        }
+
+        IOException reset = new IOException("connection reset");
+        SDK resetting = SDK.builder().client(new FailingBodyClient(reset)).build();
+        APIException defaultError = assertThrows(APIException.class, () -> {
+            resetting.errors().statusGetXSpeakeasyErrors().statusCode(400L).call();
+        });
+        assertEquals(400, defaultError.code());
+        assertTrue(defaultError.body().isEmpty(), "body: " + defaultError.body());
+        org.openapis.openapi.models.errors.Error typedError =
+                assertThrows(org.openapis.openapi.models.errors.Error.class, () -> {
+                    resetting.errors().statusGetXSpeakeasyErrors().statusCode(500L).call();
+                });
+        assertEquals(500, typedError.code());
+        assertSame(reset, typedError.deserializationException().orElseThrow());
     }
 
     @Test
@@ -261,6 +291,30 @@ public class TimeoutAdditionalTest {
             .get();
         assertEquals(200, asyncRes.statusCode());
         assertTrue(client.attempts.get() >= 2, "timed-out async attempt was not retried, attempts=" + client.attempts.get());
+    }
+
+    private static final class FailingBodyClient implements HTTPClient {
+        private final IOException failure;
+
+        FailingBodyClient(IOException failure) {
+            this.failure = failure;
+        }
+
+        @Override
+        public HttpResponse<InputStream> send(HttpRequest request)
+                throws IOException, InterruptedException, URISyntaxException {
+            return new ResponseWithBody<>(HTTPClient.super.send(request), body -> new InputStream() {
+                @Override
+                public int read() throws IOException {
+                    throw failure;
+                }
+
+                @Override
+                public void close() throws IOException {
+                    body.close();
+                }
+            });
+        }
     }
 
     private static final class AttemptCountingClient implements HTTPClient {
