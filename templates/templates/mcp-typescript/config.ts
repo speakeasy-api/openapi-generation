@@ -167,7 +167,7 @@ function getTemplateDependencies() {
     // Dev dependencies
     bun: {
       name: "bun",
-      version: "^1.2.12",
+      version: "^1.4.5",
       cpe: "cpe:2.3:a:oven:bun:*:*:*:*:*:node.js:*:*",
       ecosystem: "npm",
       category: "dev",
