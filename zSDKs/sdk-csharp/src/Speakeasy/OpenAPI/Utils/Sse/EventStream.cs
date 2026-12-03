@@ -82,7 +82,7 @@ namespace Speakeasy.OpenAPI.Utils.Sse
             try
             {
                 string? line;
-                while ((line = await _reader.ReadLineAsync().ConfigureAwait(false)) != null)
+                while ((line = await Utilities.WhenCompletedOrCancelledAsync(_reader.ReadLineAsync(), _reader, cancellationToken ?? CancellationToken.None).ConfigureAwait(false)) != null)
                 {
                     var sseEvent = _parser.Parse(line);
                     if (sseEvent != null)

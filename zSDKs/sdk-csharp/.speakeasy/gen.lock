@@ -976,7 +976,7 @@ trackedFiles:
   src/Speakeasy/OpenAPI/Baz/Pet.cs:
     last_write_checksum: sha1:c2bbea5b3ca15b65478e9d0c3dc54e6833a10eaa
   src/Speakeasy/OpenAPI/Conflicts.cs:
-    last_write_checksum: sha1:52d9010d86589eaf94355e521f743208af3f0c5f
+    last_write_checksum: sha1:5063659f862ec8d05fbf6ea2f06ab7b15f5bcd79
   src/Speakeasy/OpenAPI/Empty.cs:
     last_write_checksum: sha1:942cb56dd9509691f5f8712a25c0d5ec7cb1829c
   src/Speakeasy/OpenAPI/Foo/Address.cs:
@@ -1004,15 +1004,15 @@ trackedFiles:
   src/Speakeasy/OpenAPI/Foo/PetSpecies.cs:
     last_write_checksum: sha1:d453679d6aada9be7448ead997a9c24df2458da0
   src/Speakeasy/OpenAPI/Group.cs:
-    last_write_checksum: sha1:4688eb93fba778a22d6721d8192c950124ded2b3
+    last_write_checksum: sha1:c11cc568ce191a9ba184f6a0c7202193e758a2b5
   src/Speakeasy/OpenAPI/Hooks/ClientCredentials/ClientCredentials.cs:
-    last_write_checksum: sha1:9a0f01c6e6590c47b7ec4134249a51aaf1fbe764
+    last_write_checksum: sha1:b3560ddf24e22e2d628f5d078709a13fe6c6fd25
   src/Speakeasy/OpenAPI/Hooks/HookTypes.cs:
     last_write_checksum: sha1:3c8b07f8f077cd95a34628b2684a68a4e386b0bf
   src/Speakeasy/OpenAPI/Hooks/OAuth2Scopes.cs:
     last_write_checksum: sha1:316d6afa23a52b0889d57b381f4d1a153ac4eb3c
   src/Speakeasy/OpenAPI/Hooks/SDKHooks.cs:
-    last_write_checksum: sha1:0cf30d0bf3b9264197fa033502700aefd333e77a
+    last_write_checksum: sha1:d7087e2d0547d4e9a48d53bf8be80ee4e8d886eb
   src/Speakeasy/OpenAPI/Models/AllOfWithFactoredOutProperties.cs:
     last_write_checksum: sha1:da6aa7af1665a70b97d8e2a5b8b6b3896467c9ff
   src/Speakeasy/OpenAPI/Models/Aloof.cs:
@@ -1430,31 +1430,31 @@ trackedFiles:
   src/Speakeasy/OpenAPI/NamespaceTests.cs:
     last_write_checksum: sha1:93d046a7a422f435df20c1012914c48f3c5384c7
   src/Speakeasy/OpenAPI/Obsolete.cs:
-    last_write_checksum: sha1:75f6a290d5396a7c37f47393067febb586712297
+    last_write_checksum: sha1:e9c840d617bcc12aa82e4baef3c18080c00e7083
   src/Speakeasy/OpenAPI/SDK.cs:
-    last_write_checksum: sha1:049d6eebd2cf5819ee2ad86ce50a5400c849099d
+    last_write_checksum: sha1:036c55bc212189ba2cbe2920779345bec4bcda7a
   src/Speakeasy/OpenAPI/SDKConfig.cs:
     last_write_checksum: sha1:3773a28e55af09936d058f1e74f5766932871730
   src/Speakeasy/OpenAPI/SingleBar.cs:
-    last_write_checksum: sha1:68e13b55ccf160c47c7690b5f593bf233fced1cb
+    last_write_checksum: sha1:39023decdb9d4945bb0151393a1e4723bc81bfb6
   src/Speakeasy/OpenAPI/SingleFoo.cs:
-    last_write_checksum: sha1:4a1e129886cc6e81171a9fea045232fcced9878d
+    last_write_checksum: sha1:98da55b5c4644094fcfc78db2fab0379033acc14
   src/Speakeasy/OpenAPI/Speakeasy.OpenAPI.csproj:
     last_write_checksum: sha1:a07d1ac6c583afff62c8d70757081fc8627da6e9
   src/Speakeasy/OpenAPI/SubGroup.cs:
-    last_write_checksum: sha1:0caf3e6cb836f564d6577ebfac50c5f4207c5c34
+    last_write_checksum: sha1:21af8832f54aed01f8522246d8d67477550411bf
   src/Speakeasy/OpenAPI/Tag1.cs:
-    last_write_checksum: sha1:a87df579104a18448485c5e12a45650a27f04314
+    last_write_checksum: sha1:596a47259d17b20056bbc5cc63af6d5270edb373
   src/Speakeasy/OpenAPI/Tag2.cs:
-    last_write_checksum: sha1:49ad95f5f80de93f046390ec90f6d86f39b0ccbb
+    last_write_checksum: sha1:ad04d9bbe21ef4efc5b0dbe80cb7d1bfe7515915
   src/Speakeasy/OpenAPI/Tag3.cs:
-    last_write_checksum: sha1:86d2afac2ebabe0df62717c4b9d66d1fc6b53ad0
+    last_write_checksum: sha1:fc158a12ee8f88e456d9def75a932521a24a6c8c
   src/Speakeasy/OpenAPI/Tail.cs:
-    last_write_checksum: sha1:453f9dc054c59f0bdbe051ca9e4bceb596111912
+    last_write_checksum: sha1:c622dbf59b2825c54a4e4d419fddd00693d195f8
   src/Speakeasy/OpenAPI/TestGroup.cs:
     last_write_checksum: sha1:68b1babf5601870be1cc1cedbc9a7e161d111cc5
   src/Speakeasy/OpenAPI/Types.cs:
-    last_write_checksum: sha1:7775fbb89f62699087683cf47642c3ead6b62861
+    last_write_checksum: sha1:7783eff5cc20aea026eadf8013be43df24bd2baf
   src/Speakeasy/OpenAPI/Utils/AdditionalPropertiesAdapter.cs:
     last_write_checksum: sha1:64fb3e7e137fc1518e5573406d5e3da76c463683
   src/Speakeasy/OpenAPI/Utils/AnyDeserializer.cs:
@@ -1492,7 +1492,7 @@ trackedFiles:
   src/Speakeasy/OpenAPI/Utils/Retries/BackoffStrategy.cs:
     last_write_checksum: sha1:1cc25eb8427b20a80dadcf8a53062a3a70860fd4
   src/Speakeasy/OpenAPI/Utils/Retries/Retries.cs:
-    last_write_checksum: sha1:467976defcfb79b88d3b076239851140cf21ca52
+    last_write_checksum: sha1:9661d4985f1ad45f3564abe8f122dd711124c171
   src/Speakeasy/OpenAPI/Utils/Retries/RetryConfig.cs:
     last_write_checksum: sha1:4afb7fc4df134b83c54b44586b8a7ef8feae66ac
   src/Speakeasy/OpenAPI/Utils/SecurityMetadata.cs:
@@ -1502,7 +1502,7 @@ trackedFiles:
   src/Speakeasy/OpenAPI/Utils/SpeakeasyMetadata.cs:
     last_write_checksum: sha1:e85a1be39ab88a6265476bd9d690cc2cc183f7cb
   src/Speakeasy/OpenAPI/Utils/Sse/EventStream.cs:
-    last_write_checksum: sha1:4f7182eadcedd7debd5e27b900e212c333931200
+    last_write_checksum: sha1:3503a6ad3f5907e989f3a4fa713757764d2e3b8f
   src/Speakeasy/OpenAPI/Utils/Sse/SseEvent.cs:
     last_write_checksum: sha1:6d9d3631df01cd198293ae132607e9632e6d9880
   src/Speakeasy/OpenAPI/Utils/Sse/SseParseException.cs:
@@ -1516,7 +1516,7 @@ trackedFiles:
   src/Speakeasy/OpenAPI/Utils/UnionDeserializer.cs:
     last_write_checksum: sha1:2c4d3e3eb0ccf69dd87c376fad477e81173b6b42
   src/Speakeasy/OpenAPI/Utils/Utilities.cs:
-    last_write_checksum: sha1:7bd106d1bd0e62bd94ce36521069eb2cf54fb354
+    last_write_checksum: sha1:0205e67bcf6e7e14ccda783b05820e14c25e17ee
 examples:
   _operation_with_leading_and_trailing_underscores_:
     "":

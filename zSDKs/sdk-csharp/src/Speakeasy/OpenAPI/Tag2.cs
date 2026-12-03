@@ -190,7 +190,7 @@ namespace Speakeasy.OpenAPI
                 var _httpRequest = await SDKConfiguration.Client.CloneAsync(httpRequest);
                 return await SDKConfiguration.Client.SendAsync(_httpRequest, cancellationToken);
             };
-            var retries = new Speakeasy.OpenAPI.Utils.Retries.Retries(retrySend, retryConfig, statusCodes);
+            var retries = new Speakeasy.OpenAPI.Utils.Retries.Retries(retrySend, retryConfig, statusCodes, cancellationToken ?? CancellationToken.None);
 
             HttpResponseMessage httpResponse;
             try
@@ -234,17 +234,17 @@ namespace Speakeasy.OpenAPI
                             Request = httpRequest
                         }
                     };
-                    response.Body = await Utilities.ReadContentAsByteArrayAsync(httpResponse);
+                    response.Body = await Utilities.ReadContentAsByteArrayAsync(httpResponse, cancellationToken ?? CancellationToken.None);
                     return response;
                 }
 
-                throw new SDKException("Unknown content type received", httpRequest, httpResponse, await Utilities.ReadContentAsStringAsync(httpResponse));
+                throw new SDKException("Unknown content type received", httpRequest, httpResponse, await Utilities.ReadContentAsStringAsync(httpResponse, cancellationToken ?? CancellationToken.None));
             }
             else if (responseStatusCode == 400)
             {
                 if (Utilities.IsContentTypeMatch("application/json", contentType))
                 {
-                    var httpResponseBody = await Utilities.ReadContentAsStringAsync(httpResponse);
+                    var httpResponseBody = await Utilities.ReadContentAsStringAsync(httpResponse, cancellationToken ?? CancellationToken.None);
                     BadRequestResponseExceptionPayload payload;
                     ResponseValidationException? deserializationException = null;
                     try
@@ -268,13 +268,13 @@ namespace Speakeasy.OpenAPI
                     throw new BadRequestResponseException(payload, httpRequest, httpResponse, httpResponseBody, deserializationException);
                 }
 
-                throw new SDKException("Unknown content type received", httpRequest, httpResponse, await Utilities.ReadContentAsStringAsync(httpResponse));
+                throw new SDKException("Unknown content type received", httpRequest, httpResponse, await Utilities.ReadContentAsStringAsync(httpResponse, cancellationToken ?? CancellationToken.None));
             }
             else if (responseStatusCode == 404)
             {
                 if (Utilities.IsContentTypeMatch("application/json", contentType))
                 {
-                    var httpResponseBody = await Utilities.ReadContentAsStringAsync(httpResponse);
+                    var httpResponseBody = await Utilities.ReadContentAsStringAsync(httpResponse, cancellationToken ?? CancellationToken.None);
                     ErrorsErrorPayload payload;
                     ResponseValidationException? deserializationException = null;
                     try
@@ -298,13 +298,13 @@ namespace Speakeasy.OpenAPI
                     throw new ErrorsError(payload, httpRequest, httpResponse, httpResponseBody, deserializationException);
                 }
 
-                throw new SDKException("Unknown content type received", httpRequest, httpResponse, await Utilities.ReadContentAsStringAsync(httpResponse));
+                throw new SDKException("Unknown content type received", httpRequest, httpResponse, await Utilities.ReadContentAsStringAsync(httpResponse, cancellationToken ?? CancellationToken.None));
             }
             else if (responseStatusCode == 500)
             {
                 if (Utilities.IsContentTypeMatch("application/json", contentType))
                 {
-                    var httpResponseBody = await Utilities.ReadContentAsStringAsync(httpResponse);
+                    var httpResponseBody = await Utilities.ReadContentAsStringAsync(httpResponse, cancellationToken ?? CancellationToken.None);
                     Test2ResponseExceptionPayload payload;
                     ResponseValidationException? deserializationException = null;
                     try
@@ -328,15 +328,15 @@ namespace Speakeasy.OpenAPI
                     throw new Test2ResponseException(payload, httpRequest, httpResponse, httpResponseBody, deserializationException);
                 }
 
-                throw new SDKException("Unknown content type received", httpRequest, httpResponse, await Utilities.ReadContentAsStringAsync(httpResponse));
+                throw new SDKException("Unknown content type received", httpRequest, httpResponse, await Utilities.ReadContentAsStringAsync(httpResponse, cancellationToken ?? CancellationToken.None));
             }
             else if (responseStatusCode >= 400 && responseStatusCode < 500)
             {
-                throw new SDKException("API error occurred", httpRequest, httpResponse, await Utilities.ReadContentAsStringAsync(httpResponse));
+                throw new SDKException("API error occurred", httpRequest, httpResponse, await Utilities.ReadContentAsStringAsync(httpResponse, cancellationToken ?? CancellationToken.None));
             }
             else if (responseStatusCode >= 500 && responseStatusCode < 600)
             {
-                throw new SDKException("API error occurred", httpRequest, httpResponse, await Utilities.ReadContentAsStringAsync(httpResponse));
+                throw new SDKException("API error occurred", httpRequest, httpResponse, await Utilities.ReadContentAsStringAsync(httpResponse, cancellationToken ?? CancellationToken.None));
             }
             else
             {

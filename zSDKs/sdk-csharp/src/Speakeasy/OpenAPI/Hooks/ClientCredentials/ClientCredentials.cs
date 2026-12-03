@@ -293,7 +293,7 @@ namespace Speakeasy.OpenAPI.ClientCredentials
 
             var token = cancellationToken ?? CancellationToken.None;
             var response = await Client.SendAsync(request, token);
-            var responseBody = response.Content != null ? await response.Content.ReadAsStringAsync() : string.Empty;
+            var responseBody = await Utilities.ReadContentAsStringAsync(response, token);
 
             if (!response.IsSuccessStatusCode)
             {
