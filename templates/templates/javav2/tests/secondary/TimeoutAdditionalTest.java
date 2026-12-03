@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.InterruptedIOException;
+import java.io.UncheckedIOException;
 import java.time.Duration;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
@@ -105,5 +107,31 @@ public class TimeoutAdditionalTest {
             }
         }));
         assertTrue(System.nanoTime() - asyncStarted < TimeUnit.SECONDS.toNanos(3), "async body read was not cut at the timeout");
+    }
+
+    @Test
+    @Timeout(value = 30, unit = TimeUnit.SECONDS)
+    public void testTimeoutSurfacesWhileReadingAnErrorBody() throws Exception {
+        SDK s = SDK.builder().timeout(Duration.ofMillis(1000)).build();
+
+        for (long status : new long[] {400L, 500L}) {
+            UncheckedIOException thrown = assertThrows(UncheckedIOException.class, () -> {
+                s.errors().statusGetXSpeakeasyErrors()
+                    .statusCode(status)
+                    .header("body-delay-ms", "3000")
+                    .call();
+            });
+            assertEquals(InterruptedIOException.class, thrown.getCause().getClass(), status + ": " + thrown.getCause());
+
+            ExecutionException async = assertThrows(ExecutionException.class, () -> {
+                s.toAsync().errors().statusGetXSpeakeasyErrors()
+                    .statusCode(status)
+                    .header("body-delay-ms", "3000")
+                    .call()
+                    .get(10, TimeUnit.SECONDS);
+            });
+            assertEquals(UncheckedIOException.class, async.getCause().getClass(), status + ": " + async.getCause());
+            assertEquals(InterruptedIOException.class, async.getCause().getCause().getClass(), status + ": " + async.getCause());
+        }
     }
 }

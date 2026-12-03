@@ -1,0 +1,11 @@
+id: 1796202706-15da2b12
+features:
+    - operationTimeout
+    - errors
+targets:
+    - javav2
+type: fix
+bump: patch
+description: surface the timeout when a call times out while reading an error response body
+author: AshGodfrey
+date: "2026-12-02"
