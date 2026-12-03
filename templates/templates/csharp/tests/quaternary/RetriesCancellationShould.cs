@@ -170,6 +170,54 @@ public class RetriesCancellationShould
         Assert.Equal(2, client.Attempts);
     }
 
+    [Fact]
+    public async Task CancelDuringSendIsNotRetriedWhenNoRetriesRemain()
+    {
+        var sending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var client = new StubClient(async (_, token) =>
+        {
+            sending.TrySetResult();
+            await Task.Delay(Timeout.Infinite, token);
+            throw new InvalidOperationException("unreachable");
+        });
+        var sdk = new SDK(apiKeyAuth: "token", client: client);
+        using var cts = new CancellationTokenSource();
+
+        var call = sdk.Retries.RetriesConnectErrorGetAsync(
+            retryConfig: Config(RetryConfig.RetryStrategy.ATTEMPT_COUNT_BACKOFF, intervalMs: 1, maxElapsedTimeMs: 2_000, retryConnectionErrors: true, maxRetries: 0),
+            cancellationToken: cts.Token
+        );
+        await sending.Task.WaitAsync(Deadline);
+        cts.Cancel();
+
+        var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => call.WaitAsync(Deadline));
+        Assert.Equal(cts.Token, error.CancellationToken);
+        Assert.Equal(1, client.Attempts);
+    }
+
+    [Theory]
+    [InlineData(RetryConfig.RetryStrategy.BACKOFF, "Retry-After", "1")]
+    [InlineData(RetryConfig.RetryStrategy.BACKOFF, "retry-after-ms", "50")]
+    [InlineData(RetryConfig.RetryStrategy.ATTEMPT_COUNT_BACKOFF, "Retry-After", "1")]
+    [InlineData(RetryConfig.RetryStrategy.ATTEMPT_COUNT_BACKOFF, "retry-after-ms", "50")]
+    public async Task RetryAfterBelowMaxIntervalIsHonoured(RetryConfig.RetryStrategy strategy, string header, string value)
+    {
+        var client = new StubClient((_, _) =>
+        {
+            var response = new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) { Content = new StringContent("") };
+            response.Headers.TryAddWithoutValidation(header, value);
+            return Task.FromResult(response);
+        }, then: (_, _) => Task.FromResult(RetriesBody()));
+        var sdk = new SDK(apiKeyAuth: "token", client: client);
+
+        var res = await sdk.Retries.RetriesConnectErrorGetAsync(
+            retryConfig: Config(strategy, intervalMs: 60_000, maxElapsedTimeMs: 600_000, retryConnectionErrors: false, maxRetries: 1)
+        ).WaitAsync(Deadline);
+
+        Assert.Equal(1, res.Retries!.Retries);
+        Assert.Equal(2, client.Attempts);
+    }
+
     private const string HttpDateInThirtyDays = "http-date-in-thirty-days";
 
     private static HttpResponseMessage RetriesBody() => new HttpResponseMessage(HttpStatusCode.OK)
