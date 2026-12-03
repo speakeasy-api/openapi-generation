@@ -21,7 +21,7 @@ import (
 	config "github.com/speakeasy-api/sdk-gen-config"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap/zapcore"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 // Options holds the configuration for a snapshot test

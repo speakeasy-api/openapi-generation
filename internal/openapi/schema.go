@@ -14,7 +14,7 @@ import (
 	"github.com/speakeasy-api/openapi/hashing"
 	"github.com/speakeasy-api/openapi/jsonschema/oas3"
 	"github.com/speakeasy-api/openapi/yml"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 const xReferenceOverride = "x-speakeasy-reference-override"
