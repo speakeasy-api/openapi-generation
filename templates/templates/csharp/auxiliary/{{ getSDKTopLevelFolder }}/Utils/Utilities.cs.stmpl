@@ -6,6 +6,11 @@ namespace {{getScopeNamespace "utils"}}
     using System.Net.Http.Headers;
 {{- if isNetstandard2}}
     using System.Net.Http;
+{{- end}}
+{{- if hasNonCancellableReads}}
+    using System.Threading;
+{{- end}}
+{{- if or isNetstandard2 hasNonCancellableReads}}
     using System.Threading.Tasks;
 {{- end}}
     using System.Collections.Generic;
@@ -393,15 +398,50 @@ namespace {{getScopeNamespace "utils"}}
         }
 
 {{- if isNetstandard2}}
+  {{- $cancellable := .Global.Config.EnableCancellationToken}}
 
-        public static async Task<string> ReadContentAsStringAsync(HttpResponseMessage response)
+        public static async Task<string> ReadContentAsStringAsync(HttpResponseMessage response{{if $cancellable}}, CancellationToken cancellationToken = default{{end}})
         {
-            return response.Content != null ? await response.Content.ReadAsStringAsync() : string.Empty;
+            return response.Content != null ? await {{if $cancellable}}WhenCompletedOrCancelledAsync(response.Content.ReadAsStringAsync(), response, cancellationToken){{else}}response.Content.ReadAsStringAsync(){{end}} : string.Empty;
         }
 
-        public static async Task<byte[]> ReadContentAsByteArrayAsync(HttpResponseMessage response)
+        public static async Task<byte[]> ReadContentAsByteArrayAsync(HttpResponseMessage response{{if $cancellable}}, CancellationToken cancellationToken = default{{end}})
         {
-            return response.Content != null ? await response.Content.ReadAsByteArrayAsync() : System.Array.Empty<byte>();
+            return response.Content != null ? await {{if $cancellable}}WhenCompletedOrCancelledAsync(response.Content.ReadAsByteArrayAsync(), response, cancellationToken){{else}}response.Content.ReadAsByteArrayAsync(){{end}} : System.Array.Empty<byte>();
+        }
+{{- end}}
+{{- if hasNonCancellableReads}}
+
+        internal static async Task<T> WhenCompletedOrCancelledAsync<T>(Task<T> task, IDisposable owner, CancellationToken cancellationToken)
+        {
+            if (task.IsCompleted || !cancellationToken.CanBeCanceled)
+            {
+                return await task.ConfigureAwait(false);
+            }
+
+            var cancelled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            using (cancellationToken.Register(() => cancelled.TrySetResult(true)))
+            {
+                if (await Task.WhenAny(task, cancelled.Task).ConfigureAwait(false) == task)
+                {
+                    return await task.ConfigureAwait(false);
+                }
+            }
+
+            _ = task.ContinueWith(
+                t => _ = t.Exception,
+                CancellationToken.None,
+                TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default);
+            try
+            {
+                owner.Dispose();
+            }
+            catch (Exception e)
+            {
+                throw new OperationCanceledException("The operation was canceled.", e, cancellationToken);
+            }
+            throw new OperationCanceledException(cancellationToken);
         }
 {{- end}}
 

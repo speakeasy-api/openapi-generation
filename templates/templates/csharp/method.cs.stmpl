@@ -180,7 +180,7 @@
                 return await SDKConfiguration.Client.SendAsync(_httpRequest);
             {{- end}}
             };
-            var retries = new {{$utils}}.Retries.Retries(retrySend, retryConfig, statusCodes);
+            var retries = new {{$utils}}.Retries.Retries(retrySend, retryConfig, statusCodes{{if .Global.Config.EnableCancellationToken}}, cancellationToken ?? CancellationToken.None{{end}});
             {{- end}}
 
             HttpResponseMessage httpResponse;
@@ -225,8 +225,7 @@
             {{- end}}
 
             {{- $responseFormat := getResponseFormat }}
-            {{- $responseBody := "await httpResponse.Content.ReadAsStringAsync()" }}
-            {{- if isNetstandard2 }}{{ $responseBody = "await Utilities.ReadContentAsStringAsync(httpResponse)" }}{{ end }}
+            {{- $responseBody := templateReadAsString }}
             {{- $errorArgs := print "httpResponse, " $responseBody }}
             {{- $defaultError := templateDefaultError false}}
             {{- if eq $responseFormat "envelope-http"}}
@@ -462,7 +461,7 @@
                 return await SDKConfiguration.Client.SendAsync(_httpRequest);
             {{- end}}
             };
-            var retries = new {{$utils}}.Retries.Retries(retrySend, retryConfig, statusCodes);
+            var retries = new {{$utils}}.Retries.Retries(retrySend, retryConfig, statusCodes{{if .Global.Config.EnableCancellationToken}}, cancellationToken ?? CancellationToken.None{{end}});
             {{- end}}
 
             HttpResponseMessage httpResponse;
@@ -507,8 +506,7 @@
             {{- end}}
 
             {{- $responseFormat := getResponseFormat }}
-            {{- $responseBody := "await httpResponse.Content.ReadAsStringAsync()" }}
-            {{- if isNetstandard2 }}{{ $responseBody = "await Utilities.ReadContentAsStringAsync(httpResponse)" }}{{ end }}
+            {{- $responseBody := templateReadAsString }}
             {{- $errorArgs := print "httpResponse, " $responseBody }}
             {{- $defaultError := templateDefaultError false}}
             {{- if eq $responseFormat "envelope-http"}}

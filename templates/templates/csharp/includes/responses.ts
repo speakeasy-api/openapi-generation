@@ -598,14 +598,23 @@ registerTemplateFunc("getHTTPMetadata", getHTTPMetadata);
 
 // On netstandard2.0 HttpResponseMessage.Content is nullable; route through the
 // Utilities guard. Later frameworks annotate it non-null, so read directly.
+function templateReadContent(kind: "String" | "ByteArray"): string {
+  const token = context.Global.Config.EnableCancellationToken
+    ? "cancellationToken ?? CancellationToken.None"
+    : "";
+  if (isNetstandard2()) {
+    const args = token ? `httpResponse, ${token}` : "httpResponse";
+    return `await Utilities.ReadContentAs${kind}Async(${args})`;
+  }
+  return `await httpResponse.Content.ReadAs${kind}Async(${token})`;
+}
+
 function templateReadAsString(): string {
-  return isNetstandard2()
-    ? "await Utilities.ReadContentAsStringAsync(httpResponse)"
-    : "await httpResponse.Content.ReadAsStringAsync()";
+  return templateReadContent("String");
 }
 
 function templateReadAsByte(): string {
-  return isNetstandard2()
-    ? "await Utilities.ReadContentAsByteArrayAsync(httpResponse)"
-    : "await httpResponse.Content.ReadAsByteArrayAsync()";
+  return templateReadContent("ByteArray");
 }
+
+registerTemplateFunc("templateReadAsString", templateReadAsString);

@@ -1,0 +1,10 @@
+id: 1796262118-d0879509
+features:
+    - core
+targets:
+    - csharp
+type: fix
+bump: patch
+description: stop retries, body reads and event stream reads when the operation is cancelled
+author: 2ynn
+date: "2026-12-02"
