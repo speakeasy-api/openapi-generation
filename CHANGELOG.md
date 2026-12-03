@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.969.8] - 2026-12-03
+### :bug: Bug Fixes
+- [`1400272`](https://github.com/speakeasy-api/openapi-generation/commit/1400272987f17c9d0f5026b69557b69bf84c1676) - **csharp**: stop retries, body reads and event stream reads on cancellation ([#260](https://github.com/speakeasy-api/openapi-generation/pull/260)) *(commit by [@2ynn](https://github.com/2ynn))*
+
+
 ## [v2.969.7] - 2026-12-02
 ### :bug: Bug Fixes
 - [`309495f`](https://github.com/speakeasy-api/openapi-generation/commit/309495f7ca7810cd1c43ba1afaf5106211522dd5) - **mcp**: require patched cross-spawn and minimatch versions ([#258](https://github.com/speakeasy-api/openapi-generation/pull/258)) *(commit by [@2ynn](https://github.com/2ynn))*
@@ -21247,3 +21252,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [v2.969.5]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.4...v2.969.5
 [v2.969.6]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.5...v2.969.6
 [v2.969.7]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.6...v2.969.7
+[v2.969.8]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.7...v2.969.8
