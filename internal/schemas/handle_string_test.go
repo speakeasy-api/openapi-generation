@@ -23,6 +23,7 @@ func TestHandleString(t *testing.T) {
 		fixes        *config.Fixes                        // nil means use default
 		mockFeatures func() *testutils.MockFeaturesConfig // nil means use default (all features supported)
 		isRequest    *bool                                // nil means use default (false), otherwise use specified value
+		rawBody      bool
 		expected     *ast.FieldDef
 	}{
 		{
@@ -103,6 +104,47 @@ func TestHandleString(t *testing.T) {
 			schemaName: "TestSchema",
 			expected: testutils.NewFieldDef("bytes",
 				testutils.NewTypeDef(ast.DataTypeBytes).
+					WithLocation(&yaml.Node{Line: 9, Column: 7}).
+					WithValidations(&ast.Validations{}).
+					Build()).
+				Build(),
+		},
+		{
+			name: "StringWithBinaryContentMediaType",
+			schemasYAML: `TestSchema:
+  type: string
+  contentMediaType: image/png`,
+			schemaName: "TestSchema",
+			expected: testutils.NewFieldDef("string",
+				testutils.NewTypeDef(ast.DataTypeString).
+					WithLocation(&yaml.Node{Line: 9, Column: 7}).
+					WithValidations(&ast.Validations{}).
+					Build()).
+				Build(),
+		},
+		{
+			name: "StringWithBinaryContentMediaTypeRawBody",
+			schemasYAML: `TestSchema:
+  type: string
+  contentMediaType: image/png`,
+			schemaName: "TestSchema",
+			rawBody:    true,
+			expected: testutils.NewFieldDef("bytes",
+				testutils.NewTypeDef(ast.DataTypeBytes).
+					WithLocation(&yaml.Node{Line: 9, Column: 7}).
+					WithValidations(&ast.Validations{}).
+					Build()).
+				Build(),
+		},
+		{
+			name: "StringWithTextContentMediaTypeRawBody",
+			schemasYAML: `TestSchema:
+  type: string
+  contentMediaType: text/plain`,
+			schemaName: "TestSchema",
+			rawBody:    true,
+			expected: testutils.NewFieldDef("string",
+				testutils.NewTypeDef(ast.DataTypeString).
 					WithLocation(&yaml.Node{Line: 9, Column: 7}).
 					WithValidations(&ast.Validations{}).
 					Build()).
@@ -400,6 +442,7 @@ TestSchema:
 
 			// Create test parameters
 			params := CreateTestParams(testSchema, common.DocInfo)
+			params.RawBody = tt.rawBody
 			if tt.isRequest != nil {
 				params.IsRequest = *tt.isRequest
 				params.Depth = 1 // Set depth for stream detection

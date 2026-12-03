@@ -252,10 +252,13 @@ func (g *Generator) handleResponses(
 				parentComponentDescription = resp.GetDescription()
 			}
 
+			rawBody := !contenttypes.IsJSON(contentType) && !contenttypes.IsEventStream(contentType) && !contenttypes.IsJsonL(contentType) && !contenttypes.IsJsonSeq(contentType)
+
 			if typ == "string" {
 				t, err := g.schemas.HandleSchema(ctx, schemas.Params{
 					ContextStack:               contentContextStack,
 					Schema:                     schema,
+					RawBody:                    rawBody,
 					Scope:                      params.Scope,
 					ParentComponentRef:         parentComponentRef,
 					ParentComponentDescription: parentComponentDescription,
@@ -339,6 +342,7 @@ func (g *Generator) handleResponses(
 					Scope:                      params.Scope,
 					IsRequest:                  false,
 					Depth:                      1,
+					RawBody:                    rawBody,
 					ParentComponentRef:         parentComponentRef,
 					ParentComponentDescription: parentComponentDescription,
 					DocInfo:                    params.DocInfo,

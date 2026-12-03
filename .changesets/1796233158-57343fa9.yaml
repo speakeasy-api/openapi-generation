@@ -1,0 +1,22 @@
+id: 1796233158-57343fa9
+features:
+    - formatBinary
+targets:
+    - cli
+    - csharp
+    - go
+    - javav2
+    - mcp-typescript
+    - mockserver
+    - php
+    - postman
+    - pythonv2
+    - ruby
+    - terraform
+    - typescriptv2
+    - unity
+type: feat
+bump: patch
+description: generate file types for OpenAPI 3.1 string schemas that describe binary content with contentMediaType in multipart and raw request and response bodies
+author: AshGodfrey
+date: "2026-12-02"
