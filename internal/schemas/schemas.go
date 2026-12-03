@@ -77,6 +77,7 @@ type Params struct {
 	UsedInUnion                bool
 	DocInfo                    *document.DocumentInfo
 	SkipNestedRefTracking      bool // Set to true for array items and additionalProperties (libopenapi bug doesn't affect these)
+	RawBody                    bool
 }
 
 type Features interface {
@@ -2631,6 +2632,19 @@ func (s *Schemas) handleAnyType(ctx context.Context, params Params, nullable boo
 	}, nullable, schema.GetSchema()), nil
 }
 
+func isBinaryContentString(schema *oas3.Schema) bool {
+	mediaType := strings.ToLower(schema.GetContentMediaType())
+	if mediaType == "" || schema.GetFormat() != "" || schema.GetContentEncoding() != "" {
+		return false
+	}
+
+	return !strings.HasPrefix(mediaType, "text/") &&
+		!contenttypes.IsJSON(mediaType) &&
+		!contenttypes.IsXML(mediaType) &&
+		!contenttypes.IsYAML(mediaType) &&
+		!contenttypes.IsCSV(mediaType)
+}
+
 func (s *Schemas) handleString(ctx context.Context, params Params, nullable bool) (*ast.FieldDef, error) {
 	js := params.Schema.MustGetResolvedSchema()
 	schema := js.GetSchema()
@@ -2640,7 +2654,12 @@ func (s *Schemas) handleString(ctx context.Context, params Params, nullable bool
 
 	format := ""
 
-	switch schema.GetFormat() {
+	schemaFormat := schema.GetFormat()
+	if isBinaryContentString(schema) && (params.SerializationMethod == ast.SerializationMethodMultipart || params.RawBody && params.Depth <= 1) {
+		schemaFormat = "binary"
+	}
+
+	switch schemaFormat {
 	case "date":
 		dataType = ast.DataTypeDate
 	case "date-time":

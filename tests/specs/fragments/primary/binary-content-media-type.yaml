@@ -1,0 +1,51 @@
+openapi: 3.1.0
+security:
+  - apiKeyAuth: []
+  - oauth2: []
+  - clientCredentials: [read, write]
+  - customSchemeAppId: []
+  - basicHttp: []
+  - accessToken: []
+  - {}
+paths:
+  /anything/binaryContentMediaType/multipart:
+    post:
+      operationId: binaryContentMediaTypeMultipart
+      description: >-
+        Tests that a multipart/form-data property declared as a string with a
+        binary contentMediaType and no format is treated as a file upload,
+        the same as a string with format binary.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/BinaryContentMediaTypeUpload"
+      responses:
+        "200":
+          description: OK
+  /anything/binaryContentMediaType/raw:
+    post:
+      operationId: binaryContentMediaTypeRaw
+      description: >-
+        Tests that an application/octet-stream request body declared as a
+        string with a binary contentMediaType and no format is treated as
+        binary content, the same as a string with format binary.
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              contentMediaType: application/octet-stream
+      responses:
+        "200":
+          description: OK
+components:
+  schemas:
+    BinaryContentMediaTypeUpload:
+      type: object
+      properties:
+        binaryFile:
+          type: string
+          contentMediaType: application/octet-stream
