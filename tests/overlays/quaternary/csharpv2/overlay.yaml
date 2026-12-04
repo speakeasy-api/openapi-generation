@@ -1,0 +1,271 @@
+overlay: 1.0.0
+info:
+  title: C# Date Collection Union Test Overlay
+  version: 0.0.0
+  x-base-spec: ./tests/specs/uber.yaml
+actions:
+  - target: $.components.schemas
+    update:
+      DateCollections:
+        description: Dates in a list or a map, or a boolean.
+        oneOf:
+          - type: array
+            items:
+              type: string
+              format: date
+          - type: object
+            additionalProperties:
+              type: string
+              format: date
+          - type: boolean
+      NestedDateCollections:
+        description: Dates nested two lists deep, or a boolean.
+        oneOf:
+          - type: array
+            items:
+              type: array
+              items:
+                type: string
+                format: date
+          - type: boolean
+      DateCollectionUnions:
+        type: object
+        description: Holds unions whose members are collections of dates.
+        properties:
+          dates:
+            $ref: "#/components/schemas/DateCollections"
+          nestedDates:
+            $ref: "#/components/schemas/NestedDateCollections"
+      DateFields:
+        type: object
+        description: >
+          Dates in every field shape the date converter handles (value, nullable value, list and map with nullable
+          elements, optional nullable value), dates two lists deep, and dates as additional properties.
+        required:
+          - date
+          - requiredNullableDate
+        properties:
+          date:
+            type: string
+            format: date
+          requiredNullableDate:
+            type: [string, "null"]
+            format: date
+          optionalNullableDate:
+            type: [string, "null"]
+            format: date
+          dates:
+            type: array
+            items:
+              type: [string, "null"]
+              format: date
+          dateMap:
+            type: object
+            additionalProperties:
+              type: [string, "null"]
+              format: date
+          nestedDates:
+            type: array
+            items:
+              type: array
+              items:
+                type: string
+                format: date
+        additionalProperties:
+          type: string
+          format: date
+      BigIntExtras:
+        type: object
+        description: Additional properties typed as big integers sent as JSON numbers.
+        properties:
+          label:
+            type: string
+        additionalProperties:
+          type: integer
+          format: bigint
+      DateTimeExtras:
+        type: object
+        description: Additional properties typed as date-times.
+        properties:
+          label:
+            type: string
+        additionalProperties:
+          type: string
+          format: date-time
+      DecimalNumberExtras:
+        type: object
+        description: Additional properties typed as decimals sent as JSON numbers.
+        properties:
+          label:
+            type: string
+        additionalProperties:
+          type: number
+          format: decimal
+      NestedFormatFields:
+        type: object
+        description: Date-times, big integers and decimals nested two lists deep, deeper than the format converters reach.
+        properties:
+          dateTimes:
+            type: array
+            items:
+              type: array
+              items:
+                type: string
+                format: date-time
+          bigInts:
+            type: array
+            items:
+              type: array
+              items:
+                type: integer
+                format: bigint
+          decimals:
+            type: array
+            items:
+              type: array
+              items:
+                type: number
+                format: decimal
+      NestedStringFormatFields:
+        type: object
+        description: >
+          Big integers and decimals sent as JSON strings, nested two lists or maps deep, as properties and as
+          additional properties.
+        properties:
+          label:
+            type: string
+          bigIntsListList:
+            type: array
+            items:
+              type: array
+              items:
+                type: string
+                format: bigint
+          bigIntsListMap:
+            type: array
+            items:
+              type: object
+              additionalProperties:
+                type: string
+                format: bigint
+          bigIntsMapList:
+            type: object
+            additionalProperties:
+              type: array
+              items:
+                type: string
+                format: bigint
+          bigIntsMapMap:
+            type: object
+            additionalProperties:
+              type: object
+              additionalProperties:
+                type: string
+                format: bigint
+          decimalsListList:
+            type: array
+            items:
+              type: array
+              items:
+                type: string
+                format: decimal
+          decimalsListMap:
+            type: array
+            items:
+              type: object
+              additionalProperties:
+                type: string
+                format: decimal
+          decimalsMapList:
+            type: object
+            additionalProperties:
+              type: array
+              items:
+                type: string
+                format: decimal
+          decimalsMapMap:
+            type: object
+            additionalProperties:
+              type: object
+              additionalProperties:
+                type: string
+                format: decimal
+          optionalBigInts:
+            type: [array, "null"]
+            items:
+              type: array
+              items:
+                type: string
+                format: bigint
+        additionalProperties:
+          type: array
+          items:
+            type: array
+            items:
+              type: string
+              format: decimal
+      FormattedValues:
+        type: object
+        description: Holds objects whose dates and typed additional properties use the SDK's value formats.
+        properties:
+          dates:
+            $ref: "#/components/schemas/DateFields"
+          bigInts:
+            $ref: "#/components/schemas/BigIntExtras"
+          dateTimes:
+            $ref: "#/components/schemas/DateTimeExtras"
+          decimals:
+            $ref: "#/components/schemas/DecimalNumberExtras"
+          nested:
+            $ref: "#/components/schemas/NestedFormatFields"
+          nestedStrings:
+            $ref: "#/components/schemas/NestedStringFormatFields"
+  - target: $.paths
+    update:
+      /anything/formattedValues:
+        post:
+          operationId: formattedValuesPost
+          description: Sends dates and typed additional properties and reads the echoed objects back.
+          tags:
+            - requestBodies
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/FormattedValues"
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      json:
+                        $ref: "#/components/schemas/FormattedValues"
+      /anything/dateCollectionUnions:
+        post:
+          operationId: dateCollectionUnionsPost
+          description: Sends unions whose members are collections of dates and reads the echoed unions back.
+          tags:
+            - requestBodies
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/DateCollectionUnions"
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      json:
+                        $ref: "#/components/schemas/DateCollectionUnions"
+  - target: $.paths.*.*[?(@.operationId == 'requestBodyPostJsonDataTypesArrayDate' || @.operationId == 'requestBodyPostJsonDataTypesArrayBigInt')].responses["200"].content["application/json"].schema.properties.data
+    update:
+      x-speakeasy-test-ignore: true

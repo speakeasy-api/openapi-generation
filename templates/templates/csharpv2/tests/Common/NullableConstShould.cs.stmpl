@@ -1,0 +1,51 @@
+{{- if and .Global.AST.MainSDK.OutputTests (or (eq .Global.AST.MainSDK.TestGroup "primary") (eq .Global.AST.MainSDK.TestGroup "tertiary") (eq .Global.AST.MainSDK.TestGroup "quaternary")) -}}
+#nullable enable
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using {{getScopeNamespace "shared" true}};
+using {{getScopeNamespace "utils"}}.Json;
+using Xunit;
+
+public class NullableConstShould
+{
+    [Fact]
+    public void WriteFormattedConstsWithSchemaSpelling()
+    {
+        var json = JsonNode.Parse(JsonSerialization.Serialize(new NullableOptionalConstValues()))!;
+
+        Assert.Equal("2026-03-12", json["date_value"]!.GetValue<string>());
+        Assert.Equal("2026-03-12T00:00:00Z", json["datetime_value"]!.GetValue<string>());
+        Assert.Equal("3.141592653589793238462643383279", json["decimal_value"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void ReadOwnWrite()
+    {
+        var json = JsonSerialization.Serialize(new NullableOptionalConstValues());
+
+        Assert.Equal(json, JsonSerialization.Serialize(JsonSerialization.Deserialize<NullableOptionalConstValues>(json)));
+    }
+
+    [Fact]
+    public void KeepConstValueForExplicitNull()
+    {
+        var model = JsonSerialization.Deserialize<NullableOptionalConstValues>(
+            "{\"string_value\":null,\"bool_value\":null,\"int_value\":null,\"enum_value\":null,\"date_value\":null,\"datetime_value\":null}"
+        )!;
+
+        Assert.Equal("eq", model.StringValue);
+        Assert.Equal(42, model.IntValue);
+        Assert.Equal(JsonSerialization.Serialize(new NullableOptionalConstValues()), JsonSerialization.Serialize(model));
+    }
+
+    [Theory]
+    [InlineData("{\"string_value\":\"ne\"}")]
+    [InlineData("{\"int_value\":43}")]
+    [InlineData("{\"date_value\":\"2026-03-13\"}")]
+    [InlineData("{\"datetime_value\":\"2026-03-12T00:00:00.0000000Z\"}")]
+    public void RejectOtherValue(string json)
+    {
+        Assert.Throws<JsonException>(() => JsonSerialization.Deserialize<NullableOptionalConstValues>(json));
+    }
+}
+{{- end}}

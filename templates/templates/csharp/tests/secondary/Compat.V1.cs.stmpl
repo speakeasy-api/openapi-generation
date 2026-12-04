@@ -1,0 +1,4 @@
+{{- /* v1-only: v2 Compat lives in csharpv2/tests/Common/Compat.cs.stmpl. */ -}}
+{{- if not isCsharpV2 -}}
+global using SdkCancellationToken = System.Nullable<System.Threading.CancellationToken>;
+{{ end -}}

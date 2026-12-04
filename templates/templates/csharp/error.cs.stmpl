@@ -7,6 +7,8 @@
     {
 {{- range $index, $field := .Local.Fields }}
   {{- with $field}}
+    {{- $suppressDeprecated := and isCsharpV2 (typeReferencesDeprecated .Type)}}
+    {{- if $suppressDeprecated}}{{"\n"}}#pragma warning disable 0618{{end}}
     {{- templateComments .Comments 2 "field" (ne $index 0)}}
     {{- templateFieldAnnotations . 2 $.Local}}
     {{- $optional := or (or .Optional .Nullable) (eq .Name "ContentType") }}
@@ -18,9 +20,11 @@
         {{- $type := sanitizeType .Type false $usageLocation }}
         public {{$type}}{{if $optional}}?{{end}} {{$name}} { get; set; }{{if not .Optional}} = default!;{{end}}
     {{- end }}
+    {{- if $suppressDeprecated}}{{"\n"}}#pragma warning restore 0618{{end}}
   {{- end }}
 {{- end}}
 {{- templateAdditionalPropertiesMembers .Local $className $usageLocation 2}}
+{{- templateUnknownFieldsMember $.Local 2}}
     }
 
     {{- templateComments .Local.Comments 1 "class"}}
@@ -46,13 +50,14 @@
     {{- end }}
 
     {{- /* Legacy error fields */}}
+    {{- if not isCsharpV2}}
     {{- range .Local.Fields }}
       {{- $name := sanitizeFieldName .Name $className }}
       {{- if and (isReservedErrorField $name) (ne $name "Message")}}
         {{- continue }}
       {{- end}}
 
-      {{- $type := sanitizeType .Type false $usageLocation }}
+      {{- $type := sanitizeModelFieldType . false $usageLocation }}
       {{- $optional := or (or .Optional .Nullable) (eq .Name "ContentType") }}
 
         [Obsolete("This field will be removed in a future release, please migrate away from it as soon as possible. Use {{$className}}.Payload.{{$name}} instead.")]
@@ -66,6 +71,7 @@
         public {{$type}}{{if $optional}}?{{end}} {{$name}} { get; set; }{{if not .Optional}} = default!;{{end}}
       {{- end}}
     {{- end}}
+    {{- end}}
 
     {{- $errorMessageAccessor := getErrorMessageAccessorString .Local $className $usageLocation}}
     {{- $fallbackErrorMessage := "\"API error occurred\"" }}
@@ -76,8 +82,9 @@
           {{- $methodName = "DisplayMessage"}}
         {{- end}}
         {{- $errorMessage = printf "%s(payload, body)" $methodName}}
+        {{- $suppressDeprecated := and isCsharpV2 (errorMessageReferencesDeprecated .Local)}}
 
-        private static string {{$methodName}}({{$className}}Payload payload, string body)
+{{if $suppressDeprecated}}#pragma warning disable 0618{{"\n"}}{{end}}        private static string {{$methodName}}({{$className}}Payload payload, string body)
         {
             string? message = {{$errorMessageAccessor}};
             if (!string.IsNullOrEmpty(message))
@@ -87,6 +94,7 @@
 
             return {{$fallbackErrorMessage}};
         }
+        {{- if $suppressDeprecated}}{{"\n"}}#pragma warning restore 0618{{end}}
     {{- end}}
 
     {{- if $isErrorEnvelope }}
@@ -112,6 +120,7 @@
 {{- if schemaValidationLenient}}
            DeserializationException = deserializationException;
 {{- end}}
+{{- if not isCsharpV2}}
 
            #pragma warning disable CS0618
     {{- range .Local.Fields }}
@@ -133,5 +142,6 @@
       {{- end}}
     {{- end}}
            #pragma warning restore CS0618
+{{- end}}
         }
     }

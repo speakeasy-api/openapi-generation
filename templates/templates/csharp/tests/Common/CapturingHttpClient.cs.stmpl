@@ -1,0 +1,75 @@
+{{- if .Global.AST.MainSDK.OutputTests -}}
+#nullable enable
+using {{getScopeNamespace "utils"}};
+using System.Collections.Generic;
+using System.Net;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
+
+internal sealed record SentPart(string? Name, string? FileName, string? ContentType, byte[] Bytes, string? DispositionType);
+
+internal sealed record SentRequest(
+    HttpMethod Method,
+    string Path,
+    string? ContentType,
+    string? Body,
+    IReadOnlyList<SentPart> Parts
+);
+
+internal sealed class CapturingHttpClient : {{getDefaultHttpClient}}
+{
+    private readonly bool _forwardRequests;
+
+    public CapturingHttpClient(bool forwardRequests = false) => _forwardRequests = forwardRequests;
+
+    public List<SentRequest> Requests { get; } = new();
+
+    public override async Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request{{if .Global.Config.EnableCancellationToken}},
+        CancellationToken{{if not isCsharpV2}}?{{end}} cancellationToken = {{if isCsharpV2}}default{{else}}null{{end}}{{end}}
+    )
+    {
+        var parts = new List<SentPart>();
+        string? body = null;
+        if (request.Content is MultipartFormDataContent multipart)
+        {
+            foreach (var part in multipart)
+            {
+                parts.Add(
+                    new SentPart(
+                        part.Headers.ContentDisposition?.Name?.Trim('"'),
+                        part.Headers.ContentDisposition?.FileName?.Trim('"'),
+                        part.Headers.ContentType?.MediaType,
+                        await part.ReadAsByteArrayAsync(),
+                        part.Headers.ContentDisposition?.DispositionType
+                    )
+                );
+            }
+        }
+        else if (request.Content != null)
+        {
+            body = await request.Content.ReadAsStringAsync();
+        }
+
+        Requests.Add(
+            new SentRequest(
+                request.Method,
+                request.RequestUri!.AbsolutePath,
+                request.Content?.Headers.ContentType?.MediaType,
+                body,
+                parts
+            )
+        );
+        if (_forwardRequests)
+        {
+            return await base.SendAsync(request{{if .Global.Config.EnableCancellationToken}}, cancellationToken{{end}});
+        }
+
+        return new HttpResponseMessage(HttpStatusCode.OK) { RequestMessage = request };
+    }
+
+    public override Task<HttpRequestMessage> CloneAsync(HttpRequestMessage request) =>
+        _forwardRequests ? base.CloneAsync(request) : Task.FromResult(request);
+}
+{{ end -}}

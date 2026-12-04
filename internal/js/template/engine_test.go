@@ -8,8 +8,11 @@ import (
 	"github.com/dop251/goja"
 	"github.com/speakeasy-api/openapi-generation/v2/internal/configuration"
 	"github.com/speakeasy-api/openapi-generation/v2/internal/subsystem"
+	"github.com/speakeasy-api/openapi-generation/v2/internal/templatedir"
+	"github.com/speakeasy-api/openapi-generation/v2/internal/types"
 	config "github.com/speakeasy-api/sdk-gen-config"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestNullishString(t *testing.T) {
@@ -101,4 +104,29 @@ func TestGetSymbolCasingOverrides(t *testing.T) {
 			assert.Equal(t, tt.want, got)
 		})
 	}
+}
+
+func TestLaterPassFuncs_IncludesBaseTemplateFuncs(t *testing.T) {
+	assert.Equal(t, laterPassTmplFuncs["go"], laterPassFuncs("go", ""))
+	assert.Equal(t, laterPassTmplFuncs["csharp"], laterPassFuncs("csharpv2", "csharp"))
+	assert.Empty(t, laterPassFuncs("postman", ""))
+}
+
+func TestNew_LaterPassRendersBaseTemplateFuncs(t *testing.T) {
+	ctx := context.Background()
+	e := New(ctx, types.Target{Template: "csharpv2"}, Config{
+		TemplateDirConfig: templatedir.Config{
+			PrimaryTemplate: "csharpv2",
+			BaseTemplate:    "csharp",
+		},
+	})
+	require.NoError(t, e.Init(ctx, nil))
+
+	_, err := e.Runtime().RunString(`var calls = 0; registerTemplateFunc("templateUsageImports", function() { calls++; return "rendered"; });`)
+	require.NoError(t, err)
+
+	got, err := e.TemplateStringInput(ctx, "usage", "{{- recurse 1 -}}\n{{\"{{\"}} templateUsageImports .Local {{\"}}\"}}", nil)
+	require.NoError(t, err)
+	assert.Equal(t, "rendered", got)
+	assert.Equal(t, int64(1), e.Runtime().Get("calls").ToInteger())
 }

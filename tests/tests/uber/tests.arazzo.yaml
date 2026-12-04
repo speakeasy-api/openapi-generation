@@ -8074,7 +8074,7 @@ workflows:
   - workflowId: smartUnionOpenEnums
     x-speakeasy-test-group: unions
     x-speakeasy-test-internal-id: smart-union-open-enums
-    x-speakeasy-test-targets: ["typescriptv2", "go", "javav2", "pythonv2", "csharp"]
+    x-speakeasy-test-targets: ["typescriptv2", "go", "javav2", "pythonv2", "csharp", "csharpv2"]
     steps:
       - stepId: test
         operationId: smartUnionOpenEnums
@@ -8202,7 +8202,7 @@ workflows:
   - workflowId: smartUnionDeeplyNestedArray
     x-speakeasy-test-group: unions
     x-speakeasy-test-internal-id: smart-union-deeply-nested-array
-    x-speakeasy-test-targets: ["typescriptv2", "java2", "go", "pythonv2", "cli", "csharp"]
+    x-speakeasy-test-targets: ["typescriptv2", "java2", "go", "pythonv2", "cli", "csharp", "csharpv2"]
     steps:
       - stepId: test
         operationId: smartUnionDeeplyNestedArray
@@ -8231,7 +8231,7 @@ workflows:
   - workflowId: smartUnionEmptyString
     x-speakeasy-test-group: unions
     x-speakeasy-test-internal-id: smart-union-empty-string
-    x-speakeasy-test-targets: ["typescriptv2", "java2", "go", "pythonv2", "csharp"]
+    x-speakeasy-test-targets: ["typescriptv2", "java2", "go", "pythonv2", "csharp", "csharpv2"]
     steps:
       - stepId: test
         operationId: smartUnionEmptyString

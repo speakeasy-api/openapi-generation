@@ -6,7 +6,7 @@ namespace {{getScopeNamespace "utils"}}.Sse
     /// <summary>
     /// Represents a raw Server-Sent Event with string data before deserialization.
     /// </summary>
-    public class SseEvent
+    {{if isCsharpV2}}internal{{else}}public{{end}} class SseEvent
     {
         /// <summary>
         /// The event identifier. Used for reconnection scenarios.

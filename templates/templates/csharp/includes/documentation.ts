@@ -27,8 +27,82 @@ function addCSharpSecurityParamDocumentation(
   ]);
 }
 
+type CSharpParameterDoc = {
+  Name: string;
+  Type: string;
+  Optional: boolean;
+  Description: string;
+  Example: string;
+};
+
+function csharpNullableTypeMarkdown(markdown: string): string {
+  const emphasized = markdown.match(/^\*(.*)\*$/);
+  return emphasized ? `*${emphasized[1]}?*` : `${markdown}?`;
+}
+
+function getCSharpMethodParameterDocs(
+  operation: Operation,
+  source: GeneratedDocSource,
+): CSharpParameterDoc[] {
+  const fields = getMethodParameters(operation);
+
+  return getMethodArguments(operation).map((arg, i) => {
+    const field: FieldDef | undefined = fields[i];
+    const optional = arg.Optional || arg.Default !== "";
+
+    if (!field) {
+      const type = `*${arg.Type}*`;
+      return {
+        Name: arg.Name,
+        Type: arg.Optional ? csharpNullableTypeMarkdown(type) : type,
+        Optional: optional,
+        Description: arg.Description,
+        Example: arg.Name === "serverUrl" ? "http://localhost:8080" : "",
+      };
+    }
+
+    const type = templateTypeMarkdown({ fieldDef: field, source });
+    const comments = templateDocumentationComments(field.Comments);
+    let description = comments;
+    if (operation.Security && field.Name === operation.Security.Name) {
+      description = "The security requirements to use for the request.";
+      if (comments) {
+        description += "\n\n" + comments;
+      }
+    } else if (
+      !comments &&
+      operation.Arguments.Flattening === "none" &&
+      operation.Request &&
+      field.Name === operation.Request.Field.Name
+    ) {
+      description = "The request object to use for the request.";
+    }
+
+    return {
+      Name: arg.Name,
+      Type: arg.Optional ? csharpNullableTypeMarkdown(type) : type,
+      Optional: optional,
+      Description: description,
+      Example: formatExamples(field.Type.Examples),
+    };
+  });
+}
+
 //@ts-ignore
 function templateMethodParametersDocsSDKs(operation: Operation): SDKDocType[] {
+  if (isCsharpV2()) {
+    return getCSharpMethodParameterDocs(
+      operation,
+      GeneratedDocSource.SDKDOCS,
+    ).map((p) => ({
+      Name: p.Name,
+      Type: p.Type,
+      Optional: p.Optional,
+      Description: p.Description !== "" ? p.Description : undefined,
+      Example: p.Example !== "" ? p.Example : undefined,
+    }));
+  }
+
   let contents: SDKDocType[] = [];
 
   if (operationParametersFlattened(operation)) {
@@ -47,7 +121,10 @@ function templateMethodParametersDocsSDKs(operation: Operation): SDKDocType[] {
       }
 
       contents.push({
-        Name: `${sanitizeFieldName(parameter.Name)}`,
+        Name: `${sanitizeOwnedFieldName(
+          parameter.Name,
+          operation.Request.Field.Type,
+        )}`,
         Type: templateTypeMarkdown({
           fieldDef: parameter,
           source: GeneratedDocSource.SDKDOCS,
@@ -101,6 +178,33 @@ function templateMethodParametersDocsSDKs(operation: Operation): SDKDocType[] {
 
 //@ts-ignore
 function templateMethodParametersDocs(operation: Operation): string {
+  if (isCsharpV2()) {
+    const params = getCSharpMethodParameterDocs(
+      operation,
+      GeneratedDocSource.README,
+    );
+    if (params.length === 0) {
+      return "";
+    }
+    const withExamples = params.some((p) => p.Example !== "");
+    return createMarkdownTable([
+      [
+        "Parameter",
+        "Type",
+        "Required",
+        "Description",
+        ...(withExamples ? ["Example"] : []),
+      ],
+      ...params.map((p) => [
+        `\`${p.Name}\``,
+        p.Type,
+        p.Optional ? ":heavy_minus_sign:" : ":heavy_check_mark:",
+        p.Description || "N/A",
+        ...(withExamples ? [p.Example] : []),
+      ]),
+    ]);
+  }
+
   let contents: string[][] = [
     ["Parameter", "Type", "Required", "Description", "Example"],
   ];
@@ -127,7 +231,10 @@ function templateMethodParametersDocs(operation: Operation): string {
       }
 
       contents.push([
-        `\`${sanitizeFieldName(parameter.Name)}\``,
+        `\`${sanitizeOwnedFieldName(
+          parameter.Name,
+          operation.Request.Field.Type,
+        )}\``,
         templateTypeMarkdown({
           fieldDef: parameter,
         }),
@@ -219,7 +326,45 @@ function templateTypeMarkdown({
   fieldDef,
   docsRoot = "../..",
   source = GeneratedDocSource.README,
+  owner,
 }: TemplateTypeMarkdownParams): string {
+  const markdown = templateUndeclaredTypeMarkdown(fieldDef, docsRoot, source);
+  if (!isCsharpV2() || !owner) {
+    return markdown;
+  }
+  if (needsOptionalNullableWrapper(fieldDef, owner)) {
+    return `OptionalNullable\<${csharpNullableTypeMarkdown(markdown)}>`;
+  }
+
+  const optionalOrContentType =
+    fieldDef.Optional || fieldDef.Name === "ContentType";
+  const optional =
+    owner.Type.toString() === "error"
+      ? optionalOrContentType || fieldDef.Nullable
+      : fieldDef.Nullable || (!fieldDef.Const && optionalOrContentType);
+  const declared = templateFieldType(
+    fieldDef,
+    optional,
+    owner.OutputLocation,
+    owner,
+  );
+  return declared.endsWith("?")
+    ? csharpNullableTypeMarkdown(markdown)
+    : markdown;
+}
+
+function templateUndeclaredTypeMarkdown(
+  fieldDef: FieldDef,
+  docsRoot: string,
+  source: GeneratedDocSource,
+): string {
+  if (
+    isCsharpV2() &&
+    fieldDef.IsAdditionalProperties &&
+    fieldDef.Type.ItemType?.Type.toString() === "any"
+  ) {
+    return `Dictionary\<String, *JsonElement*>`;
+  }
   let itemMarkdown = "";
   if (fieldDef.Type.ItemType != undefined) {
     itemMarkdown = templateTypeMarkdown({
@@ -232,6 +377,9 @@ function templateTypeMarkdown({
       docsRoot: docsRoot,
       source: source,
     });
+    if (isCsharpV2() && fieldDef.Type.ContainsNull) {
+      itemMarkdown = csharpNullableTypeMarkdown(itemMarkdown);
+    }
   }
 
   switch (fieldDef.Type.Type.toString()) {
@@ -294,10 +442,13 @@ function templateModelSnippet(typeDef: TypeDef): string {
 
   const isOpen = typeDef.Enum?.Open;
   const isString = typeDef.Enum?.Type.Type.toString() === "string";
-  const className = sanitizeClassName(typeDef.Name);
   const modelsNs = getModelNamespace(typeDef.OutputLocation);
+  const className = isCsharpV2()
+    ? `global::${modelsNs}.${sanitizeClassName(typeDef.Name)}`
+    : sanitizeClassName(typeDef.Name);
+  const imports = isCsharpV2() ? "" : `using ${modelsNs};\n\n`;
 
-  let code = `using ${modelsNs};\n\nvar value = ${className}.${enumNames[0]};`;
+  let code = `${imports}var value = ${className}.${enumNames[0]};`;
   if (isOpen) {
     const exampleValue = isString ? '"custom_value"' : "999";
     code += `\n\n// Open enum: use .Of() to create instances from custom ${
@@ -316,8 +467,47 @@ function templateOptionalSymbol() {
   return "";
 }
 
+function templateCSharpUnionFactoryDocs(typeDef: TypeDef): string {
+  const className = sanitizeClassName(typeDef.Name);
+  const payloadSuffix = isUnionOfErrors(typeDef) ? "Payload" : "";
+
+  const members = typeDef.Discriminator
+    ? typeDef.Discriminator.Mapping.map((m) => ({
+        Heading: getDiscriminatorDisplayName(m),
+        Name: m.Name,
+        Type: m.Type,
+      }))
+    : typeDef.AssociatedTypes.map((t) => ({
+        Heading: sanitizeUnionTypeName(t),
+        Name: sanitizeUnionTypeName(t),
+        Type: t,
+      }));
+
+  const factories = members.map((m) => {
+    const factory = `Create${sanitizeClassName(m.Name)}`;
+    const paramType =
+      sanitizeType(m.Type, false, m.Type.OutputLocation) + payloadSuffix;
+    const paramName = sanitizePrivateClassName(m.Name) + payloadSuffix;
+    return `### ${sanitizeClassName(m.Heading)}
+
+\`\`\`csharp
+public static ${className} ${factory}(${paramType} ${paramName})
+\`\`\`
+`;
+  });
+
+  return [
+    `Create a \`${className}\` with one of these factory methods (signatures, not runnable examples):\n`,
+    ...factories,
+  ].join("\n");
+}
+
 // @ts-ignore
 function templateUnionDocs(typeDef: TypeDef): string {
+  if (isCsharpV2()) {
+    return templateCSharpUnionFactoryDocs(typeDef);
+  }
+
   const className = sanitizeClassName(typeDef.Name);
 
   function templateUnionOption(typeName: string): string {
@@ -342,3 +532,35 @@ ${className}.Create${optionName}(/* values here */);
 }
 
 registerTemplateFunc("templateUnionDocs", templateUnionDocs);
+
+const csharpOptionalNullableNote =
+  "`OptionalNullable<T>` fields have three states: absent (the default, `OptionalNullable<T>.Absent`, omitted from the JSON), explicit `null` (sent as JSON `null`, also what assigning `null` does) or a value. Read them with `.ValueOrDefault`, or check `.IsSet` and `.IsNull`.";
+
+// @ts-ignore
+function templateCSharpObjectFieldDocs(type: TypeDef): string {
+  const table = templateObjectFieldDocs(type);
+  if (!isCsharpV2() || type.Fields.length === 0) {
+    return table;
+  }
+
+  const sections = [table];
+  if (type.Type.toString() === "error") {
+    const className = sanitizeClassName(type.Name);
+    const example =
+      type.Fields.find((f) => {
+        const json = getJsonAnnotation(f);
+        return json !== undefined && !json.Ignore;
+      }) ?? type.Fields[0];
+    const field = sanitizeField(example, type);
+    sections.unshift(
+      `These are the fields of \`${className}Payload\`, which \`${className}\` exposes as its \`Payload\` property, for example \`error.Payload.${field}\`.`,
+    );
+  }
+  if (type.Fields.some((f) => needsOptionalNullableWrapper(f, type))) {
+    sections.push(csharpOptionalNullableNote);
+  }
+  return sections.join("\n\n");
+}
+
+unregisterTemplateFunc("templateObjectFieldDocs");
+registerTemplateFunc("templateObjectFieldDocs", templateCSharpObjectFieldDocs);

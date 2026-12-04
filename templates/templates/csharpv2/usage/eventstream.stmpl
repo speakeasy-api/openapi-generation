@@ -1,0 +1,25 @@
+{{- $eventStreamField := getEventStreamField .Local.Operation.Response.Type -}}
+{{- $dataType := sanitizeType $eventStreamField.Type.ItemType false "" "" true -}}
+{{- $siblingContentField := getEventStreamSiblingField .Local.Operation -}}
+{{- $responseType := .Local.Operation.Response.Type -}}
+{{- if $siblingContentField -}}
+// Handle event stream response
+if (res.{{sanitizeField $eventStreamField $responseType}} != null)
+{
+    await foreach ({{$dataType}} eventData in res.{{sanitizeField $eventStreamField $responseType}})
+    {
+        // handle eventData
+    }
+}
+// Handle JSON response
+else if (res.{{sanitizeField $siblingContentField $responseType}} != null)
+{
+    // handle JSON response
+    var jsonResponse = res.{{sanitizeField $siblingContentField $responseType}};
+}
+{{- else -}}
+await foreach ({{$dataType}} eventData in res.{{sanitizeField $eventStreamField $responseType}}!)
+{
+    // handle eventData
+}
+{{- end -}}

@@ -1,6 +1,12 @@
 {{- $selectedError := pickBestErrorToHandle .Local.Operation }}
 {{- $maxErrorFields := 2 }}
 {{- $isErrorEnvelope := eq getResponseFormat "envelope-http"}}
+{{- $typedError := "ex"}}
+{{- if isCsharpV2}}
+  {{- $typedError = "typedError"}}
+  {{- addUsageImport "System.Net.Http"}}
+  {{- if not $isErrorEnvelope}}{{addUsageImport "System.Net.Http.Headers"}}{{end}}
+{{- end}}
 // ex.ToString() provides a detailed error message
 System.Console.WriteLine(ex);
 
@@ -20,16 +26,20 @@ var responseBody = ex.Body;
 {{- if $selectedError}}
   {{- $type := sanitizeType $selectedError}}
 
-if (ex is {{$type}}) // different exceptions may be thrown depending on the method
+if (ex is {{$type}}{{if isCsharpV2}} {{$typedError}}{{end}}) // different exceptions may be thrown depending on the method
 {
   {{- $payloadType := print $type "Payload"}}
     // Check error data fields
+  {{- if isCsharpV2}}
+    var payload = {{$typedError}}.Payload;
+  {{- else}}
     {{$payloadType}} payload = ex.Payload;
+  {{- end}}
   {{- range $i, $field := $selectedError.Fields }}
     {{- if lt $i $maxErrorFields }}
       {{- $fieldType := sanitizeType $field.Type false "" $payloadType true}}
-      {{- $fieldName := sanitizeFieldName $field.Name}}
-    {{$fieldType}} {{$fieldName}} = payload.{{$fieldName}};
+      {{- $fieldName := sanitizeOwnedFieldName $field.Name $selectedError}}
+    {{if isCsharpV2}}var{{else}}{{$fieldType}}{{end}} {{$fieldName}} = payload.{{$fieldName}};
     {{- else if eq $i $maxErrorFields }}
     // ...
     {{- end}}
@@ -38,9 +48,9 @@ if (ex is {{$type}}) // different exceptions may be thrown depending on the meth
 
     // If the response body did not match the expected schema, details are made
     // available in the DeserializationException field
-    if (ex.DeserializationException != null)
+    if ({{$typedError}}.DeserializationException != null)
     {
-        ResponseValidationException validationEx = ex.DeserializationException;
+        ResponseValidationException validationEx = {{$typedError}}.DeserializationException;
         System.Console.WriteLine(validationEx.Message);
         Exception? cause = validationEx.InnerException;
     }
