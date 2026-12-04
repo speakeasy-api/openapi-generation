@@ -140,9 +140,12 @@ function templateBuildURL(op: Operation): string {
   const reqAccess = isRequestOptional(op.Request) ? "request?." : "request.";
 
   const opPath = op.Path.split("#", 1)[0];
-  const lines: string[] = [
-    `var urlString = global::${utilsNs}.Utilities.RemoveSuffix(baseUrl, "/") + "${opPath}";`,
-  ];
+  const lines: string[] = [];
+  if (path.length > 0) {
+    lines.push(
+      `var __pathParams = new global::System.Collections.Generic.Dictionary<string, string>();`,
+    );
+  }
 
   for (const { field, param } of path) {
     const propAccess = `${reqAccess}${sanitizeField(
@@ -151,11 +154,11 @@ function templateBuildURL(op: Operation): string {
     )}`;
     const style = param.Style || "simple";
     const allowReserved = param.AllowReserved ? ", true" : "";
-    const templateReplacement = (d: string) =>
-      `urlString = ${ub}.ReplacePathParam(urlString, "${param.Name}", ${d}, "${style}", ${param.Explode}${allowReserved});`;
+    const templateAdd = (d: string) =>
+      `${ub}.AddPathParam(__pathParams, "${param.Name}", ${d}, "${style}", ${param.Explode}${allowReserved});`;
     if (param.Serialization === "json") {
       lines.push(
-        `urlString = ${ub}.ReplacePathParamJson(urlString, "${
+        `${ub}.AddPathParamJson(__pathParams, "${
           param.Name
         }", ${propAccess}, ${jsonTypeInfoRef(field.Type)});`,
       );
@@ -168,15 +171,21 @@ function templateBuildURL(op: Operation): string {
       lines.push(
         `if (${propAccess} != null) {
 ${dict}
-    ${templateReplacement(dictVar)}
+    ${templateAdd(dictVar)}
 } else {
-    ${templateReplacement("null")}
+    ${templateAdd("null")}
 }`,
       );
     } else {
-      lines.push(templateReplacement(scalarValueExpr(propAccess, field)));
+      lines.push(templateAdd(scalarValueExpr(propAccess, field)));
     }
   }
+  const base = `global::${utilsNs}.Utilities.RemoveSuffix(baseUrl, "/")`;
+  lines.push(
+    path.length > 0
+      ? `var urlString = ${base} + ${ub}.ExpandPath("${opPath}", __pathParams);`
+      : `var urlString = ${base} + "${opPath}";`,
+  );
 
   if (query.length > 0) {
     const allowEmptyByField = new Map<string, boolean>();

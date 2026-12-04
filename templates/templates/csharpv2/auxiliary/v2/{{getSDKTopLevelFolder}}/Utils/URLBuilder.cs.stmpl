@@ -16,19 +16,81 @@ namespace {{getScopeNamespace "utils"}}
         internal const string PathReservedChars = ":/[]@!$&'()*+,;=";
         internal const string QueryReservedChars = ":/?[]@!$&'()*+,;=";
 
-        public static string ReplacePathParam(string url, string name, object? value, string style, bool explode, bool allowReserved = false)
+        public static void AddPathParam(Dictionary<string, string> pathParams, string name, object? value, string style, bool explode, bool allowReserved = false)
         {
-            if (value == null) return url.Replace("{" + name + "}", "");
+            if (value == null)
+            {
+                pathParams[name] = "";
+                return;
+            }
             var serialized = SerializePathParam(name, value, style, explode);
-            var escaped = allowReserved ? EscapeExceptReserved(serialized, PathReservedChars) : Uri.EscapeDataString(serialized);
-            return url.Replace("{" + name + "}", escaped);
+            pathParams[name] = allowReserved ? EscapeExceptReserved(serialized, PathReservedChars) : Uri.EscapeDataString(serialized);
         }
 
-        public static string ReplacePathParamJson<T>(string url, string name, T? value, JsonTypeInfo<T> typeInfo) where T : class
+        public static void AddPathParamJson<T>(Dictionary<string, string> pathParams, string name, T? value, JsonTypeInfo<T> typeInfo) where T : class
         {
-            if (value is null) return url.Replace("{" + name + "}", "");
-            var serialized = JsonSerializer.Serialize(value, typeInfo);
-            return url.Replace("{" + name + "}", Uri.EscapeDataString(serialized));
+            pathParams[name] = value is null ? "" : Uri.EscapeDataString(JsonSerializer.Serialize(value, typeInfo));
+        }
+
+        public static string ExpandPath(string pathTemplate, Dictionary<string, string> pathParams)
+        {
+            var queryStart = pathTemplate.IndexOf('?');
+            var path = queryStart < 0 ? pathTemplate : pathTemplate.Substring(0, queryStart);
+            var segments = path.Split('/');
+            for (var i = 0; i < segments.Length; i++)
+            {
+                if (segments[i].IndexOf('{') < 0) continue;
+                var contributors = new List<string>();
+                segments[i] = ExpandPlaceholders(segments[i], pathParams, contributors);
+                if (contributors.Count > 0 && HasDotSegment(segments[i]))
+                {
+                    var subject = contributors.Count == 1
+                        ? $"Parameter '{contributors[0]}'"
+                        : $"Parameters '{string.Join("', '", contributors)}'";
+                    throw new ArgumentException($"{subject} must not form a '.' or '..' path segment");
+                }
+            }
+            var expanded = string.Join("/", segments);
+            return queryStart < 0 ? expanded : expanded + ExpandPlaceholders(pathTemplate.Substring(queryStart), pathParams, null);
+        }
+
+        private static string ExpandPlaceholders(string template, Dictionary<string, string> pathParams, List<string>? contributors)
+        {
+            var sb = new StringBuilder(template.Length);
+            var pos = 0;
+            while (pos < template.Length)
+            {
+                var open = template.IndexOf('{', pos);
+                var close = open < 0 ? -1 : template.IndexOf('}', open + 1);
+                if (close < 0)
+                {
+                    sb.Append(template, pos, template.Length - pos);
+                    break;
+                }
+                sb.Append(template, pos, open - pos);
+                var name = template.Substring(open + 1, close - open - 1);
+                if (pathParams.TryGetValue(name, out var value))
+                {
+                    sb.Append(value);
+                    if (value.Length > 0 && contributors != null && !contributors.Contains(name)) contributors.Add(name);
+                }
+                else
+                {
+                    sb.Append(template, open, close - open + 1);
+                }
+                pos = close + 1;
+            }
+            return sb.ToString();
+        }
+
+        private static bool HasDotSegment(string segment)
+        {
+            foreach (var part in segment.Split('/', '\\'))
+            {
+                var decoded = part.Replace("%2e", ".").Replace("%2E", ".");
+                if (decoded == "." || decoded == "..") return true;
+            }
+            return false;
         }
 
         public static void AppendQueryParam(List<string> qs, string name, object? value, string style, bool explode, bool allowEmpty, bool allowReserved = false)
