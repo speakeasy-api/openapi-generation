@@ -15,6 +15,7 @@ namespace {{getScopeNamespace "utils"}}
     {
         internal const string PathReservedChars = ":/[]@!$&'()*+,;=";
         internal const string QueryReservedChars = ":/?[]@!$&'()*+,;=";
+        private static readonly string[] PathSegmentSeparators = { "/", "\\", "%2F", "%2f", "%5C", "%5c" };
 
         public static void AddPathParam(Dictionary<string, string> pathParams, string name, object? value, string style, bool explode, bool allowReserved = false)
         {
@@ -85,7 +86,7 @@ namespace {{getScopeNamespace "utils"}}
 
         private static bool HasDotSegment(string segment)
         {
-            foreach (var part in segment.Split('/', '\\'))
+            foreach (var part in segment.Split(PathSegmentSeparators, StringSplitOptions.None))
             {
                 var decoded = part.Replace("%2e", ".").Replace("%2E", ".");
                 if (decoded == "." || decoded == "..") return true;

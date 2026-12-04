@@ -30,6 +30,15 @@ public class PathDotSegmentsShould
     [InlineData("a/../b")]
     [InlineData("a/./b")]
     [InlineData("..\\b")]
+    [InlineData("..%2Fother")]
+    [InlineData("a%2F..")]
+    [InlineData(".%2Fx")]
+    [InlineData("..%5Csecret")]
+    [InlineData("%2e%2e%2Fx")]
+    [InlineData("..%2fother")]
+    [InlineData("a%2f..")]
+    [InlineData("..%5csecret")]
+    [InlineData("%2E%2E%5cx")]
     public void RejectEncodedValuesThatFormDotSegments(string encoded)
     {
         var ex = Assert.Throws<ArgumentException>(() => Expand(Pattern, ("store_id", encoded), ("item_id", "item-1")));
@@ -39,6 +48,12 @@ public class PathDotSegmentsShould
     [Theory]
     [InlineData("..", false)]
     [InlineData(".", false)]
+    [InlineData("../other", false)]
+    [InlineData("a/..", false)]
+    [InlineData("./x", false)]
+    [InlineData("a/../b", false)]
+    [InlineData("..\\secret", false)]
+    [InlineData("..\\secret", true)]
     [InlineData("..", true)]
     [InlineData("a/../b", true)]
     [InlineData("a/./b", true)]
@@ -55,11 +70,14 @@ public class PathDotSegmentsShould
 
     [Theory]
     [InlineData("a/b", true, "a/b")]
-    [InlineData("a/../b", false, "a%2F..%2Fb")]
+    [InlineData("a/b", false, "a%2Fb")]
+    [InlineData("a%2Fb", false, "a%252Fb")]
+    [InlineData("a%2Fb", true, "a%252Fb")]
+    [InlineData("..%2Fx", false, "..%252Fx")]
+    [InlineData("..%2Fx", true, "..%252Fx")]
+    [InlineData("%2e%2e/x", false, "%252e%252e%2Fx")]
     [InlineData("%2e%2e", false, "%252e%252e")]
     [InlineData("%2e%2e", true, "%252e%252e")]
-    [InlineData("..\\b", false, "..%5Cb")]
-    [InlineData("..\\b", true, "..%5Cb")]
     public void AcceptParameterValuesWhoseEncodingFormsNoDotSegment(string value, bool allowReserved, string segment)
     {
         var pathParams = new Dictionary<string, string>();
@@ -80,6 +98,8 @@ public class PathDotSegmentsShould
     [InlineData("..a")]
     [InlineData("%2e%2e%2e")]
     [InlineData("%2e%2")]
+    [InlineData("...%2F..a")]
+    [InlineData("%252e%252e%2Fx")]
     public void AcceptValuesWithDotsThatFormNoDotSegment(string encoded)
     {
         Assert.Equal($"/stores/{encoded}/items/item-1/details", Expand(Pattern, ("store_id", encoded), ("item_id", "item-1")));
@@ -162,6 +182,9 @@ public class PathDotSegmentsShould
     [Theory]
     [InlineData("..")]
     [InlineData(".")]
+    [InlineData("../other")]
+    [InlineData("a/..")]
+    [InlineData("..\\secret")]
     public async Task RejectDotSegmentPathParameterBeforeSending(string value)
     {
         var log = new List<CommonHelpers.RequestLogEntry>();
@@ -176,6 +199,7 @@ public class PathDotSegmentsShould
     [Theory]
     [InlineData("a/../b")]
     [InlineData("..")]
+    [InlineData("..\\secret")]
     public async Task RejectAllowReservedValueThatFormsDotSegmentBeforeSending(string value)
     {
         var log = new List<CommonHelpers.RequestLogEntry>();
@@ -190,6 +214,8 @@ public class PathDotSegmentsShould
     [Theory]
     [InlineData("v1.2.3", "a/b", "/anything/pathencoding/v1.2.3/a/b")]
     [InlineData("%2e%2e", "...", "/anything/pathencoding/%252e%252e/...")]
+    [InlineData("a/b", "x", "/anything/pathencoding/a%2Fb/x")]
+    [InlineData("a%2Fb", "..%2Fx", "/anything/pathencoding/a%252Fb/..%252Fx")]
     public async Task SendPathParametersThatFormNoDotSegment(string param1, string param2, string expectedPath)
     {
         var log = new List<CommonHelpers.RequestLogEntry>();
