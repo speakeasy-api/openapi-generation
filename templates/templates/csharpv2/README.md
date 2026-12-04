@@ -471,6 +471,11 @@ wrong parameters.
 - Decimal values sent as JSON strings are read with the invariant culture and accept exponent notation (`"1e-5"`), as
   do decimal JSON numbers. v1 does the same with `fixFlags.parseDecimalStringsInvariant` (`true` for new SDKs) and
   otherwise parses the string with the machine's culture.
+- Path parameters that form a dot segment: when a path segment that receives a non-empty parameter value is `.` or
+  `..` after encoding, the operation throws `ArgumentException` before the request is sent. `%2e` counts as a dot,
+  `/`, `\`, `%2F` and `%5C` separate segments, and each segment is compared up to its first `;` or `%3B`, so `..;x=1`
+  is rejected too. v1 sent the request, and `System.Uri` resolved `.` and `..` to another path. The check covers the
+  operation's path parameters, not the server URL, which loses one trailing `/` before the path is appended.
 - Date-time values: a `DateTime` of kind `Unspecified`, and a date-time default without an offset, is sent as UTC
   with the same date and time; v1 treated it as local time, so the instant sent depended on the machine's time
   zone. Reads accept ISO 8601 date-time text only
