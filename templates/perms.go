@@ -681,6 +681,7 @@ var fileMode = map[string]fs.FileMode{
 	"templates/csharpv2/tests/Common/JsonTypeInfoCompletenessShould.cs.stmpl":                                           0o644,
 	"templates/csharpv2/tests/Common/NullableConstShould.cs.stmpl":                                                      0o644,
 	"templates/csharpv2/tests/Common/ObjectJsonConverterShould.cs.stmpl":                                                0o644,
+	"templates/csharpv2/tests/Common/PathDotSegmentsShould.cs.stmpl":                                                    0o644,
 	"templates/csharpv2/tests/Common/SseStreamCancellationShould.cs.stmpl":                                              0o644,
 	"templates/csharpv2/tests/Common/StallingStream.cs.stmpl":                                                           0o644,
 	"templates/csharpv2/tests/Common/SyncOverAsync.cs.stmpl":                                                            0o644,
