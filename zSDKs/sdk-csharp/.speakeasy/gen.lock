@@ -56,7 +56,7 @@ trackedFiles:
   Speakeasy.OpenAPI.sln:
     last_write_checksum: sha1:172c0da3f74a5d12f5231193c6043f7a06ed940d
   Tests/CommonHelpers.cs:
-    last_write_checksum: sha1:69f4796a557661cd5223acb32521919e4ce9c727
+    last_write_checksum: sha1:0794dbdbfe6c6b128aafb54541202820d71baf8a
   Tests/ConflictsTests.cs:
     last_write_checksum: sha1:448ba240c260d5d8847bfc7452f858fb21b33494
   Tests/SDKTests.cs:
