@@ -18,6 +18,7 @@ namespace Speakeasy.OpenAPI.Utils
 
     internal static class URLBuilder
     {
+        private const string ReservedChars = ":/?#[]@!$&'()*+,;=";
         private const string PathReservedChars = ":/[]@!$&'()*+,;=";
         private const string QueryReservedChars = ":/?[]@!$&'()*+,;=";
 
@@ -120,7 +121,7 @@ namespace Speakeasy.OpenAPI.Utils
             }
         }
 
-        internal static string EscapeExceptReserved(string value, string reservedChars = ":/?#[]@!$&'()*+,;=")
+        internal static string EscapeExceptReserved(string value, string reservedChars = ReservedChars)
         {
             var sb = new StringBuilder(value.Length);
             foreach (var b in Encoding.UTF8.GetBytes(value))

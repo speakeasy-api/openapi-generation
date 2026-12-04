@@ -1,3 +1,4 @@
+{{- $reservedChars := ":/?#[]@!$&'()*+,;=" -}}
 #nullable enable
 namespace {{getScopeNamespace "utils"}}
 {
@@ -11,10 +12,10 @@ namespace {{getScopeNamespace "utils"}}
     internal static class URLBuilder
     {
         {{- if escapeReservedDelimiters}}
+        private const string ReservedChars = "{{$reservedChars}}";
         private const string PathReservedChars = ":/[]@!$&'()*+,;=";
         private const string QueryReservedChars = ":/?[]@!$&'()*+,;=";
-        {{- end}}
-
+{{end}}
         public static string Build(string baseUrl, string relativeUrl, object? request, List<string>? allowEmptyValue = null)
         {
             var url = baseUrl;
@@ -114,10 +115,10 @@ namespace {{getScopeNamespace "utils"}}
             }
         }
 
-        internal static string EscapeExceptReserved(string value{{if escapeReservedDelimiters}}, string reservedChars = ":/?#[]@!$&'()*+,;="{{end}})
+        internal static string EscapeExceptReserved(string value{{if escapeReservedDelimiters}}, string reservedChars = ReservedChars{{end}})
         {
             {{- if not escapeReservedDelimiters}}
-            const string reservedChars = ":/?#[]@!$&'()*+,;=";
+            const string reservedChars = "{{$reservedChars}}";
             {{- end}}
             var sb = new StringBuilder(value.Length);
             foreach (var b in Encoding.UTF8.GetBytes(value))
