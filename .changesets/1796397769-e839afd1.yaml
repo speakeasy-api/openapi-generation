@@ -5,6 +5,6 @@ targets:
     - csharp
 type: fix
 bump: patch
-description: escape structural delimiters in allowReserved parameters
+description: "allowReserved path parameters now percent-encode ? and #, and allowReserved query parameters now percent-encode #, instead of truncating the request URL"
 author: 2ynn
 date: "2026-12-04"

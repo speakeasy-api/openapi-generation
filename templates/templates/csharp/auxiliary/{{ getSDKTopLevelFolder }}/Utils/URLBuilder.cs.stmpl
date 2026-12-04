@@ -1,4 +1,3 @@
-{{- $reservedChars := ":/?#[]@!$&'()*+,;=" -}}
 #nullable enable
 namespace {{getScopeNamespace "utils"}}
 {
@@ -11,11 +10,9 @@ namespace {{getScopeNamespace "utils"}}
 
     internal static class URLBuilder
     {
-        {{- if escapeReservedDelimiters}}
-        private const string ReservedChars = "{{$reservedChars}}";
-        private const string PathReservedChars = ":/[]@!$&'()*+,;=";
-        private const string QueryReservedChars = ":/?[]@!$&'()*+,;=";
-{{end}}
+        internal const string PathReservedChars = ":/[]@!$&'()*+,;=";
+        internal const string QueryReservedChars = ":/?[]@!$&'()*+,;=";
+
         public static string Build(string baseUrl, string relativeUrl, object? request, List<string>? allowEmptyValue = null)
         {
             var url = baseUrl;
@@ -56,7 +53,7 @@ namespace {{getScopeNamespace "utils"}}
             foreach (var key in parameters.Keys)
             {
                 var escaped = allowReservedNames != null && allowReservedNames.Contains(key)
-                    ? EscapeExceptReserved(parameters[key]{{if escapeReservedDelimiters}}, PathReservedChars{{end}})
+                    ? EscapeExceptReserved(parameters[key], PathReservedChars)
                     : Uri.EscapeDataString(parameters[key]);
                 url = url.Replace($"{{"{{"}}{key}{{"}}"}}", escaped);
             }
@@ -78,7 +75,7 @@ namespace {{getScopeNamespace "utils"}}
                 {
                     var stringValue = Utilities.ToString(values[i]);
                     var encoded = reservedPositions != null && reservedPositions.Contains(i)
-                        ? EscapeExceptReserved(stringValue{{if escapeReservedDelimiters}}, QueryReservedChars{{end}})
+                        ? EscapeExceptReserved(stringValue, QueryReservedChars)
                         : WebUtility.UrlEncode(stringValue);
                     queries.Add($"{key}={encoded}");
                 }
@@ -115,11 +112,8 @@ namespace {{getScopeNamespace "utils"}}
             }
         }
 
-        internal static string EscapeExceptReserved(string value{{if escapeReservedDelimiters}}, string reservedChars = ReservedChars{{end}})
+        internal static string EscapeExceptReserved(string value, string reservedChars)
         {
-            {{- if not escapeReservedDelimiters}}
-            const string reservedChars = "{{$reservedChars}}";
-            {{- end}}
             var sb = new StringBuilder(value.Length);
             foreach (var b in Encoding.UTF8.GetBytes(value))
             {

@@ -55,7 +55,6 @@ csharp:
   enableFormatting: true
   enableSourceLink: true
   fixFlags:
-    escapeReservedDelimiters: true
     spreadAdditionalProperties: true
   flattenGlobalSecurity: true
   flatteningOrder: parameters-first

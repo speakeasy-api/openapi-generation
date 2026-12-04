@@ -17,7 +17,6 @@ generation:
   sdkHooksConfigAccess: true
 csharp:
   fixFlags:
-    escapeReservedDelimiters: true
     spreadAdditionalProperties: true
   additionalDependencies:
     - package: FluentAssertions
