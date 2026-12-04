@@ -1,0 +1,10 @@
+id: 1796378845-0057c424
+features:
+    - core
+targets:
+    - go
+type: fix
+bump: patch
+description: resolve relative OAuth2 client credentials token URLs against the server URL path
+author: Tyagiquamar
+date: "2026-12-04"
