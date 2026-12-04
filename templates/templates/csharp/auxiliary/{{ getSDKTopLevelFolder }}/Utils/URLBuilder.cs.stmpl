@@ -10,6 +10,11 @@ namespace {{getScopeNamespace "utils"}}
 
     internal static class URLBuilder
     {
+        {{- if escapeReservedDelimiters}}
+        private const string PathReservedChars = ":/[]@!$&'()*+,;=";
+        private const string QueryReservedChars = ":/?[]@!$&'()*+,;=";
+        {{- end}}
+
         public static string Build(string baseUrl, string relativeUrl, object? request, List<string>? allowEmptyValue = null)
         {
             var url = baseUrl;
@@ -50,7 +55,7 @@ namespace {{getScopeNamespace "utils"}}
             foreach (var key in parameters.Keys)
             {
                 var escaped = allowReservedNames != null && allowReservedNames.Contains(key)
-                    ? EscapeExceptReserved(parameters[key])
+                    ? EscapeExceptReserved(parameters[key]{{if escapeReservedDelimiters}}, PathReservedChars{{end}})
                     : Uri.EscapeDataString(parameters[key]);
                 url = url.Replace($"{{"{{"}}{key}{{"}}"}}", escaped);
             }
@@ -72,7 +77,7 @@ namespace {{getScopeNamespace "utils"}}
                 {
                     var stringValue = Utilities.ToString(values[i]);
                     var encoded = reservedPositions != null && reservedPositions.Contains(i)
-                        ? EscapeExceptReserved(stringValue)
+                        ? EscapeExceptReserved(stringValue{{if escapeReservedDelimiters}}, QueryReservedChars{{end}})
                         : WebUtility.UrlEncode(stringValue);
                     queries.Add($"{key}={encoded}");
                 }
@@ -109,9 +114,11 @@ namespace {{getScopeNamespace "utils"}}
             }
         }
 
-        internal static string EscapeExceptReserved(string value)
+        internal static string EscapeExceptReserved(string value{{if escapeReservedDelimiters}}, string reservedChars = ":/?#[]@!$&'()*+,;="{{end}})
         {
+            {{- if not escapeReservedDelimiters}}
             const string reservedChars = ":/?#[]@!$&'()*+,;=";
+            {{- end}}
             var sb = new StringBuilder(value.Length);
             foreach (var b in Encoding.UTF8.GetBytes(value))
             {

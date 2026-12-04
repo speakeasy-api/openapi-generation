@@ -1,0 +1,10 @@
+id: 1796397769-e839afd1
+features:
+    - allowReserved
+targets:
+    - csharp
+type: fix
+bump: patch
+description: escape structural delimiters in allowReserved parameters
+author: 2ynn
+date: "2026-12-04"

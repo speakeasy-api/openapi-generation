@@ -505,6 +505,7 @@ var fileMode = map[string]fs.FileMode{
 	"templates/csharp/tests/primary/OpenUnionsShould.cs":                                                                0o644,
 	"templates/csharp/tests/primary/OptionalNullableFieldsShould.cs":                                                    0o644,
 	"templates/csharp/tests/primary/PaginationShould.cs":                                                                0o644,
+	"templates/csharp/tests/primary/ParametersAllowReservedShould.cs":                                                   0o644,
 	"templates/csharp/tests/primary/ParametersShould.cs":                                                                0o644,
 	"templates/csharp/tests/primary/RequestBodiesShould.cs":                                                             0o644,
 	"templates/csharp/tests/primary/ResponseBodiesShould.cs":                                                            0o644,

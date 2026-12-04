@@ -15,6 +15,11 @@ function isPointerType(typeDef: TypeDef): boolean {
 
 registerTemplateFunc("isPointerType", isPointerType);
 
+function escapeReservedDelimiters(): boolean {
+  return !!context.Global.Config.FixFlags?.["escapeReservedDelimiters"];
+}
+registerTemplateFunc("escapeReservedDelimiters", escapeReservedDelimiters);
+
 function getResponseUnionName(
   unionType: TypeDef,
   content: ResponseBodyContent,

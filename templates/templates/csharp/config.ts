@@ -529,6 +529,7 @@ function getConfigFields(
       Name: "fixFlags",
       Required: false,
       DefaultValue: {
+        escapeReservedDelimiters: newSDK,
         spreadAdditionalProperties: newSDK,
       },
       Description:
