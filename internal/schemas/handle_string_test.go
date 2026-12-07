@@ -17,7 +17,7 @@ import (
 // TestHandleString tests the handleString method with various string scenarios
 func TestHandleString(t *testing.T) {
 	binaryContentFixes := testutils.DefaultFixes()
-	binaryContentFixes.AdditionalProperties = map[string]any{"binaryContentMediaTypeDec2026": true}
+	binaryContentFixes.BinaryContentMediaTypeDec2026 = true
 
 	tests := []struct {
 		name         string
@@ -486,7 +486,7 @@ func TestHandleString_BinaryContentMediaTypeMultipart(t *testing.T) {
 	t.Parallel()
 
 	enabled := testutils.DefaultFixes()
-	enabled.AdditionalProperties = map[string]any{"binaryContentMediaTypeDec2026": true}
+	enabled.BinaryContentMediaTypeDec2026 = true
 
 	tests := []struct {
 		name          string

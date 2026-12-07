@@ -6,7 +6,7 @@ management:
   speakeasyVersion: internal
   generationVersion: internal
   releaseVersion: 0.0.1
-  configChecksum: ddc18bb715193669bbeaee97ba6eefb9
+  configChecksum: 65acd9795071f901bf109b1ae9b62450
 features:
   php:
     additionalProperties: 0.1.1
