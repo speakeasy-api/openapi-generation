@@ -16,6 +16,9 @@ import (
 
 // TestHandleString tests the handleString method with various string scenarios
 func TestHandleString(t *testing.T) {
+	binaryContentFixes := testutils.DefaultFixes()
+	binaryContentFixes.AdditionalProperties = map[string]any{"binaryContentMediaTypeDec2026": true}
+
 	tests := []struct {
 		name         string
 		schemasYAML  string
@@ -115,6 +118,7 @@ func TestHandleString(t *testing.T) {
   type: string
   contentMediaType: image/png`,
 			schemaName: "TestSchema",
+			fixes:      binaryContentFixes,
 			expected: testutils.NewFieldDef("string",
 				testutils.NewTypeDef(ast.DataTypeString).
 					WithLocation(&yaml.Node{Line: 9, Column: 7}).
@@ -128,9 +132,24 @@ func TestHandleString(t *testing.T) {
   type: string
   contentMediaType: image/png`,
 			schemaName: "TestSchema",
+			fixes:      binaryContentFixes,
 			rawBody:    true,
 			expected: testutils.NewFieldDef("bytes",
 				testutils.NewTypeDef(ast.DataTypeBytes).
+					WithLocation(&yaml.Node{Line: 9, Column: 7}).
+					WithValidations(&ast.Validations{}).
+					Build()).
+				Build(),
+		},
+		{
+			name: "StringWithBinaryContentMediaTypeRawBodyFixDisabled",
+			schemasYAML: `TestSchema:
+  type: string
+  contentMediaType: image/png`,
+			schemaName: "TestSchema",
+			rawBody:    true,
+			expected: testutils.NewFieldDef("string",
+				testutils.NewTypeDef(ast.DataTypeString).
 					WithLocation(&yaml.Node{Line: 9, Column: 7}).
 					WithValidations(&ast.Validations{}).
 					Build()).
@@ -142,6 +161,7 @@ func TestHandleString(t *testing.T) {
   type: string
   contentMediaType: text/plain`,
 			schemaName: "TestSchema",
+			fixes:      binaryContentFixes,
 			rawBody:    true,
 			expected: testutils.NewFieldDef("string",
 				testutils.NewTypeDef(ast.DataTypeString).
@@ -458,6 +478,57 @@ TestSchema:
 				t.Errorf("Deep comparison failed for test case: %s", tt.name)
 			}
 			assert.Equal(t, tt.expected, result)
+		})
+	}
+}
+
+func TestHandleString_BinaryContentMediaTypeMultipart(t *testing.T) {
+	t.Parallel()
+
+	enabled := testutils.DefaultFixes()
+	enabled.AdditionalProperties = map[string]any{"binaryContentMediaTypeDec2026": true}
+
+	tests := []struct {
+		name          string
+		schemaYAML    string
+		fixes         *config.Fixes
+		multipartFile bool
+	}{
+		{name: "Enabled", schemaYAML: "contentMediaType: application/octet-stream", fixes: enabled, multipartFile: true},
+		{name: "Disabled", schemaYAML: "contentMediaType: application/octet-stream", multipartFile: false},
+		{name: "TextMediaType", schemaYAML: "contentMediaType: text/plain", fixes: enabled, multipartFile: false},
+		{name: "ContentEncoding", schemaYAML: "contentMediaType: image/png\n  contentEncoding: base64", fixes: enabled, multipartFile: false},
+		{name: "ExplicitFormat", schemaYAML: "contentMediaType: image/png\n  format: uuid", fixes: enabled, multipartFile: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			common, err := testutils.SetupTestEnvironment(testutils.TestEnvironmentOptions{
+				OpenAPIYAML:  testutils.CreateOpenAPIDoc("TestSchema:\n  type: string\n  " + tt.schemaYAML),
+				Fixes:        tt.fixes,
+				MockFeatures: testutils.NewMockFeaturesConfig().WithSupportAllFeatures(),
+			})
+			require.NoError(t, err)
+
+			schemas := &Schemas{
+				Config:    common.Config,
+				Target:    common.Target,
+				Subsystem: common.Subsystem,
+				Namer:     common.Namer,
+			}
+
+			testSchema, exists := common.DocInfo.Doc.GetComponents().GetSchemas().Get("TestSchema")
+			require.True(t, exists)
+
+			params := CreateTestParamsWithSerialization(testSchema, ast.SerializationMethodMultipart, common.DocInfo)
+			params.IsRequest = true
+			params.Depth = 2
+
+			result, err := schemas.HandleSchema(context.Background(), params)
+			require.NoError(t, err)
+			assert.Equal(t, tt.multipartFile, result.Type.IsMultipartFile)
 		})
 	}
 }

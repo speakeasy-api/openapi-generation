@@ -2632,6 +2632,17 @@ func (s *Schemas) handleAnyType(ctx context.Context, params Params, nullable boo
 	}, nullable, schema.GetSchema()), nil
 }
 
+func (s *Schemas) binaryContentMediaTypeEnabled() bool {
+	fixes := s.Config.Generation.Fixes
+	if fixes == nil {
+		return false
+	}
+
+	enabled, _ := fixes.AdditionalProperties["binaryContentMediaTypeDec2026"].(bool)
+
+	return enabled
+}
+
 func isBinaryContentString(schema *oas3.Schema) bool {
 	mediaType := strings.ToLower(schema.GetContentMediaType())
 	if mediaType == "" || schema.GetFormat() != "" || schema.GetContentEncoding() != "" {
@@ -2655,7 +2666,7 @@ func (s *Schemas) handleString(ctx context.Context, params Params, nullable bool
 	format := ""
 
 	schemaFormat := schema.GetFormat()
-	if isBinaryContentString(schema) && (params.SerializationMethod == ast.SerializationMethodMultipart || params.RawBody && params.Depth <= 1) {
+	if s.binaryContentMediaTypeEnabled() && isBinaryContentString(schema) && (params.SerializationMethod == ast.SerializationMethodMultipart || params.RawBody && params.Depth <= 1) {
 		schemaFormat = "binary"
 	}
 
