@@ -75,7 +75,7 @@ namespace {{getScopeNamespace "utils"}}.Sse
             try
             {
                 string? line;
-                while ((line = await _reader.ReadLineAsync({{if isReadLineAsyncCancellable}}cancellationToken ?? CancellationToken.None{{end}}).ConfigureAwait(false)) != null)
+                while ((line = await {{if hasNonCancellableReads}}Utilities.WhenCompletedOrCancelledAsync(_reader.ReadLineAsync(), _reader, cancellationToken ?? CancellationToken.None){{else}}_reader.ReadLineAsync({{if isReadLineAsyncCancellable}}cancellationToken ?? CancellationToken.None{{end}}){{end}}.ConfigureAwait(false)) != null)
                 {
                     var sseEvent = _parser.Parse(line);
                     if (sseEvent != null)
