@@ -27,6 +27,7 @@ const untrustedPullRequestWorkflows = [
 
 // pull_request withholds secrets from forks; keep these workflows isolated from PR code.
 const privilegedPullRequestWorkflows = ['review-bypass.yml'];
+const privilegedPullRequestActions = ['actions/create-github-app-token'];
 
 const reusableUntrustedTestWorkflows = [
   'check-variants.yml',
@@ -152,8 +153,11 @@ function assertPrivilegedPullRequestWorkflow(name, content) {
   assert.doesNotMatch(content, /^\s*pull_request_target:/m, `${name} must not use pull_request_target`);
   assert.match(content, /^permissions:\s*\{\}\s*$/m, `${name} must drop all workflow token permissions`);
   assertNoWritePermissions(name, content);
-  assert.doesNotMatch(content, /actions\/checkout@/i, `${name} must not check out pull-request code`);
-  assert.equal(actionReferences(content).some((reference) => reference.startsWith('./')), false, `${name} must not call local actions or workflows`);
+  assert.deepEqual(
+    actionReferences(content).filter((reference) => !privilegedPullRequestActions.includes(reference.split('@')[0])),
+    [],
+    `${name} must only use reviewed actions`,
+  );
   assertPinnedThirdPartyActions(name, content);
   assert.match(
     content,
@@ -180,11 +184,15 @@ test('privileged pull-request policy rejects unsafe mutations', () => {
   );
   assert.throws(
     () => assertPrivilegedPullRequestWorkflow('checkout.yml', `${content}      - uses: actions/checkout@0000000000000000000000000000000000000000\n`),
-    /must not check out pull-request code/,
+    /must only use reviewed actions/,
   );
   assert.throws(
     () => assertPrivilegedPullRequestWorkflow('local-action.yml', `${content}      - uses: ./.github/actions/local\n`),
-    /must not call local actions or workflows/,
+    /must only use reviewed actions/,
+  );
+  assert.throws(
+    () => assertPrivilegedPullRequestWorkflow('unreviewed-action.yml', `${content}      - uses: example/checkout-wrapper@${'0'.repeat(40)}\n`),
+    /must only use reviewed actions/,
   );
   assert.throws(
     () => assertPrivilegedPullRequestWorkflow('unpinned.yml', content.replace(/(create-github-app-token)@[0-9a-f]{40}/, '$1@v3')),

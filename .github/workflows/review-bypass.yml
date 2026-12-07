@@ -22,9 +22,7 @@ jobs:
     name: Reconcile bypass approval with label
     if: >
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.label.name == 'review:bypass' ||
-       (github.event.action == 'synchronize' &&
-        contains(github.event.pull_request.labels.*.name, 'review:bypass')))
+      (github.event.action == 'synchronize' || github.event.label.name == 'review:bypass')
     runs-on: ubuntu-latest
     concurrency:
       group: review-bypass-${{ github.event.pull_request.number }}
