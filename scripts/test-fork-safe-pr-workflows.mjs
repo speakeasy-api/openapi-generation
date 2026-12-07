@@ -152,7 +152,9 @@ function assertPrivilegedPullRequestWorkflow(name, content) {
   assert.doesNotMatch(content, /^\s*pull_request_target:/m, `${name} must not use pull_request_target`);
   assert.match(content, /^permissions:\s*\{\}\s*$/m, `${name} must drop all workflow token permissions`);
   assertNoWritePermissions(name, content);
-  assert.deepEqual(actionReferences(content), [], `${name} must not execute pull-request code via actions`);
+  assert.doesNotMatch(content, /actions\/checkout@/i, `${name} must not check out pull-request code`);
+  assert.equal(actionReferences(content).some((reference) => reference.startsWith('./')), false, `${name} must not call local actions or workflows`);
+  assertPinnedThirdPartyActions(name, content);
   assert.match(
     content,
     /^ {4}if:\s*>-?\s*\n {6}github\.event\.pull_request\.head\.repo\.full_name == github\.repository &&\s*$/m,
@@ -175,6 +177,18 @@ test('privileged pull-request policy rejects unsafe mutations', () => {
   assert.throws(
     () => assertPrivilegedPullRequestWorkflow('unguarded.yml', content.replace(/^ {6}github\.event\.pull_request\.head\.repo\.full_name.*\n/m, '')),
     /must guard privileged execution/,
+  );
+  assert.throws(
+    () => assertPrivilegedPullRequestWorkflow('checkout.yml', `${content}      - uses: actions/checkout@0000000000000000000000000000000000000000\n`),
+    /must not check out pull-request code/,
+  );
+  assert.throws(
+    () => assertPrivilegedPullRequestWorkflow('local-action.yml', `${content}      - uses: ./.github/actions/local\n`),
+    /must not call local actions or workflows/,
+  );
+  assert.throws(
+    () => assertPrivilegedPullRequestWorkflow('unpinned.yml', content.replace(/(create-github-app-token)@[0-9a-f]{40}/, '$1@v3')),
+    /must pin actions\/create-github-app-token@v3 to a commit SHA/,
   );
 });
 
