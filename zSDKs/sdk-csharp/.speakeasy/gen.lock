@@ -56,7 +56,7 @@ trackedFiles:
   Speakeasy.OpenAPI.sln:
     last_write_checksum: sha1:172c0da3f74a5d12f5231193c6043f7a06ed940d
   Tests/CommonHelpers.cs:
-    last_write_checksum: sha1:69f4796a557661cd5223acb32521919e4ce9c727
+    last_write_checksum: sha1:0794dbdbfe6c6b128aafb54541202820d71baf8a
   Tests/ConflictsTests.cs:
     last_write_checksum: sha1:448ba240c260d5d8847bfc7452f858fb21b33494
   Tests/SDKTests.cs:
@@ -1498,7 +1498,7 @@ trackedFiles:
   src/Speakeasy/OpenAPI/Utils/SecurityMetadata.cs:
     last_write_checksum: sha1:7fbacdefc695e2d6193cd50c56f2cbff043dc6b8
   src/Speakeasy/OpenAPI/Utils/SpeakeasyHttpClient.cs:
-    last_write_checksum: sha1:6f545a5fd73f32bd4a4abe06b9552b4d487c3758
+    last_write_checksum: sha1:8e91ca9fda88c843220e61db5f61b115cafbd5f4
   src/Speakeasy/OpenAPI/Utils/SpeakeasyMetadata.cs:
     last_write_checksum: sha1:e85a1be39ab88a6265476bd9d690cc2cc183f7cb
   src/Speakeasy/OpenAPI/Utils/Sse/EventStream.cs:

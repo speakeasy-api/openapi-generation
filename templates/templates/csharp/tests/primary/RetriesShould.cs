@@ -6,6 +6,10 @@ using Openapi.Models.Operations;
 using Openapi.Utils.Retries;
 using Xunit;
 using System.Net;
+using System.Collections.Generic;
+using System.Threading;
+using Openapi.Hooks;
+using Openapi.Utils;
 
 public class RetriesShould
 {
@@ -39,6 +43,71 @@ public class RetriesShould
         Assert.Equal(HttpStatusCode.OK, res.HttpMeta.Response.StatusCode);
         Assert.NotNull(res);
         Assert.Equal(3, res.Retries.Retries);
+    }
+
+    [Theory]
+    [InlineData(RetryConfig.RetryStrategy.BACKOFF)]
+    [InlineData(RetryConfig.RetryStrategy.ATTEMPT_COUNT_BACKOFF)]
+    public async Task RetriesPreserveUnvalidatedContentHeaders(RetryConfig.RetryStrategy strategy)
+    {
+        var client = new ContentHeaderRetryClient();
+        var sdk = new SDK(serverUrl: "https://example.com", client: client);
+        sdk.SDKConfiguration.Hooks.RegisterBeforeRequestHook(client);
+
+        var res = await sdk.Retries.RetriesPostAsync(
+            requestId: RequestID(),
+            requestBody: new RetriesPostRequestBody { FieldOne = "one" },
+            retryConfig: new RetryConfig(
+                strategy: strategy,
+                backoff: new BackoffStrategy(1, 1, 1000, 1, 0),
+                retryConnectionErrors: false,
+                maxRetries: 1
+            )
+        );
+
+        Assert.Equal(HttpStatusCode.OK, res.HttpMeta.Response.StatusCode);
+        Assert.Equal(2, client.Requests.Count);
+        Assert.NotSame(client.Requests[0], client.Requests[1]);
+        for (var i = 0; i < client.Requests.Count; i++)
+        {
+            var request = client.Requests[i];
+            Assert.NotSame(client.OriginalRequest, request);
+            Assert.NotNull(request.Content);
+            Assert.Equal(new[] { "invalid media type" }, request.Content.Headers.GetValues("Content-Type"));
+            Assert.Equal(new[] { "first", "second" }, request.Content.Headers.GetValues("X-Content-Values"));
+            Assert.Equal(client.OriginalBody, client.Bodies[i]);
+        }
+    }
+
+    private sealed class ContentHeaderRetryClient : DefaultHttpClient, IBeforeRequestHook
+    {
+        public HttpRequestMessage OriginalRequest { get; private set; } = null!;
+        public byte[] OriginalBody { get; private set; } = System.Array.Empty<byte>();
+        public List<HttpRequestMessage> Requests { get; } = new();
+        public List<byte[]> Bodies { get; } = new();
+
+        public async Task<HttpRequestMessage> BeforeRequestAsync(BeforeRequestContext hookCtx, HttpRequestMessage request)
+        {
+            OriginalRequest = request;
+            Assert.NotNull(request.Content);
+            OriginalBody = await request.Content.ReadAsByteArrayAsync();
+            request.Content.Headers.Remove("Content-Type");
+            Assert.True(request.Content.Headers.TryAddWithoutValidation("Content-Type", "invalid media type"));
+            Assert.True(request.Content.Headers.TryAddWithoutValidation("X-Content-Values", new[] { "first", "second" }));
+            return request;
+        }
+
+        public override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken? cancellationToken = null)
+        {
+            Requests.Add(request);
+            Assert.NotNull(request.Content);
+            Bodies.Add(await request.Content.ReadAsByteArrayAsync());
+            return new HttpResponseMessage(Requests.Count == 1 ? HttpStatusCode.ServiceUnavailable : HttpStatusCode.OK)
+            {
+                RequestMessage = request,
+                Content = new StringContent("{\"retries\":1}", System.Text.Encoding.UTF8, "application/json")
+            };
+        }
     }
 
     [Fact]
