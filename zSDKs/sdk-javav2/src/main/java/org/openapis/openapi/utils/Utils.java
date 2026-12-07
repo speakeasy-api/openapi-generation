@@ -630,6 +630,10 @@ public final class Utils {
         }
     }
 
+    public static boolean isRequestTimeout(Throwable e) {
+        return e instanceof java.io.InterruptedIOException || e instanceof java.net.http.HttpTimeoutException;
+    }
+
     public static String toUtf8AndClose(InputStream in) throws IOException {
         return new String(toByteArrayAndClose(in), StandardCharsets.UTF_8);
     }

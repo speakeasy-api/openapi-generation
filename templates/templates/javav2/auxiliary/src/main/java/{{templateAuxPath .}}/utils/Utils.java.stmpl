@@ -643,6 +643,14 @@ public final class Utils {
         }
     }
 
+    public static boolean isRequestTimeout(Throwable e) {
+{{- if $okHttp}}
+        return e instanceof java.io.InterruptedIOException && !(e instanceof java.net.SocketTimeoutException);
+{{- else}}
+        return e instanceof java.io.InterruptedIOException || e instanceof java.net.http.HttpTimeoutException;
+{{- end}}
+    }
+
     {{- if $okHttp }}
 
     public static void closeQuietly(InputStream in) {
