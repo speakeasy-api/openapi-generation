@@ -45,7 +45,7 @@ const supportedFeatures = {
   sliceUnions: "0.1.0",
   customSecuritySchemes: "0.1.0",
   openEnums: "0.2.1",
-  allowReserved: "0.2.0",
+  allowReserved: "0.2.1",
   serverEvents: "0.3.0",
   serverEventsSentinels: "0.2.0",
   modelNamespaces: "0.1.3",
