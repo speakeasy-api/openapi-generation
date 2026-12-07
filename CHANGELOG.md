@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.969.10] - 2026-12-07
+### :bug: Bug Fixes
+- [`c99d07a`](https://github.com/speakeasy-api/openapi-generation/commit/c99d07adeb93df48389e7c74c54921e61086dab0) - **csharp**: escape structural delimiters in allowReserved parameters ([#265](https://github.com/speakeasy-api/openapi-generation/pull/265)) *(commit by [@2ynn](https://github.com/2ynn))*
+
+
 ## [v2.969.9] - 2026-12-07
 ### :bug: Bug Fixes
 - [`9cbdb3d`](https://github.com/speakeasy-api/openapi-generation/commit/9cbdb3d949eaf223f80f4b72258283c7df680d44) - **java**: surface the timeout when a call times out reading an error body ([#256](https://github.com/speakeasy-api/openapi-generation/pull/256)) *(commit by [@AshGodfrey](https://github.com/AshGodfrey))*
@@ -21259,3 +21264,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [v2.969.7]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.6...v2.969.7
 [v2.969.8]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.7...v2.969.8
 [v2.969.9]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.8...v2.969.9
+[v2.969.10]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.9...v2.969.10
