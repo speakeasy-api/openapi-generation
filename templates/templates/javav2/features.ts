@@ -24,7 +24,7 @@ const supportedFeatures = {
   sliceUnions: "0.0.2",
   pagination: "1.0.4",
   urlBasedPagination: "0.1.1",
-  errors: "1.0.4",
+  errors: "1.0.5",
   downloadStreams: "0.1.1",
   constsAndDefaults: "0.1.3",
   retries: "0.1.4",
@@ -53,7 +53,7 @@ const supportedFeatures = {
   hiddenGlobals: "0.1.0",
   uploadStreams: "0.1.0",
   modelNamespaces: "0.1.2",
-  operationTimeout: "0.2.0",
+  operationTimeout: "0.2.1",
 };
 
 //@ts-ignore
