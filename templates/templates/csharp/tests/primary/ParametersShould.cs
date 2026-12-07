@@ -589,15 +589,12 @@ public class ParametersShould
         Assert.Equal("111", resUnknown.Res.Headers["Param-H"].ToString());
     }
 
-    // Reserved characters with no structural meaning inside a path segment: they
-    // survive URL parsing, so the request reaches the server intact.
-    private const string NonStructuralReserved = ":@!$&'()*+,;=";
+    private const string Reserved = ":/?#[]@!$&'()*+,;=";
 
-    // The same reserved set prefixed with an unreserved chunk that contains a
+    // The reserved set prefixed with an unreserved chunk that contains a
     // space, so the wire assertions also prove an unsafe unreserved character
     // still percent-encodes (space -> %20) while reserved characters pass through.
-    private const string ReservedWithSpace = "abc 123" + NonStructuralReserved;
-    private const string ReservedWithSpaceEncoded = "abc%20123" + NonStructuralReserved;
+    private const string ReservedWithSpace = "abc 123" + Reserved;
 
     [Fact]
     public async Task PathEncoding()
@@ -615,14 +612,14 @@ public class ParametersShould
         Assert.Equal(HttpStatusCode.OK, res.HttpMeta.Response.StatusCode);
         Assert.Single(log);
 
-        var segments = log[0]
-            .RequestUri!.AbsoluteUri.Split("/anything/pathencoding/")[1]
-            .Split('/');
         // param1 percent-encodes every reserved character; param2 carries them raw
-        // while the space still becomes %20.
-        Assert.Equal(ReservedWithSpace, Uri.UnescapeDataString(segments[0]));
-        Assert.NotEqual(segments[0], segments[1]);
-        Assert.Equal(ReservedWithSpaceEncoded, segments[1]);
+        // except the ? and # delimiters, while the space still becomes %20.
+        Assert.Equal(
+            Helpers.HttpBinUrl
+                + "/anything/pathencoding/abc%20123%3A%2F%3F%23%5B%5D%40%21%24%26%27%28%29%2A%2B%2C%3B%3D"
+                + "/abc%20123:/%3F%23[]@!$&'()*+,;=",
+            log[0].RequestUri!.AbsoluteUri
+        );
     }
 
     [Fact]
@@ -638,20 +635,22 @@ public class ParametersShould
         Assert.Equal(HttpStatusCode.OK, res.HttpMeta.Response.StatusCode);
         Assert.Single(log);
         Assert.Equal(
-            Helpers.HttpBinUrl + "/anything/queryencoding?param1=" + ReservedWithSpaceEncoded,
+            Helpers.HttpBinUrl + "/anything/queryencoding?param1=abc%20123:/?%23[]@!$&'()*+,;=",
             log[0].RequestUri!.AbsoluteUri
         );
     }
 
     // Two occurrences of the same key AND the same value, where only one of
     // them came from an allowReserved parameter. A (key, value) set cannot
-    // tell these apart; positions can.
+    // tell these apart; positions can. The parameter after the reserved
+    // occurrence must stay in the query once its # is escaped.
     [Fact]
     public void SerializeQueryParamsAppliesReservedPerOccurrence()
     {
         var queryParams = new Dictionary<string, List<string>>
         {
-            ["color"] = new List<string> { "a/b", "a/b" },
+            ["color"] = new List<string> { "a/b?c#d", "a/b?c#d" },
+            ["page"] = new List<string> { "2" },
         };
         var allowReserved = new Dictionary<string, HashSet<int>>
         {
@@ -659,7 +658,7 @@ public class ParametersShould
         };
 
         Assert.Equal(
-            "color=a%2Fb&color=a/b",
+            "color=a%2Fb%3Fc%23d&color=a/b?c%23d&page=2",
             URLBuilder.SerializeQueryParams(queryParams, allowReserved)
         );
     }
@@ -698,14 +697,15 @@ public class ParametersShould
     }
 
     [Theory]
-    [InlineData(":/?#[]@!$&'()*+,;=", ":/?#[]@!$&'()*+,;=")]
-    [InlineData("a b", "a%20b")]
-    [InlineData("100%", "100%25")]
-    [InlineData("a%2Fb", "a%252Fb")]
-    [InlineData("\u00e9\u2603", "%C3%A9%E2%98%83")]
-    [InlineData("plain-_.~", "plain-_.~")]
-    public void EscapeExceptReservedHandlesEachCharacterClass(string input, string expected)
+    [InlineData(URLBuilder.PathReservedChars, Reserved, ":/%3F%23[]@!$&'()*+,;=")]
+    [InlineData(URLBuilder.QueryReservedChars, Reserved, ":/?%23[]@!$&'()*+,;=")]
+    [InlineData(URLBuilder.QueryReservedChars, "a b", "a%20b")]
+    [InlineData(URLBuilder.QueryReservedChars, "100%", "100%25")]
+    [InlineData(URLBuilder.QueryReservedChars, "a%2Fb", "a%252Fb")]
+    [InlineData(URLBuilder.QueryReservedChars, "\u00e9\u2603", "%C3%A9%E2%98%83")]
+    [InlineData(URLBuilder.QueryReservedChars, "plain-_.~", "plain-_.~")]
+    public void EscapeExceptReservedHandlesEachCharacterClass(string reservedChars, string input, string expected)
     {
-        Assert.Equal(expected, URLBuilder.EscapeExceptReserved(input));
+        Assert.Equal(expected, URLBuilder.EscapeExceptReserved(input, reservedChars));
     }
 }
