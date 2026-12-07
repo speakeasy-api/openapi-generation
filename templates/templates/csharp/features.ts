@@ -40,7 +40,7 @@ const supportedFeatures = {
   globalSecurityFlattening: "0.1.0",
   globalSecurityCallbacks: "0.1.0",
   intellisenseMarkdownSupport: "0.1.0",
-  retries: "0.0.4",
+  retries: "0.0.5",
   errorUnions: "0.1.1",
   sliceUnions: "0.1.0",
   customSecuritySchemes: "0.1.0",
