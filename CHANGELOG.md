@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.969.11] - 2026-12-07
+### :bug: Bug Fixes
+- [`5b7b06d`](https://github.com/speakeasy-api/openapi-generation/commit/5b7b06d73c7d7fb6b3a01cc143623709096d2dd1) - **csharp**: preserve unvalidated content headers on retry ([#264](https://github.com/speakeasy-api/openapi-generation/pull/264)) *(commit by [@2ynn](https://github.com/2ynn))*
+
+
 ## [v2.969.10] - 2026-12-07
 ### :bug: Bug Fixes
 - [`c99d07a`](https://github.com/speakeasy-api/openapi-generation/commit/c99d07adeb93df48389e7c74c54921e61086dab0) - **csharp**: escape structural delimiters in allowReserved parameters ([#265](https://github.com/speakeasy-api/openapi-generation/pull/265)) *(commit by [@2ynn](https://github.com/2ynn))*
@@ -21265,3 +21270,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [v2.969.8]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.7...v2.969.8
 [v2.969.9]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.8...v2.969.9
 [v2.969.10]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.9...v2.969.10
+[v2.969.11]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.10...v2.969.11
