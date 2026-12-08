@@ -33,11 +33,11 @@ impl Obsolete {
 
     /// Deprecated Operation
     pub fn deprecated1(&self) -> Call<()> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| this.deprecated1_request(server_url)),
-            |res| Box::pin(crate::utils::read_empty(res)),
+            |res, _| Box::pin(crate::utils::read_empty(res)),
             (),
         )
     }

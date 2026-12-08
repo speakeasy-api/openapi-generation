@@ -37,11 +37,11 @@ impl NamespaceTestsTypes {
     /// This endpoint tests x-speakeasy-model-namespace with enums, discriminated unions,
     /// non-discriminated unions, and models with nested inline schemas.
     pub fn get_namespace_types(&self) -> Call<crate::models::shared::NamespaceTypesTest> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| this.get_namespace_types_request(server_url)),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| Box::pin(crate::utils::read_json(res, page)),
             (),
         )
     }
@@ -73,11 +73,11 @@ impl NamespaceTestsTypes {
     /// This endpoint tests a discriminated union type in a custom namespace.
     /// The response can be either a foo.Dog or foo.Cat.
     pub fn get_namespace_animal(&self) -> Call<crate::models::shared::Animal> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| this.get_namespace_animal_request(server_url)),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| Box::pin(crate::utils::read_json(res, page)),
             (),
         )
     }
@@ -109,13 +109,13 @@ impl NamespaceTestsTypes {
     /// This endpoint tests a non-discriminated union type in a custom namespace.
     /// The response can be either a bar.Car or bar.Bike.
     pub fn get_namespace_vehicle(&self) -> Call<crate::models::shared::Vehicle> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.get_namespace_vehicle_request(server_url)
             }),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| Box::pin(crate::utils::read_json(res, page)),
             (),
         )
     }
@@ -148,13 +148,13 @@ impl NamespaceTestsTypes {
     /// The organization model contains nested address and department types that
     /// should inherit the foo namespace.
     pub fn get_namespace_organization(&self) -> Call<crate::models::shared::Organization> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.get_namespace_organization_request(server_url)
             }),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| Box::pin(crate::utils::read_json(res, page)),
             (),
         )
     }

@@ -1824,3 +1824,29 @@ impl GetPetOwnersResponseBody {
         }
     }
 }
+
+/// The documented success responses of this operation.
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum ChatResponse {
+    Status200ApplicationJson(crate::models::operations::ChatResponseBody),
+    Status200TextEventStream(crate::stream::EventStream<crate::models::operations::ChatStream>),
+}
+
+/// The documented success responses of this operation.
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum RenderAssetResponse {
+    Status200ApplicationJson(crate::models::shared::AssetResult),
+    Status200TextEventStream(crate::stream::EventStream<crate::models::operations::AssetStream>),
+}
+
+/// The documented success responses of this operation.
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum GetAssetResponse {
+    Status200ApplicationJson(crate::models::shared::AssetResult),
+    Status200TextEventStream(
+        crate::stream::EventStream<crate::models::operations::AssetStatusStream>,
+    ),
+}

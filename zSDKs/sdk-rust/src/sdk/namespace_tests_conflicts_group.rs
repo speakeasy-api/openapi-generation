@@ -38,13 +38,13 @@ impl NamespaceTestsConflicts {
     /// a model that references two different Pet types from different namespaces.
     /// The SDK should properly import and alias both Pet types.
     pub fn get_namespace_conflict(&self) -> Call<crate::models::shared::NamespaceConflictTest> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.get_namespace_conflict_request(server_url)
             }),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| Box::pin(crate::utils::read_json(res, page)),
             (),
         )
     }
@@ -85,13 +85,13 @@ impl NamespaceTestsConflicts {
         &self,
         request: Option<crate::models::shared::ObjWithRenamedProperties>,
     ) -> Call<()> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.put_namespace_conflict_request(server_url, request)
             }),
-            |res| Box::pin(crate::utils::read_empty(res)),
+            |res, _| Box::pin(crate::utils::read_empty(res)),
             (),
         )
     }
@@ -134,13 +134,13 @@ impl NamespaceTestsConflicts {
         &self,
         request: crate::models::shared::Pet,
     ) -> Call<crate::models::shared::Pet> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.create_namespace_conflict_request(server_url, request)
             }),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| Box::pin(crate::utils::read_json(res, page)),
             (),
         )
     }
@@ -175,13 +175,13 @@ impl NamespaceTestsConflicts {
     pub fn get_triple_namespace_conflict(
         &self,
     ) -> Call<crate::models::shared::TripleNamespaceConflictTest> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.get_triple_namespace_conflict_request(server_url)
             }),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| Box::pin(crate::utils::read_json(res, page)),
             (),
         )
     }
@@ -213,11 +213,11 @@ impl NamespaceTestsConflicts {
     /// This endpoint tests using PetOwner models from different namespaces.
     /// Returns both foo.PetOwner and bar.PetOwner in the response.
     pub fn get_pet_owners(&self) -> Call<crate::models::operations::GetPetOwnersResponseBody> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| this.get_pet_owners_request(server_url)),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| Box::pin(crate::utils::read_json(res, page)),
             (),
         )
     }

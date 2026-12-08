@@ -37,13 +37,13 @@ impl NamespaceTestsSingleBar {
     /// This endpoint tests using a single component from the bar namespace.
     /// No import aliasing should be needed since there's no conflict within this group.
     pub fn get_single_namespace_bar_pet(&self) -> Call<crate::models::shared::Pet> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.get_single_namespace_bar_pet_request(server_url)
             }),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| Box::pin(crate::utils::read_json(res, page)),
             (),
         )
     }

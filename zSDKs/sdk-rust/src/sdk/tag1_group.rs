@@ -33,11 +33,11 @@ impl Tag1 {
 
     /// Deprecated Operation
     pub fn deprecated1(&self) -> Call<()> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| this.deprecated1_request(server_url)),
-            |res| Box::pin(crate::utils::read_empty(res)),
+            |res, _| Box::pin(crate::utils::read_empty(res)),
             (),
         )
     }
@@ -82,11 +82,11 @@ impl Tag1 {
     ///  - only operation with oauth2 authorizationCode security flow
     ///  - belongs to a subSDK
     pub fn auth(&self, security: crate::models::operations::AuthSecurity) -> Call<()> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| this.auth_request(server_url, security)),
-            |res| Box::pin(crate::utils::read_empty(res)),
+            |res, _| Box::pin(crate::utils::read_empty(res)),
             (),
         )
     }
@@ -140,11 +140,11 @@ impl Tag1 {
         &self,
         request: crate::models::operations::ListTest1Request,
     ) -> Call<crate::models::operations::ListTest1ResponseBody> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| this.list_test1_request(server_url, request)),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| Box::pin(crate::utils::read_json(res, page)),
             (),
         )
     }
@@ -203,13 +203,13 @@ impl Tag1 {
         &self,
         request: crate::models::operations::PostFileWithEncodingRequest,
     ) -> Call<crate::models::operations::PostFileWithEncodingResponseBody> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.post_file_with_encoding_request(server_url, request)
             }),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| Box::pin(crate::utils::read_json(res, page)),
             (),
         )
     }

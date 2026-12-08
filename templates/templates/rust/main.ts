@@ -25,13 +25,12 @@ function getJobs(): Job[] {
   templateFile("retries.rs.stmpl", "src/retries.rs", {});
 
   const globals = getRustGlobals(sdk);
+  const hasHookRegistration = accountHasFeatureAccess("sdkHooks");
   templateFile("hooks.rs.stmpl", "src/hooks.rs", {
     HasGlobals: globals.length > 0,
+    HasHookRegistration: hasHookRegistration,
   });
-  if (
-    !readFile("src/hooks/registration.rs") &&
-    accountHasFeatureAccess("sdkHooks")
-  ) {
+  if (hasHookRegistration && !readFile("src/hooks/registration.rs")) {
     templateFile(
       "hooks_registration.rs.stmpl",
       "src/hooks/registration.rs",
@@ -90,13 +89,16 @@ function getJobs(): Job[] {
 
   templateFile("Cargo.toml.stmpl", "Cargo.toml", {
     Description: description
-      ? rustStringLiteral(description.split(/\r?\n/)[0])
+      ? JSON.stringify(description.split(/\r?\n/)[0])
+          .replace(/\$/g, "\\u0024")
+          .replace(/\u007f/g, "\\u007f")
       : "",
     Features: features,
     Versions: cargoDependencyVersions(),
   });
 
   templateFile("sdk.rs.stmpl", "src/sdk.rs", {
+    HasHookRegistration: hasHookRegistration,
     DefaultServerURL: rustStringLiteral(rustDefaultServerURL(sdk.Servers)),
     HasSecurity: hasSecurity,
     SecurityType: securityType,
@@ -136,6 +138,7 @@ function getJobs(): Job[] {
   });
 
   templateFile("README.md.stmpl", "README.md", {
+    HasHookRegistration: hasHookRegistration,
     Description: description,
     CrateIdent: `${context.Global.Config.PackageName}`.replace(/-/g, "_"),
     TypeName: typeName,

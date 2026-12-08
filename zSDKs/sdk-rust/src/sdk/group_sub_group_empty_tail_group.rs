@@ -35,11 +35,11 @@ impl GroupSubGroupEmptyTail {
     ///
     /// Notice that 'group.flattened' has no operations.
     pub fn nested_group_op(&self) -> Call<()> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| this.nested_group_op_request(server_url)),
-            |res| Box::pin(crate::utils::read_empty(res)),
+            |res, _| Box::pin(crate::utils::read_empty(res)),
             (),
         )
     }

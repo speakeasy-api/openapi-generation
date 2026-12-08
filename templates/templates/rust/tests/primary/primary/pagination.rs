@@ -1,4 +1,4 @@
-use crate::support::{httpbin_url, record_test};
+use crate::support::{httpbin_url, record_test, request_line, serve, Canned};
 use openapi::models::{operations, shared};
 use openapi::SDK;
 
@@ -91,4 +91,46 @@ async fn pagination_url() {
         assert_eq!(pages.next_page().await.unwrap().unwrap().result_array.len(), 3);
         assert!(pages.next_page().await.unwrap().is_none());
     }
+}
+
+#[tokio::test]
+async fn pagination_resolves_each_link_against_the_page_that_returned_it() {
+    let (base, log) = serve(vec![
+        Canned::json(302, "").header("location", "/catalog/items"),
+        Canned::json(200, r#"{"numPages":3,"next":"?page=2","resultArray":[1]}"#),
+        Canned::json(503, "{}"),
+        Canned::json(
+            200,
+            r#"{"numPages":3,"next":"archive/last","resultArray":[2]}"#,
+        ),
+        Canned::json(200, r#"{"numPages":3,"resultArray":[3]}"#),
+    ])
+    .await;
+    let sdk = SDK::builder().build().unwrap();
+    let mut pages = sdk
+        .pagination()
+        .pagination_url_params(operations::PaginationURLParamsRequest::new(3))
+        .server_url(base)
+        .disable_retries()
+        .pages()
+        .unwrap();
+
+    assert_eq!(pages.next_page().await.unwrap().unwrap().result_array, [1]);
+    assert!(matches!(pages.next_page().await, Err(openapi::Error::Api(e)) if e.status == 503));
+    assert_eq!(pages.next_page().await.unwrap().unwrap().result_array, [2]);
+    assert_eq!(pages.next_page().await.unwrap().unwrap().result_array, [3]);
+    assert!(pages.next_page().await.unwrap().is_none());
+    let requests = log.lock().unwrap();
+    assert_eq!(
+        requests[1..]
+            .iter()
+            .map(|req| request_line(req))
+            .collect::<Vec<_>>(),
+        [
+            "GET /catalog/items HTTP/1.1",
+            "GET /catalog/items?page=2 HTTP/1.1",
+            "GET /catalog/items?page=2 HTTP/1.1",
+            "GET /catalog/archive/last HTTP/1.1",
+        ]
+    );
 }

@@ -12,12 +12,19 @@ pub enum Error {
     Validation(String),
     /// The server responded with a status code outside the 2xx range.
     Api(Box<ApiError>),
+    /// The operation has no decoder for this response status and media type.
+    UnexpectedResponse {
+        status: u16,
+        content_type: Option<String>,
+    },
     /// The response body did not match the expected shape.
     Decode {
         status: u16,
         body: String,
         source: serde_json::Error,
     },
+    /// An event stream ended before its declared end-of-stream sentinel.
+    TruncatedStream,
     /// A hook stopped the operation.
     Hook(Box<dyn std::error::Error + Send + Sync>),
     /// The callback that supplies credentials failed.
@@ -182,9 +189,18 @@ impl fmt::Display for Error {
             Error::Serialize(_) => f.write_str("failed to serialize request"),
             Error::Validation(message) => write!(f, "invalid request: {message}"),
             Error::Api(err) => err.fmt(f),
+            Error::UnexpectedResponse {
+                status,
+                content_type,
+            } => write!(
+                f,
+                "unexpected response with status {status} and content type {}",
+                content_type.as_deref().unwrap_or("(missing)"),
+            ),
             Error::Decode { status, .. } => {
                 write!(f, "failed to decode response with status {status}")
             }
+            Error::TruncatedStream => f.write_str("event stream ended before its sentinel"),
             Error::Hook(_) => f.write_str("hook failed"),
             Error::Security(_) => f.write_str("failed to obtain credentials"),
         }
@@ -211,8 +227,8 @@ impl std::error::Error for Error {
         match self {
             Error::Transport(err) => Some(err.source.as_ref()),
             Error::Serialize(err) => Some(err),
-            Error::Validation(_) => None,
-            Error::Api(_) => None,
+            Error::Validation(_) | Error::TruncatedStream => None,
+            Error::Api(_) | Error::UnexpectedResponse { .. } => None,
             Error::Decode { source, .. } => Some(source),
             Error::Hook(err) => Some(err.as_ref()),
             Error::Security(err) => Some(err.as_ref()),

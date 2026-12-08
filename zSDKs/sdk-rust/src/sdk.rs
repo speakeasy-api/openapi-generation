@@ -237,9 +237,13 @@ pub(crate) struct CallOptions {
 
 pub(crate) type PreparedRequest = Result<(OperationContext, reqwest::RequestBuilder), Error>;
 type Prepare = Box<dyn FnOnce(Option<&str>) -> PreparedRequest + Send>;
-type Read<T> = fn(
+// A pager also needs the JSON wire body to find its continuation token.
+type Read<T> = for<'a> fn(
     reqwest::Response,
-) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<T, Error>> + Send>>;
+    Option<&'a mut serde_json::Value>,
+) -> std::pin::Pin<
+    Box<dyn std::future::Future<Output = Result<T, Error>> + Send + 'a>,
+>;
 
 /// An operation that is ready to be sent.
 ///
@@ -329,7 +333,7 @@ impl<T, P> Call<T, P> {
     pub async fn send(self) -> Result<T, Error> {
         let (op, req) = (self.prepare)(self.options.server_url.as_deref())?;
         let res = self.config.execute(&op, &self.options, req).await?;
-        (self.read)(res).await
+        (self.read)(res, None).await
     }
 }
 
@@ -368,7 +372,7 @@ pub struct Paginated {
     pub(crate) kind: PageKind,
 }
 
-impl<T: serde::de::DeserializeOwned> Call<T, Paginated> {
+impl<T> Call<T, Paginated> {
     /// Returns a [`Pager`] that fetches one page at a time, starting with the
     /// page this call asks for. The options set on this call apply to every
     /// page.
@@ -382,7 +386,7 @@ impl<T: serde::de::DeserializeOwned> Call<T, Paginated> {
             request: first,
             next: NextPage::First,
             kind: self.pagination.kind,
-            marker: std::marker::PhantomData,
+            read: self.read,
         })
     }
 }
@@ -390,7 +394,7 @@ impl<T: serde::de::DeserializeOwned> Call<T, Paginated> {
 #[derive(Debug)]
 enum NextPage {
     First,
-    Url(String),
+    Url { base: reqwest::Url, link: String },
     Inputs(Vec<(PageInput, serde_json::Value)>),
     Done,
 }
@@ -403,14 +407,14 @@ pub struct Pager<T> {
     request: reqwest::RequestBuilder,
     next: NextPage,
     kind: PageKind,
-    marker: std::marker::PhantomData<fn() -> T>,
+    read: Read<T>,
 }
 
 impl<T> std::fmt::Debug for Pager<T> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Pager")
             .field("operation", &self.op.id)
-            .field("next", &self.next)
+            .field("finished", &matches!(self.next, NextPage::Done))
             .finish_non_exhaustive()
     }
 }
@@ -496,7 +500,7 @@ fn set_page_input(
     Ok(())
 }
 
-impl<T: serde::de::DeserializeOwned> Pager<T> {
+impl<T> Pager<T> {
     fn template(&self) -> Result<reqwest::Request, Error> {
         self.request
             .try_clone()
@@ -507,7 +511,12 @@ impl<T: serde::de::DeserializeOwned> Pager<T> {
             .map_err(|err| Error::Validation(err.to_string()))
     }
 
-    fn after(&self, sent: &reqwest::Request, body: &serde_json::Value) -> NextPage {
+    fn after(
+        &self,
+        sent: &reqwest::Request,
+        response_url: reqwest::Url,
+        body: &serde_json::Value,
+    ) -> NextPage {
         let count = |path: &[&str]| {
             page_value(body, path)
                 .and_then(serde_json::Value::as_array)
@@ -518,7 +527,10 @@ impl<T: serde::de::DeserializeOwned> Pager<T> {
             PageKind::Url { next } => page_value(body, next)
                 .and_then(serde_json::Value::as_str)
                 .filter(|url| !url.is_empty())
-                .map_or(NextPage::Done, |url| NextPage::Url(url.to_owned())),
+                .map_or(NextPage::Done, |link| NextPage::Url {
+                    base: response_url,
+                    link: link.to_owned(),
+                }),
             PageKind::Cursor {
                 cursor,
                 next,
@@ -595,17 +607,14 @@ impl<T: serde::de::DeserializeOwned> Pager<T> {
                 }
                 request
             }
-            NextPage::Url(url) => {
+            NextPage::Url { base, link } => {
                 let mut request = self.template()?;
-                let base = format!("{}/", self.op.server_url.trim_end_matches('/'));
-                let next = reqwest::Url::parse(&base)
-                    .and_then(|base| base.join(url))
-                    .map_err(|err| {
-                        Error::Validation(format!("invalid next page URL {url:?}: {err}"))
-                    })?;
+                let next = base.join(link).map_err(|err| {
+                    Error::Validation(format!("invalid next page URL {link:?}: {err}"))
+                })?;
                 if next.origin() != request.url().origin() {
                     return Err(Error::Validation(format!(
-                        "the next page URL {url:?} points at a different server than the first page"
+                        "the next page URL {link:?} points at a different server than the first page"
                     )));
                 }
                 *request.url_mut() = next;
@@ -618,14 +627,10 @@ impl<T: serde::de::DeserializeOwned> Pager<T> {
 
         let req = reqwest::RequestBuilder::from_parts(self.config.client.clone(), request);
         let res = self.config.execute(&self.op, &self.options, req).await?;
-        let status = res.status().as_u16();
-        let bytes = res.bytes().await.map_err(Error::transport)?;
-
-        let page = crate::utils::decode(status, &bytes)?;
-        self.next = match serde_json::from_slice::<serde_json::Value>(&bytes) {
-            Ok(body) => self.after(&sent, &body),
-            Err(_) => NextPage::Done,
-        };
+        let response_url = res.url().clone();
+        let mut body = serde_json::Value::Null;
+        let page = (self.read)(res, Some(&mut body)).await?;
+        self.next = self.after(&sent, response_url, &body);
 
         Ok(Some(page))
     }
@@ -724,8 +729,8 @@ impl SDKBuilder {
         self
     }
 
-    /// Registers a hook that runs for every operation, after the hooks in
-    /// `hooks::registration`.
+    /// Registers a hook that runs for every operation.
+    /// It runs after the hooks in `hooks::registration`.
     pub fn hook(mut self, hook: impl Hook + 'static) -> Self {
         self.hooks.push(Box::new(hook));
         self
@@ -937,13 +942,13 @@ impl SDK {
         &self,
         request: crate::models::operations::OperationWithLeadingAndTrailingUnderscoresRequest,
     ) -> Call<()> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.operation_with_leading_and_trailing_underscores_request(server_url, request)
             }),
-            |res| Box::pin(crate::utils::read_empty(res)),
+            |res, _| Box::pin(crate::utils::read_empty(res)),
             (),
         )
     }
@@ -992,11 +997,11 @@ impl SDK {
     /// This is a test endpoint.
     /// It has a description.
     pub fn post_file(&self, request: crate::models::operations::PostFileRequest) -> Call<Vec<u8>> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| this.post_file_request(server_url, request)),
-            |res| Box::pin(crate::utils::read_bytes(res)),
+            |res, _| Box::pin(crate::utils::read_bytes(res)),
             (),
         )
     }
@@ -1024,11 +1029,11 @@ impl SDK {
     }
 
     pub fn get_polymorphism(&self) -> Call<crate::models::operations::GetPolymorphismResponseBody> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| this.get_polymorphism_request(server_url)),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| Box::pin(crate::utils::read_json(res, page)),
             (),
         )
     }
@@ -1076,13 +1081,13 @@ impl SDK {
         &self,
         request: crate::models::operations::GetUnionErrorsRequest,
     ) -> Call<crate::models::operations::GetUnionErrorsResponseBody, Paginated> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.get_union_errors_request(server_url, request)
             }),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| Box::pin(crate::utils::read_json(res, page)),
             Paginated {
                 kind: PageKind::Offset {
                     offset: None,
@@ -1135,13 +1140,13 @@ impl SDK {
         &self,
         request: crate::models::operations::GetRequestBodyFlattenedAwayRequest,
     ) -> Call<()> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.get_request_body_flattened_away_request(server_url, request)
             }),
-            |res| Box::pin(crate::utils::read_empty(res)),
+            |res, _| Box::pin(crate::utils::read_empty(res)),
             (),
         )
     }
@@ -1183,13 +1188,13 @@ impl SDK {
         &self,
         request: crate::models::operations::GetFullyFlattenedRequestRequest,
     ) -> Call<()> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.get_fully_flattened_request_request(server_url, request)
             }),
-            |res| Box::pin(crate::utils::read_empty(res)),
+            |res, _| Box::pin(crate::utils::read_empty(res)),
             (),
         )
     }
@@ -1234,13 +1239,13 @@ impl SDK {
         &self,
         request: crate::models::operations::CreateWithUnionRequest,
     ) -> Call<crate::models::operations::CreateWithUnionResponseBody> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.create_with_union_request(server_url, request)
             }),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| Box::pin(crate::utils::read_json(res, page)),
             (),
         )
     }
@@ -1282,13 +1287,13 @@ impl SDK {
         &self,
         request: crate::models::operations::TestEndpointRequest,
     ) -> Call<()> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.test_endpoint_request(server_url, request)
             }),
-            |res| Box::pin(crate::utils::read_empty(res)),
+            |res, _| Box::pin(crate::utils::read_empty(res)),
             (),
         )
     }
@@ -1331,11 +1336,11 @@ impl SDK {
         &self,
         request: crate::models::shared::BaseUser,
     ) -> Call<crate::models::shared::User> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| this.create_user_request(server_url, request)),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| Box::pin(crate::utils::read_json(res, page)),
             (),
         )
     }
@@ -1372,11 +1377,11 @@ impl SDK {
         &self,
         request: crate::models::operations::GetUserRequest,
     ) -> Call<crate::models::shared::User> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| this.get_user_request(server_url, request)),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| Box::pin(crate::utils::read_json(res, page)),
             (),
         )
     }
@@ -1417,11 +1422,11 @@ impl SDK {
         &self,
         request: crate::models::operations::UpdateUserRequest,
     ) -> Call<crate::models::shared::User> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| this.update_user_request(server_url, request)),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| Box::pin(crate::utils::read_json(res, page)),
             (),
         )
     }
@@ -1454,11 +1459,11 @@ impl SDK {
 
     /// Delete User
     pub fn delete_user(&self, request: crate::models::operations::DeleteUserRequest) -> Call<()> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| this.delete_user_request(server_url, request)),
-            |res| Box::pin(crate::utils::read_empty(res)),
+            |res, _| Box::pin(crate::utils::read_empty(res)),
             (),
         )
     }
@@ -1487,11 +1492,11 @@ impl SDK {
 
     /// Login
     pub fn login(&self) -> Call<crate::models::operations::LoginResponseBody> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| this.login_request(server_url)),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| Box::pin(crate::utils::read_json(res, page)),
             (),
         )
     }
@@ -1520,11 +1525,11 @@ impl SDK {
 
     /// Validate
     pub fn validate(&self) -> Call<crate::models::operations::ValidateResponseBody> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| this.validate_request(server_url)),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| Box::pin(crate::utils::read_json(res, page)),
             (),
         )
     }
@@ -1544,7 +1549,7 @@ impl SDK {
             let body = &request;
             req = req.json(body);
         }
-        req = req.header("Accept", "application/json");
+        req = req.header("Accept", "application/json, text/event-stream");
         const ERRORS: &[crate::errors::ErrorMapping] = &[];
         let op = OperationContext {
             id: "chat",
@@ -1562,12 +1567,27 @@ impl SDK {
     pub fn chat(
         &self,
         request: crate::models::operations::ChatRequest,
-    ) -> Call<crate::models::operations::ChatResponseBody> {
-        let this = self.clone();
+    ) -> Call<crate::models::operations::ChatResponse> {
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| this.chat_request(server_url, request)),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| {
+                Box::pin(async move {
+                    match res.status().as_u16() {
+                        200 => {
+                            if crate::utils::matches_media_type(&res, "application/json") {
+                                crate::utils::read_json(res, page).await.map(crate::models::operations::ChatResponse::Status200ApplicationJson)
+                            } else if crate::utils::matches_media_type(&res, "text/event-stream") {
+                                crate::stream::read_events(res, Some("[DONE]")).await.map(crate::models::operations::ChatResponse::Status200TextEventStream)
+                            } else {
+                                Err(crate::utils::unexpected_response(&res))
+                            }
+                        }
+                        _ => Err(crate::utils::unexpected_response(&res)),
+                    }
+                })
+            },
             (),
         )
     }
@@ -1594,13 +1614,13 @@ impl SDK {
     }
 
     pub fn get_binary_default_response(&self) -> Call<()> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.get_binary_default_response_request(server_url)
             }),
-            |res| Box::pin(crate::utils::read_empty(res)),
+            |res, _| Box::pin(crate::utils::read_empty(res)),
             (),
         )
     }
@@ -1643,13 +1663,13 @@ impl SDK {
         &self,
         request: crate::models::operations::TestEnumFormatsRequest,
     ) -> Call<crate::models::operations::TestEnumFormatsResponseBody> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.test_enum_formats_request(server_url, request)
             }),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| Box::pin(crate::utils::read_json(res, page)),
             (),
         )
     }
@@ -1687,13 +1707,13 @@ impl SDK {
         &self,
         request: crate::models::operations::BinaryAndStringUploadRequest,
     ) -> Call<()> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.binary_and_string_upload_request(server_url, request)
             }),
-            |res| Box::pin(crate::utils::read_empty(res)),
+            |res, _| Box::pin(crate::utils::read_empty(res)),
             (),
         )
     }
@@ -1723,11 +1743,11 @@ impl SDK {
     }
 
     pub fn get_error_in_union(&self) -> Call<()> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| this.get_error_in_union_request(server_url)),
-            |res| Box::pin(crate::utils::read_empty(res)),
+            |res, _| Box::pin(crate::utils::read_empty(res)),
             (),
         )
     }
@@ -1759,13 +1779,13 @@ impl SDK {
     pub fn get_duplicate_export_collision(
         &self,
     ) -> Call<crate::models::operations::GetDuplicateExportCollisionResponseBody> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.get_duplicate_export_collision_request(server_url)
             }),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| Box::pin(crate::utils::read_json(res, page)),
             (),
         )
     }
@@ -1794,13 +1814,13 @@ impl SDK {
 
     /// Test named primitive union options using title and x-speakeasy-name-override
     pub fn get_named_primitive_union(&self) -> Call<crate::models::shared::SomeUnion> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.get_named_primitive_union_request(server_url)
             }),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| Box::pin(crate::utils::read_json(res, page)),
             (),
         )
     }
@@ -1834,13 +1854,13 @@ impl SDK {
     pub fn get_empty_object_error(
         &self,
     ) -> Call<crate::models::operations::GetEmptyObjectErrorResponseBody> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.get_empty_object_error_request(server_url)
             }),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| Box::pin(crate::utils::read_json(res, page)),
             (),
         )
     }
@@ -1867,13 +1887,13 @@ impl SDK {
     }
 
     pub fn url_validation_stress_test(&self) -> Call<()> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.url_validation_stress_test_request(server_url)
             }),
-            |res| Box::pin(crate::utils::read_empty(res)),
+            |res, _| Box::pin(crate::utils::read_empty(res)),
             (),
         )
     }
@@ -1925,13 +1945,13 @@ impl SDK {
         &self,
         request: crate::models::operations::ParenthesesInPathAllowedRequest,
     ) -> Call<crate::models::shared::TemplateBracesTest> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.parentheses_in_path_allowed_request(server_url, request)
             }),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| Box::pin(crate::utils::read_json(res, page)),
             (),
         )
     }
@@ -1963,13 +1983,13 @@ impl SDK {
     /// This endpoint tests the behavior when a deeply nested struct contains
     /// an integer field that should be unmarshaled from a string.
     pub fn get_nested_integer_string(&self) -> Call<crate::models::shared::TaskResponse> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.get_nested_integer_string_request(server_url)
             }),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| Box::pin(crate::utils::read_json(res, page)),
             (),
         )
     }
@@ -1989,7 +2009,7 @@ impl SDK {
             let body = &request;
             req = req.json(body);
         }
-        req = req.header("Accept", "application/json");
+        req = req.header("Accept", "application/json, text/event-stream");
         const ERRORS: &[crate::errors::ErrorMapping] = &[];
         let op = OperationContext {
             id: "renderAsset",
@@ -2010,14 +2030,29 @@ impl SDK {
     pub fn render_asset(
         &self,
         request: crate::models::operations::RenderAssetRequest,
-    ) -> Call<crate::models::shared::AssetResult> {
-        let this = self.clone();
+    ) -> Call<crate::models::operations::RenderAssetResponse> {
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.render_asset_request(server_url, request)
             }),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| {
+                Box::pin(async move {
+                    match res.status().as_u16() {
+                        200 => {
+                            if crate::utils::matches_media_type(&res, "application/json") {
+                                crate::utils::read_json(res, page).await.map(crate::models::operations::RenderAssetResponse::Status200ApplicationJson)
+                            } else if crate::utils::matches_media_type(&res, "text/event-stream") {
+                                crate::stream::read_events(res, None).await.map(crate::models::operations::RenderAssetResponse::Status200TextEventStream)
+                            } else {
+                                Err(crate::utils::unexpected_response(&res))
+                            }
+                        }
+                        _ => Err(crate::utils::unexpected_response(&res)),
+                    }
+                })
+            },
             (),
         )
     }
@@ -2037,7 +2072,7 @@ impl SDK {
         let mut query: Vec<(String, String)> = Vec::new();
         crate::utils::push_query(&mut query, "stream", &request.stream, true)?;
         req = req.query(&query);
-        req = req.header("Accept", "application/json");
+        req = req.header("Accept", "application/json, text/event-stream");
         const ERRORS: &[crate::errors::ErrorMapping] = &[];
         let op = OperationContext {
             id: "getAsset",
@@ -2058,12 +2093,27 @@ impl SDK {
     pub fn get_asset(
         &self,
         request: crate::models::operations::GetAssetRequest,
-    ) -> Call<crate::models::shared::AssetResult> {
-        let this = self.clone();
+    ) -> Call<crate::models::operations::GetAssetResponse> {
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| this.get_asset_request(server_url, request)),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| {
+                Box::pin(async move {
+                    match res.status().as_u16() {
+                        200 => {
+                            if crate::utils::matches_media_type(&res, "application/json") {
+                                crate::utils::read_json(res, page).await.map(crate::models::operations::GetAssetResponse::Status200ApplicationJson)
+                            } else if crate::utils::matches_media_type(&res, "text/event-stream") {
+                                crate::stream::read_events(res, None).await.map(crate::models::operations::GetAssetResponse::Status200TextEventStream)
+                            } else {
+                                Err(crate::utils::unexpected_response(&res))
+                            }
+                        }
+                        _ => Err(crate::utils::unexpected_response(&res)),
+                    }
+                })
+            },
             (),
         )
     }
@@ -2101,13 +2151,13 @@ impl SDK {
         &self,
         request: crate::models::operations::GetPositionalDefaultRequest,
     ) -> Call<()> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.get_positional_default_request(server_url, request)
             }),
-            |res| Box::pin(crate::utils::read_empty(res)),
+            |res, _| Box::pin(crate::utils::read_empty(res)),
             (),
         )
     }
@@ -2142,13 +2192,13 @@ impl SDK {
     pub fn get_error_only_example(
         &self,
     ) -> Call<crate::models::operations::GetErrorOnlyExampleResponseBody> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.get_error_only_example_request(server_url)
             }),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| Box::pin(crate::utils::read_json(res, page)),
             (),
         )
     }

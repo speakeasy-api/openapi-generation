@@ -1,7 +1,9 @@
 use crate::errors::{Error, TransportError};
+{{- if .Local.HasHookRegistration }}
 
 /// Where hooks that ship with the SDK are registered.
 pub mod registration;
+{{- end }}
 
 /// The error a hook returns to stop an operation.
 pub type HookError = Box<dyn std::error::Error + Send + Sync>;

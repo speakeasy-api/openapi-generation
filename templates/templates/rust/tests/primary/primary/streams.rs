@@ -1,4 +1,4 @@
-use crate::support::{httpbin_url, record_test};
+use crate::support::{httpbin_url, record_test, serve, Canned};
 use openapi::models::operations;
 use openapi::SDK;
 
@@ -82,5 +82,75 @@ async fn jsonl_stream_data() {
     assert_eq!(second.name.as_deref(), Some("John"));
     assert_eq!(second.skills.unwrap(), ["Go", "Rust"]);
 
+    assert!(lines.next().await.is_none());
+}
+
+#[tokio::test]
+async fn event_stream_truncated_before_sentinel() {
+    record_test("event-stream-truncated-before-sentinel");
+
+    let sdk = SDK::builder().build().unwrap();
+    let first = "data: {\"content\":\"hello\"}\n\n";
+    for (tail, complete) in [
+        ("", false),
+        ("data: {\"content\":", false),
+        ("data: {\"content\":\"partial frame\"}\n", false),
+        ("data: [DONE]\n", true),
+        ("data: [DONE]\n\n", true),
+    ] {
+        let response = Canned::json(200, &format!("{first}{tail}"))
+            .header("content-type", "text/event-stream");
+        let (base, _) = serve(vec![response]).await;
+        let mut events = sdk
+            .eventstreams()
+            .chat_skip_sentinel(operations::ChatSkipSentinelRequestBody::new("test"))
+            .server_url(base)
+            .send()
+            .await
+            .unwrap();
+
+        assert_eq!(events.next().await.unwrap().unwrap().data.content, "hello");
+        if !complete {
+            assert!(
+                matches!(
+                    events.next().await,
+                    Some(Err(openapi::Error::TruncatedStream))
+                ),
+                "tail {tail:?}"
+            );
+        }
+        assert!(events.next().await.is_none(), "tail {tail:?}");
+    }
+}
+
+#[tokio::test]
+async fn streams_without_a_sentinel_flush_the_last_item_at_eof() {
+    let sdk = SDK::builder().build().unwrap();
+    let (base, _) = serve(vec![
+        Canned::json(200, "data: tail").header("content-type", "text/event-stream"),
+        Canned::json(200, r#"{"name":"tail"}"#).header("content-type", "application/x-ndjson"),
+    ])
+    .await;
+    let mut events = sdk
+        .eventstreams()
+        .text()
+        .server_url(&base)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(events.next().await.unwrap().unwrap().data, "tail");
+    assert!(events.next().await.is_none());
+
+    let mut lines = sdk
+        .jsonl()
+        .jsonl_stream()
+        .server_url(base)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        lines.next().await.unwrap().unwrap().name.as_deref(),
+        Some("tail")
+    );
     assert!(lines.next().await.is_none());
 }

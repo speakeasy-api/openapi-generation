@@ -37,13 +37,13 @@ impl NamespaceTestsSingleFoo {
     /// This endpoint tests using a single component from the foo namespace.
     /// No import aliasing should be needed since there's no conflict within this group.
     pub fn get_single_namespace_foo_pet(&self) -> Call<crate::models::shared::Pet> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.get_single_namespace_foo_pet_request(server_url)
             }),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| Box::pin(crate::utils::read_json(res, page)),
             (),
         )
     }
@@ -86,13 +86,13 @@ impl NamespaceTestsSingleFoo {
         &self,
         request: crate::models::shared::Pet,
     ) -> Call<crate::models::shared::Pet> {
-        let this = self.clone();
+        let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.create_single_namespace_foo_pet_request(server_url, request)
             }),
-            |res| Box::pin(crate::utils::read_json(res)),
+            |res, page| Box::pin(crate::utils::read_json(res, page)),
             (),
         )
     }

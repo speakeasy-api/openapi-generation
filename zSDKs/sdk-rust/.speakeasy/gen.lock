@@ -39,19 +39,19 @@ features:
     webhooks: 0.0.0
 trackedFiles:
   Cargo.toml:
-    last_write_checksum: sha1:6e5f6d3c314a8e1dd270c63e78648f2fd57c7ecf
+    last_write_checksum: sha1:fb8a5ecf7051aca098fe440ee01c09c2c0466809
   src/errors.rs:
-    last_write_checksum: sha1:17221df1463118601c93eeeaa14101f27eb28a1c
+    last_write_checksum: sha1:28e8f82b4b94ca4ecf0cde0d43b0891f028a84ef
   src/hooks.rs:
     last_write_checksum: sha1:91f4d09558223de0047cccf7b43a17da4ff546d7
   src/lib.rs:
-    last_write_checksum: sha1:606588ab4fbc06938150bd1ecab3e309a915f2da
+    last_write_checksum: sha1:858697bd8fbc85795140a690739dec3e6a9c4f1e
   src/models.rs:
     last_write_checksum: sha1:5c63bf389d2524b0825d6f2055b939cb3ea862ac
   src/models/errors.rs:
     last_write_checksum: sha1:553dd5c93b1c8f841a82f0f795ad6aa38779fc83
   src/models/operations.rs:
-    last_write_checksum: sha1:e45bcf43c3b8d36445934445ccbbb2b226375431
+    last_write_checksum: sha1:1bbf71f77924938504629621bd0f4b5d79ccee1e
   src/models/shared.rs:
     last_write_checksum: sha1:a739efc6e3d418e999a1ce9f4cfa29903a74343e
   src/models/webhooks.rs:
@@ -59,31 +59,33 @@ trackedFiles:
   src/retries.rs:
     last_write_checksum: sha1:89e6d28d81d064e204921b52f483980181f06b40
   src/sdk.rs:
-    last_write_checksum: sha1:89f4851fb8dcf00b43c1eef164c5c3562f56a943
+    last_write_checksum: sha1:f2877f1b6308e32159ba6135913dda30e1d5f638
   src/sdk/group_group.rs:
-    last_write_checksum: sha1:9bf2ffa62d27763f3138571a8f13b17497e0b4cf
+    last_write_checksum: sha1:c5dfbdbdf3d4536800b50d687016b9e7cddcb82a
   src/sdk/group_sub_group_empty_tail_group.rs:
-    last_write_checksum: sha1:b8a4bd0ef0db50137defaae6da4b89efa5c3fa8f
+    last_write_checksum: sha1:b29415a027302ce36e635150d8093df295abd407
   src/sdk/group_sub_group_group.rs:
-    last_write_checksum: sha1:cb2a4a19e30506c6409c2391a61e04eef42184d3
+    last_write_checksum: sha1:8e79fa2036e1519d8e5eabb8dea4da6fb22d27b9
   src/sdk/namespace_tests_conflicts_group.rs:
-    last_write_checksum: sha1:02d2e2d6b3eddeb0ff67815b8c23f30dce694013
+    last_write_checksum: sha1:fed183c3bcd9497b25b6deb1df09a516c7309c66
   src/sdk/namespace_tests_single_bar_group.rs:
-    last_write_checksum: sha1:300279b09aeda40585ab9a903a096ad076d8107e
+    last_write_checksum: sha1:5fa41f19920f3415d6ae10c365f6bdb96426c748
   src/sdk/namespace_tests_single_foo_group.rs:
-    last_write_checksum: sha1:f4b1def6c48ae967a8f3ed1155f41278b0bdd6ce
+    last_write_checksum: sha1:d8efda8df927b5394d42c9dc60a2a091ad6a1b4d
   src/sdk/namespace_tests_types_group.rs:
-    last_write_checksum: sha1:e6f4334405eba61c2814f723ddb1406ceddcaa6c
+    last_write_checksum: sha1:695a0d10fce2764fd87a9f971f9f8fe16bacb1b5
   src/sdk/obsolete_group.rs:
-    last_write_checksum: sha1:073d2b7739863c333ccf5e313a690113a24350a8
+    last_write_checksum: sha1:5655ce79028beacd8fc11cb9e5a26db87e6333c9
   src/sdk/tag1_group.rs:
-    last_write_checksum: sha1:6976877e51d6c7ac3ce1e075d23cb93733a6af7e
+    last_write_checksum: sha1:ac1f848dc6600ee71a985f2a1afb84c0399eac84
   src/sdk/test_group_tag2_group.rs:
-    last_write_checksum: sha1:b57c792eeed521e6276ea9b6505d7fb761101d56
+    last_write_checksum: sha1:63d3afd60fac52bb5d5dfc784a2b3d5cdba90ae7
   src/sdk/test_group_tag3_group.rs:
-    last_write_checksum: sha1:2530a36dd3846372fb863cd9adf3ba316bf587f4
+    last_write_checksum: sha1:f9d81fa6949ea5b25cb806b25dfbcb0e556557d8
+  src/stream.rs:
+    last_write_checksum: sha1:0180f325284776e94e441cb1aede8cabece4d6b7
   src/utils.rs:
-    last_write_checksum: sha1:b6d01d37a5710d4f24567a548b417bb5e83eb1f1
+    last_write_checksum: sha1:cb971230c5e3b627dc6340f758c84a4f4c11f551
 examples:
   _operation_with_leading_and_trailing_underscores_:
     speakeasy-default-operation-with-leading-and-trailing-underscores:

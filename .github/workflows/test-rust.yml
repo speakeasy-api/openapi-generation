@@ -38,6 +38,14 @@ jobs:
         env:
           SPEAKEASY_GENERATED_LICENSE: agpl-3.0-only
         run: TARGET=${{ inputs.test-group }} make test-rust
+      - name: Check the minimum Rust version and a fresh SDK without hooks access
+        if: inputs.test-group == 'review'
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/rust-msrv-target
+        run: |
+          rustup toolchain install 1.85.0 --profile minimal --component rustfmt
+          cargo +1.85.0 check --manifest-path zSDKs/sdk-rust/Cargo.toml --all-features
+          RUSTUP_TOOLCHAIN=1.85.0 go test ./tests -run '^TestRustFreeAccountBuild$' -count=1
       - name: git diff
         run: ./scripts/check-generated-diff.sh
       - name: Upload test report

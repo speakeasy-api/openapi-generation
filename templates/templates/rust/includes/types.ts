@@ -50,9 +50,13 @@ function rustType(typeDef: TypeDef): string {
       return "bool";
     case "array":
     case "set":
-      return `Vec<${rustType(typeDef.ItemType)}>`;
-    case "map":
-      return `std::collections::HashMap<String, ${rustType(typeDef.ItemType)}>`;
+    case "map": {
+      const item = rustType(typeDef.ItemType);
+      const value = typeDef.ContainsNull ? `Option<${item}>` : item;
+      return `${typeDef.Type}` === "map"
+        ? `std::collections::HashMap<String, ${value}>`
+        : `Vec<${value}>`;
+    }
     case "class":
     case "error":
     case "union":
@@ -102,9 +106,20 @@ function rustFieldBaseType(field: FieldDef): string {
   return needsRustBox(field.Type) ? `Box<${type}>` : type;
 }
 
-function rustFieldType(field: FieldDef): string {
-  const type = rustFieldBaseType(field);
+function isRustTriStateField(field: FieldDef, wire: boolean): boolean {
+  return (
+    field.Optional &&
+    field.Nullable &&
+    (wire ||
+      isRustJSONMediaType(field.Annotations?.Get("request")?.MediaType ?? ""))
+  );
+}
 
+function rustFieldType(field: FieldDef, triState: boolean): string {
+  const type = rustFieldBaseType(field);
+  if (triState) {
+    return `Option<Option<${type}>>`;
+  }
   return isRustOptionalField(field) ? `Option<${type}>` : type;
 }
 

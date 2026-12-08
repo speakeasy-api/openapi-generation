@@ -11,39 +11,6 @@ function isRustJSONMediaType(mediaType: string): boolean {
   return base === "application/json" || base.endsWith("+json");
 }
 
-function findRustSuccessContent(
-  operation: Operation,
-): ResponseBodyContent | null | undefined {
-  let sawSuccess = false;
-
-  for (const response of operation.Response?.Responses ?? []) {
-    if (response.Error) {
-      continue;
-    }
-    if (!response.Code.some((code) => /^2/.test(code))) {
-      continue;
-    }
-    sawSuccess = true;
-
-    for (const content of response.Content ?? []) {
-      if (content.Content) {
-        return content;
-      }
-    }
-  }
-
-  return sawSuccess ? null : undefined;
-}
-
-function hasRustEmptySuccess(operation: Operation): boolean {
-  return (operation.Response?.Responses ?? []).some(
-    (response) =>
-      !response.Error &&
-      response.Code.some((code) => /^2/.test(code)) &&
-      !(response.Content ?? []).some((content) => content.Content),
-  );
-}
-
 function findRustGlobal(anno: ParamAnnotation): FieldDef | undefined {
   if (!anno?.HasGlobal) {
     return undefined;
@@ -165,6 +132,9 @@ function templateRustMultipartBody(bodyField: FieldDef): string[] {
     }
     if (isArray) {
       files += `.flatten()`;
+      if (field.Type.ContainsNull) {
+        files += `.flatten()`;
+      }
     }
 
     const part = (f: FieldDef) =>
@@ -279,13 +249,13 @@ function planRustOperation(operation: Operation): RustOperationPlan {
   let params = "";
 
   if (requestField) {
-    let type =
+    const type =
       isBodyOnly && request.RequestBody
-        ? rustFieldBaseType(request.RequestBody)
+        ? rustFieldType(
+            request.RequestBody,
+            isRustTriStateField(request.RequestBody, false),
+          )
         : rustType(requestField.Type);
-    if (isBodyOnly && isRustOptionalField(requestField)) {
-      type = `Option<${type}>`;
-    }
     params += `, request: ${type}`;
   }
 
@@ -458,7 +428,10 @@ function planRustOperation(operation: Operation): RustOperationPlan {
       );
     }
 
-    if (isRustOptionalField(bodyField)) {
+    if (
+      bodyField.Optional ||
+      (bodyField.Nullable && !isRustJSONMediaType(mediaType))
+    ) {
       build.push(
         `if let Some(body) = &${expr} {`,
         ...send.map((line) => `    ${line}`),
@@ -474,55 +447,9 @@ function planRustOperation(operation: Operation): RustOperationPlan {
     }
   }
 
-  const content = findRustSuccessContent(operation);
-  let returnType = "()";
-  let reader = "crate::utils::read_empty(res)";
-  let isJSON = false;
-
-  if (content) {
-    switch (`${content.SerializationMethod}`) {
-      case "json":
-        returnType = rustType(content.Content.Type);
-        reader = "crate::utils::read_json(res)";
-        isJSON = true;
-        if (hasRustEmptySuccess(operation)) {
-          returnType = `Option<${returnType}>`;
-          reader = "crate::utils::read_json_optional(res)";
-          isJSON = false;
-        }
-        break;
-      case "string":
-        returnType = "String";
-        reader = "crate::utils::read_text(res)";
-        break;
-      case "raw":
-        returnType = "Vec<u8>";
-        reader = "crate::utils::read_bytes(res)";
-        break;
-      case "eventstream":
-        returnType = `crate::stream::EventStream<${rustType(
-          content.Content.Type.ItemType ?? content.Content.Type,
-        )}>`;
-        reader = `crate::stream::read_events(res, ${
-          content.SSESentinel
-            ? `Some(${rustStringLiteral(content.SSESentinel)})`
-            : "None"
-        })`;
-        break;
-      case "jsonl":
-        returnType = `crate::stream::EventStream<${rustType(
-          content.Content.Type.ItemType ?? content.Content.Type,
-        )}>`;
-        reader = "crate::stream::read_json_lines(res)";
-        break;
-      default:
-        throw new Error(
-          `response content type "${content.ContentType}" is not supported by the rust target yet`,
-        );
-    }
-    build.push(
-      `req = req.header("Accept", ${rustStringLiteral(content.ContentType)});`,
-    );
+  const { returnType, reader, accept, isJSON } = rustSuccessResponse(operation);
+  if (accept) {
+    build.push(`req = req.header("Accept", ${rustStringLiteral(accept)});`);
   }
 
   if (hasOperationSecurity) {
@@ -642,13 +569,13 @@ function templateRustOperation(
       `Ok((op, req))`,
     ])}    }\n\n` +
     `${docs}    pub fn ${name}(&self${plan.params}) -> ${callType} {\n${indent([
-      `let this = self.clone();`,
+      `let this = std::clone::Clone::clone(self);`,
       `Call::new(`,
       `    self.config.clone(),`,
       `    Box::new(move |server_url: Option<&str>| this.${builder}(${args.join(
         ", ",
       )})),`,
-      `    |res| Box::pin(${plan.reader}),`,
+      `    ${plan.reader},`,
       `    ${pagination},`,
       `)`,
     ])}    }\n`

@@ -11,6 +11,8 @@ pub mod models;
 /// Retry configuration.
 pub mod retries;
 mod sdk;
+/// Responses that are read as a stream of items.
+pub mod stream;
 mod utils;
 
 pub use errors::{ApiError, Error, ErrorData, TransportError};

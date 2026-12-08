@@ -40,8 +40,13 @@ function rustStructField(field: FieldDef, wire: boolean): RustStructField {
   const name = sanitizeFieldName(field.Name);
   const attrs: string[] = [];
   const inner = rustFieldBaseType(field);
-  let type = rustFieldType(field);
-  let kind: RustStructField["Kind"] = field.Optional ? "optional" : "required";
+  const triState = isRustTriStateField(field, wire);
+  let type = rustFieldType(field, triState);
+  let kind: RustStructField["Kind"] = triState
+    ? "nullable"
+    : field.Optional
+    ? "optional"
+    : "required";
 
   if (wire && field.IsAdditionalProperties) {
     type =
@@ -61,10 +66,8 @@ function rustStructField(field: FieldDef, wire: boolean): RustStructField {
     if (field.Optional) {
       attrs.push("default", `skip_serializing_if = "Option::is_none"`);
     }
-    if (field.Optional && field.Nullable) {
-      type = `Option<${type}>`;
+    if (triState) {
       attrs.push(`deserialize_with = "crate::utils::deserialize_some"`);
-      kind = "nullable";
     }
   }
 
@@ -493,7 +496,7 @@ function collectRustModels(): RustModelItem[] {
     }
   }
 
-  return models;
+  return models.concat(Array.from(rustSuccessEnums.values()));
 }
 
 function groupRustModels(

@@ -95,13 +95,19 @@ Operations with a retry policy in the API description retry with exponential bac
 
 The `Call` of a paginated operation also has a `pages()` method. It returns a `Result` holding a `Pager`, and each call to `next_page()` fetches one page until it returns `None`. Options set on the call apply to every page.
 
+## Streaming
+
+An operation that returns server-sent events or JSON lines returns an `EventStream`. Each call to `next()` waits for one item, and returns `None` when the stream ends. A timeout set on the SDK or the call covers the whole stream, so leave it unset or make it long enough for these operations.
+
 ## Request bodies
 
 JSON, multipart, form-encoded, text and binary request bodies are supported. A file in a multipart body is a model holding a file name and the content as bytes.
 
+For a required nullable JSON body, pass `None` to send JSON `null`. For a body that is both optional and nullable, `None` omits the body, `Some(None)` sends JSON `null`, and `Some(Some(value))` sends the value.
+
 ## Hooks
 
-Implement `hooks::Hook` to change the SDK's settings while it is built (`sdk_init`), to change a request before each attempt to send it (`before_request`, which runs again on every retry), or to inspect or replace the outcome (`after_success`, `after_error`). The per-call methods are asynchronous, and every method has a default, so a hook implements only what it needs. Register hooks in `src/hooks/registration.rs`, which is created once and never overwritten, or with `hook(...)` on the builder.
+Implement `hooks::Hook` to change the SDK's settings while it is built (`sdk_init`), to change a request before each attempt to send it (`before_request`, which runs again on every retry), or to inspect or replace the outcome (`after_success`, `after_error`). The per-call methods are asynchronous, and every method has a default, so a hook implements only what it needs. Register hooks with `hook(...)` on the builder. To ship hooks with the SDK, register them in `src/hooks/registration.rs`. The generator creates this file once and preserves your edits.
 
 ## Errors
 
