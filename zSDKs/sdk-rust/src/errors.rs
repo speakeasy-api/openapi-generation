@@ -52,7 +52,11 @@ impl TransportError {
 
 impl fmt::Display for TransportError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.source.fmt(f)
+        f.write_str(match self.kind {
+            TransportErrorKind::Timeout => "request timed out",
+            TransportErrorKind::Connect => "connection failed",
+            TransportErrorKind::Other => "request failed",
+        })
     }
 }
 
@@ -174,25 +178,29 @@ pub(crate) fn decode_failed_response(body: &[u8]) -> Option<ErrorData> {
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Error::Transport(err) => write!(f, "request failed: {err}"),
-            Error::Serialize(err) => write!(f, "failed to serialize request: {err}"),
+            Error::Transport(err) => err.fmt(f),
+            Error::Serialize(_) => f.write_str("failed to serialize request"),
             Error::Validation(message) => write!(f, "invalid request: {message}"),
             Error::Api(err) => err.fmt(f),
-            Error::Decode { status, source, .. } => {
-                write!(
-                    f,
-                    "failed to decode response with status {status}: {source}"
-                )
+            Error::Decode { status, .. } => {
+                write!(f, "failed to decode response with status {status}")
             }
-            Error::Hook(err) => write!(f, "hook failed: {err}"),
-            Error::Security(err) => write!(f, "failed to obtain credentials: {err}"),
+            Error::Hook(_) => f.write_str("hook failed"),
+            Error::Security(_) => f.write_str("failed to obtain credentials"),
         }
     }
 }
 
+const MAX_DISPLAYED_BODY_CHARS: usize = 512;
+
 impl fmt::Display for ApiError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "API error: status {}: {}", self.status, self.body)
+        write!(f, "API error: status {}", self.status)?;
+        match self.body.char_indices().nth(MAX_DISPLAYED_BODY_CHARS) {
+            Some((end, _)) => write!(f, ": {}...", &self.body[..end]),
+            None if self.body.is_empty() => Ok(()),
+            None => write!(f, ": {}", self.body),
+        }
     }
 }
 
@@ -201,7 +209,7 @@ impl std::error::Error for ApiError {}
 impl std::error::Error for Error {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
-            Error::Transport(err) => Some(err),
+            Error::Transport(err) => Some(err.source.as_ref()),
             Error::Serialize(err) => Some(err),
             Error::Validation(_) => None,
             Error::Api(_) => None,

@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// A not-so-long multi-line
 /// error model description.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct Error {
     pub error: String,
@@ -26,7 +26,7 @@ impl Error {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct File {
     #[serde(rename = "fileName")]
@@ -80,7 +80,7 @@ impl RecursiveFormFieldArray {
 }
 
 /// A number field
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct RecursiveFormFieldNumber {
     #[serde(rename = "type")]
@@ -108,7 +108,7 @@ impl RecursiveFormFieldNumber {
 }
 
 /// A text field
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct RecursiveFormFieldText {
     #[serde(rename = "type")]
@@ -251,7 +251,7 @@ impl<'de> Deserialize<'de> for CircularUnion {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct OneOfWithFactoredOutPropertiesSimpleObject {
     /// A string property.
@@ -914,7 +914,7 @@ impl From<String> for Color {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct SimpleObject {
     /// A string property.
@@ -1479,7 +1479,7 @@ impl ExhaustiveObject {
 }
 
 /// An error of type one.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct ErrorType1 {
     /// Error code
@@ -1500,7 +1500,7 @@ impl ErrorType1 {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct ErrorType2Error {
     pub message: String,
@@ -1515,7 +1515,7 @@ impl ErrorType2Error {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct ErrorType2 {
     pub error: crate::models::shared::ErrorType2Error,
@@ -1592,7 +1592,7 @@ impl TaggedError1 {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct TaggedError2Error {
     pub message: String,
@@ -1607,7 +1607,7 @@ impl TaggedError2Error {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct TaggedError2 {
     pub tag: String,
@@ -1660,7 +1660,7 @@ impl<'de> Deserialize<'de> for Shape {
 }
 
 /// A circle shape
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct Circle {
     /// Shape type discriminator
@@ -1691,7 +1691,7 @@ impl Circle {
 }
 
 /// A rectangle shape
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct Rectangle {
     /// Shape type discriminator
@@ -1754,7 +1754,7 @@ impl ShapeRequest {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct User {
     pub id: String,
@@ -1953,7 +1953,7 @@ impl std::str::FromStr for Gender {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct BaseUser {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2061,7 +2061,7 @@ impl BaseUser {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct ChatModelRequest {
     /// Model to use
@@ -2116,7 +2116,7 @@ impl ChatModelRequest {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct ChatAgentRequest {
     pub agent: String,
@@ -2326,7 +2326,7 @@ impl TemplateBracesTest {
 }
 
 /// A task response containing deeply nested structures with string-encoded integers
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct TaskResponse {
     /// A task object with nested policy
@@ -2341,7 +2341,7 @@ impl TaskResponse {
 }
 
 /// A task object with nested policy
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct ReviewTask {
     pub id: String,
@@ -2366,7 +2366,7 @@ impl ReviewTask {
 }
 
 /// A policy object with steps
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct McpPolicy {
     #[serde(rename = "policyId")]
@@ -2388,7 +2388,7 @@ impl McpPolicy {
 }
 
 /// A step in the policy
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct PolicyStep {
     #[serde(rename = "stepId")]
@@ -2411,7 +2411,7 @@ impl PolicyStep {
 }
 
 /// Approval configuration with escalation
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct ApprovalConfig {
     pub approvers: Vec<String>,
@@ -2433,7 +2433,7 @@ impl ApprovalConfig {
 }
 
 /// Escalation configuration with string-encoded integer expiration
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct Escalation {
     pub enabled: bool,
@@ -2586,7 +2586,7 @@ impl AssetResult {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct AssetNoteStep {
     #[serde(rename = "type")]
@@ -2648,7 +2648,7 @@ impl<'de> Deserialize<'de> for Content {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct AssetOutputStep {
     #[serde(rename = "type")]
@@ -2673,7 +2673,7 @@ impl AssetOutputStep {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct AssetTextBlock {
     #[serde(rename = "type")]
@@ -2698,7 +2698,7 @@ impl AssetTextBlock {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct AssetImageBlock {
     #[serde(rename = "type")]
@@ -2896,7 +2896,7 @@ impl BadRequestResponse {
 }
 
 #[cfg(any(feature = "test-group-tag2", feature = "test-group-tag3"))]
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct Test2Response {
     #[serde(
@@ -3019,7 +3019,7 @@ impl Test2Request {
 
 #[cfg(feature = "namespace-tests-conflicts")]
 /// A model that references both foo.Pet and bar.Pet to test import aliasing
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct NamespaceConflictTest {
     /// A pet in the foo namespace
@@ -3152,7 +3152,7 @@ impl Boole {
 
 #[cfg(feature = "namespace-tests-conflicts")]
 /// A model that references Pet from foo, bar, and baz namespaces
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct TripleNamespaceConflictTest {
     /// A pet in the foo namespace
@@ -3224,7 +3224,7 @@ impl NamespaceTypesTest {
     }
 }
 
-#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Deserialize)]
 #[non_exhaustive]
 pub struct UserPassAuth {
     pub username: String,
@@ -3247,7 +3247,7 @@ impl std::fmt::Debug for UserPassAuth {
     }
 }
 
-#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Deserialize)]
 #[non_exhaustive]
 pub struct SecurityOption2 {
     #[serde(rename = "bearerAuth")]
@@ -3272,7 +3272,7 @@ impl std::fmt::Debug for SecurityOption2 {
     }
 }
 
-#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Deserialize)]
 #[non_exhaustive]
 pub struct SecurityOption3 {
     pub oauth2: String,
@@ -3293,7 +3293,7 @@ impl std::fmt::Debug for SecurityOption3 {
     }
 }
 
-#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Deserialize)]
 #[non_exhaustive]
 pub struct SecurityOption4 {
     pub username: String,
@@ -3316,7 +3316,7 @@ impl std::fmt::Debug for SecurityOption4 {
     }
 }
 
-#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Deserialize)]
 #[non_exhaustive]
 pub struct SecurityOption5 {
     #[serde(rename = "mobileAuth")]
@@ -3338,7 +3338,7 @@ impl std::fmt::Debug for SecurityOption5 {
     }
 }
 
-#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Deserialize)]
 #[non_exhaustive]
 pub struct SecurityOption6 {
     #[serde(rename = "clientCredentials")]
@@ -3360,7 +3360,7 @@ impl std::fmt::Debug for SecurityOption6 {
     }
 }
 
-#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Deserialize)]
 #[non_exhaustive]
 pub struct MyApiKey {
     #[serde(rename = "MyApiKey")]
@@ -3382,7 +3382,7 @@ impl std::fmt::Debug for MyApiKey {
     }
 }
 
-#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Default, PartialEq, Deserialize)]
 #[non_exhaustive]
 pub struct Security {
     #[serde(
@@ -3514,7 +3514,7 @@ impl<'de> Deserialize<'de> for DisriminatedUnionWithOneMember {
 }
 
 /// An image record
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct ImageRecord {
     /// Record type discriminator
@@ -3544,7 +3544,7 @@ impl ImageRecord {
 }
 
 /// A text record
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct TextRecord {
     /// Record type discriminator
@@ -3610,7 +3610,7 @@ impl<'de> Deserialize<'de> for VariantRecord {
     feature = "namespace-tests-single-foo"
 ))]
 /// A pet in the bar namespace
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct Pet {
     pub id: String,
@@ -3637,7 +3637,7 @@ impl Pet {
 
 #[cfg(feature = "namespace-tests-conflicts")]
 /// A pet owner in the bar namespace
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct PetOwner {
     #[serde(rename = "ownerId")]
@@ -3705,7 +3705,7 @@ impl<'de> Deserialize<'de> for Vehicle {
 
 #[cfg(feature = "namespace-tests-types")]
 /// A car in the bar namespace
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct Car {
     pub wheels: i64,
@@ -3726,7 +3726,7 @@ impl Car {
 
 #[cfg(feature = "namespace-tests-types")]
 /// A bike in the bar namespace
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct Bike {
     pub wheels: i64,
@@ -3804,7 +3804,7 @@ impl std::str::FromStr for PetStatus {
 
 #[cfg(feature = "namespace-tests-types")]
 /// Deeply nested inline object should also end up in foo namespace
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct Location {
     pub latitude: f64,
@@ -3824,7 +3824,7 @@ impl Location {
 
 #[cfg(feature = "namespace-tests-types")]
 /// Inline address object should end up in foo namespace
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct Address {
     pub street: String,
@@ -3854,7 +3854,7 @@ impl Address {
 
 #[cfg(feature = "namespace-tests-types")]
 /// Inline department in array items should end up in foo namespace
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct Department {
     #[serde(rename = "deptName")]
@@ -3876,7 +3876,7 @@ impl Department {
 
 #[cfg(feature = "namespace-tests-types")]
 /// An organization with nested inline schemas in the foo namespace
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct Organization {
     pub name: String,

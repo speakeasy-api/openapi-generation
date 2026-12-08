@@ -41,7 +41,7 @@ trackedFiles:
   Cargo.toml:
     last_write_checksum: sha1:6e5f6d3c314a8e1dd270c63e78648f2fd57c7ecf
   src/errors.rs:
-    last_write_checksum: sha1:e270a094647cf710dbc1ff74aaa4a58e51e99225
+    last_write_checksum: sha1:17221df1463118601c93eeeaa14101f27eb28a1c
   src/hooks.rs:
     last_write_checksum: sha1:91f4d09558223de0047cccf7b43a17da4ff546d7
   src/lib.rs:
@@ -51,9 +51,9 @@ trackedFiles:
   src/models/errors.rs:
     last_write_checksum: sha1:553dd5c93b1c8f841a82f0f795ad6aa38779fc83
   src/models/operations.rs:
-    last_write_checksum: sha1:cfc0d9f68561c9fa70561fa1c4245e7ef6648f68
+    last_write_checksum: sha1:e45bcf43c3b8d36445934445ccbbb2b226375431
   src/models/shared.rs:
-    last_write_checksum: sha1:b388bf31d15d664e570eb579cc508e5630935f86
+    last_write_checksum: sha1:a739efc6e3d418e999a1ce9f4cfa29903a74343e
   src/models/webhooks.rs:
     last_write_checksum: sha1:214b784ef2449dfffb20b7e0e91836af5a3266f7
   src/retries.rs:

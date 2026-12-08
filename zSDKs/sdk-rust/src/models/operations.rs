@@ -7,7 +7,7 @@
 
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct OperationWithLeadingAndTrailingUnderscoresRequest {
     /// This parameter will not be filled in with the queryParam1 global because it uses x-speakeasy-name-override which results in a non-matching name.
@@ -21,7 +21,7 @@ impl OperationWithLeadingAndTrailingUnderscoresRequest {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct PostFileRequest {
     /// A file
@@ -280,7 +280,7 @@ impl GetPolymorphismResponseBody {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct GetUnionErrorsRequest {
     pub page: i64,
@@ -366,7 +366,7 @@ impl<'de> Deserialize<'de> for GetUnionErrorsInternalServerErrorResponseBody {
 }
 
 /// OK
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct GetUnionErrorsResponseBody {
     pub pages: Vec<String>,
@@ -443,7 +443,7 @@ impl std::str::FromStr for Emoji {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct GetFullyFlattenedRequestRequestBody {
     pub name: String,
@@ -494,7 +494,7 @@ impl GetFullyFlattenedRequestRequestBody {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct GetFullyFlattenedRequestRequest {
     pub lang: String,
@@ -579,7 +579,7 @@ impl CreateWithUnionResponseBody {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct TestEndpointRequestBody {
     pub test: String,
@@ -592,7 +592,7 @@ impl TestEndpointRequestBody {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct TestEndpointRequest {
     pub test_name: String,
@@ -612,7 +612,7 @@ impl TestEndpointRequest {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct GetUserRequest {
     pub id: String,
@@ -625,7 +625,7 @@ impl GetUserRequest {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct UpdateUserRequest {
     pub id: String,
@@ -642,7 +642,7 @@ impl UpdateUserRequest {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct DeleteUserRequest {
     pub id: String,
@@ -656,7 +656,7 @@ impl DeleteUserRequest {
 }
 
 /// OK
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct LoginResponseBody {
     pub token: String,
@@ -770,7 +770,7 @@ impl Data {
 }
 
 /// A stream containing chat completion tokens
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct ChatStream {
     pub data: crate::models::operations::Data,
@@ -1100,7 +1100,7 @@ impl TestEnumFormatsRequest {
 }
 
 /// OK
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct TestEnumFormatsResponseBody {
     pub message: String,
@@ -1203,7 +1203,7 @@ impl GetDuplicateExportCollisionResponseBody {
 }
 
 /// OK
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct GetEmptyObjectErrorResponseBody {
     pub success: bool,
@@ -1218,7 +1218,7 @@ impl GetEmptyObjectErrorResponseBody {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct ParenthesesInPathAllowedRequest {
     pub id: String,
@@ -1281,7 +1281,7 @@ impl std::str::FromStr for OutputModality {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct RenderAssetRequest {
     pub prompt: String,
@@ -1309,7 +1309,7 @@ impl RenderAssetRequest {
 }
 
 /// OK
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct AssetStream {
     /// The result of a render request.
@@ -1323,7 +1323,7 @@ impl AssetStream {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct GetAssetRequest {
     pub id: String,
@@ -1347,7 +1347,7 @@ impl GetAssetRequest {
 }
 
 /// OK
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct AssetStatusStream {
     /// The result of a render request.
@@ -1361,7 +1361,7 @@ impl AssetStatusStream {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct GetPositionalDefaultRequest {
     pub id: String,
@@ -1375,7 +1375,7 @@ impl GetPositionalDefaultRequest {
 }
 
 /// OK
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct GetErrorOnlyExampleResponseBody {
     pub id: String,
@@ -1402,7 +1402,7 @@ impl GetErrorOnlyExampleResponseBody {
 }
 
 #[cfg(feature = "tag1")]
-#[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Deserialize)]
 #[non_exhaustive]
 pub struct AuthSecurity {
     #[serde(rename = "accessToken")]
@@ -1521,7 +1521,7 @@ impl ListTest1Request {
 }
 
 #[cfg(feature = "tag1")]
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct ResultArray {
     pub test1: String,
@@ -1539,7 +1539,7 @@ impl ResultArray {
 
 #[cfg(feature = "tag1")]
 /// OK
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct ListTest1ResponseBody {
     #[serde(rename = "resultArray")]
@@ -1572,7 +1572,7 @@ impl ListTest1ResponseBody {
 }
 
 #[cfg(feature = "tag1")]
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct File {
     #[serde(rename = "fileName")]
@@ -1592,7 +1592,7 @@ impl File {
 }
 
 #[cfg(feature = "tag1")]
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct Attachment {
     #[serde(rename = "fileName")]
@@ -1655,7 +1655,7 @@ impl Metadata {
 }
 
 #[cfg(feature = "tag1")]
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct PostFileWithEncodingRequest {
     /// The file to upload (supports CSV, PNG, JPEG, or PDF)
@@ -1721,7 +1721,7 @@ impl PostFileWithEncodingRequest {
 
 #[cfg(feature = "tag1")]
 /// OK
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct PostFileWithEncodingResponseBody {
     #[serde(rename = "fileName")]
@@ -1800,7 +1800,7 @@ impl PostTest2Request {
 
 #[cfg(feature = "namespace-tests-conflicts")]
 /// OK
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct GetPetOwnersResponseBody {
     /// A pet owner in the foo namespace

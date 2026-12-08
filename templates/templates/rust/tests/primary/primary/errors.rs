@@ -41,6 +41,9 @@ async fn errors_connection_error() {
 
     let err = sdk.errors().connection_error_get().send().await.unwrap_err();
     assert!(matches!(&err, Error::Transport(e) if e.is_connect()), "{err:?}");
+    assert_eq!(err.to_string(), "connection failed");
+    let source = std::error::Error::source(&err).expect("a transport error has a source");
+    assert_ne!(source.to_string(), err.to_string());
 }
 
 #[tokio::test]

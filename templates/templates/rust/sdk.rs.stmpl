@@ -38,7 +38,6 @@ impl std::fmt::Debug for SecuritySource {
 
 fn security_from_env() -> Option<{{ .Local.SecurityType }}> {
     let mut found = false;
-    let mut security = <{{ .Local.SecurityType }}>::default();
 {{ .Local.SecurityEnv }}
     found.then_some(security)
 }

@@ -137,13 +137,6 @@ function templateRustStructImpl(
 function templateRustStruct(typeDef: TypeDef): string[] {
   const wire = !isRustRequestWrapper(typeDef);
   const derives = ["Debug", "Clone", "PartialEq"];
-  if (wire) {
-    derives.push("Serialize", "Deserialize");
-  }
-  if (canRustTypeDefault(typeDef, new Set())) {
-    derives.splice(2, 0, "Default");
-  }
-
   const fields = typeDef.Fields.filter(
     (field) => `${field.Type?.Type}` !== "response",
   ).map((field) => rustStructField(field, wire));
@@ -151,6 +144,12 @@ function templateRustStruct(typeDef: TypeDef): string[] {
   const secret = typeDef.Fields.some(
     (field) => field.Annotations?.Get("security"),
   );
+  if (wire) {
+    derives.push(...(secret ? ["Deserialize"] : ["Serialize", "Deserialize"]));
+  }
+  if (fields.every((field) => field.Kind !== "required")) {
+    derives.splice(2, 0, "Default");
+  }
   if (secret) {
     derives.splice(derives.indexOf("Debug"), 1);
   }

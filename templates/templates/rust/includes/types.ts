@@ -108,31 +108,6 @@ function rustFieldType(field: FieldDef): string {
   return isRustOptionalField(field) ? `Option<${type}>` : type;
 }
 
-function canRustTypeDefault(typeDef: TypeDef, visited: Set<string>): boolean {
-  switch (`${typeDef.Type}`) {
-    case "enum":
-      return !isRustEnumType(typeDef);
-    case "union":
-      return false;
-    case "class":
-    case "error": {
-      const id = rustTypePath(typeDef);
-      if (visited.has(id)) {
-        return false;
-      }
-      visited.add(id);
-      const result = typeDef.Fields.every(
-        (field) =>
-          isRustOptionalField(field) || canRustTypeDefault(field.Type, visited),
-      );
-      visited.delete(id);
-      return result;
-    }
-    default:
-      return true;
-  }
-}
-
 function rustStringLiteral(value: string): string {
   return JSON.stringify(`${value}`)
     .replace(/\$/g, "\\u{24}")

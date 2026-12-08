@@ -179,12 +179,22 @@ function templateRustSecurity(
 
 function templateRustSecurityEnv(security: FieldDef | undefined): string {
   const prefix = context.Global.Config.EnvVarPrefix;
-  if (
-    !prefix ||
-    !security?.Type ||
-    !canRustTypeDefault(security.Type, new Set())
-  ) {
+  if (!prefix || !security?.Type) {
     return "";
+  }
+
+  const inits: string[] = [];
+  for (const field of security.Type.Fields ?? []) {
+    const name = sanitizeFieldName(field.Name);
+    if (field.IsAdditionalProperties) {
+      return "";
+    } else if (isRustOptionalField(field)) {
+      inits.push(`        ${name}: None,\n`);
+    } else if (`${field.Type?.Type}` === "string") {
+      inits.push(`        ${name}: String::new(),\n`);
+    } else {
+      return "";
+    }
   }
 
   const lines: string[] = [];
@@ -206,6 +216,11 @@ function templateRustSecurityEnv(security: FieldDef | undefined): string {
       };\n        found = true;\n    }`,
     );
   }
+  if (lines.length === 0) {
+    return "";
+  }
 
-  return lines.join("\n");
+  return `    let mut security = ${rustType(security.Type)} {\n${inits.join(
+    "",
+  )}    };\n${lines.join("\n")}`;
 }
