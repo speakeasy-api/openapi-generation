@@ -166,11 +166,19 @@ function assertPrivilegedPullRequestWorkflow(name, content) {
     [],
     `${name} must use the same action revisions as release.yaml`,
   );
-  assert.deepEqual(
-    [...content.matchAll(/^\s*(permission-[a-z-]+:\s*\S+)\s*$/gm)].map((match) => match[1]),
-    privilegedPullRequestTokenPermissions,
-    `${name} must only mint tokens with reviewed permissions`,
-  );
+  const tokenSteps = workflowSteps(content).filter((step) => actionReferences(step).some((reference) => reference.startsWith('actions/create-github-app-token@')));
+  for (const step of tokenSteps) {
+    assert.deepEqual(
+      [...step.matchAll(/^\s*(permission-[a-z-]+:\s*\S+)\s*$/gm)].map((match) => match[1]),
+      privilegedPullRequestTokenPermissions,
+      `${name} must only mint tokens with reviewed permissions`,
+    );
+    assert.doesNotMatch(
+      step,
+      /^\s*["']?(?:owner|repositories)["']?\s*:/m,
+      `${name} must only mint tokens for this repository`,
+    );
+  }
   assert.match(
     content,
     /^ {6}github\.actor != 'dependabot\[bot\]' &&\s*$/m,
@@ -226,6 +234,18 @@ test('privileged pull-request policy rejects unsafe mutations', () => {
   assert.throws(
     () => assertPrivilegedPullRequestWorkflow('extra-permission.yml', content.replace(/^( *)(permission-pull-requests: write)$/m, '$1$2\n$1permission-contents: write')),
     /must only mint tokens with reviewed permissions/,
+  );
+  assert.throws(
+    () => assertPrivilegedPullRequestWorkflow('unscoped-token.yml', `${content}      - uses: actions/create-github-app-token@${content.match(/create-github-app-token@([0-9a-f]{40})/)[1]}\n        with:\n          app-id: example\n`),
+    /must only mint tokens with reviewed permissions/,
+  );
+  assert.throws(
+    () => assertPrivilegedPullRequestWorkflow('other-owner.yml', content.replace(/^( *)(permission-pull-requests: write)$/m, '$1$2\n$1owner: example')),
+    /must only mint tokens for this repository/,
+  );
+  assert.throws(
+    () => assertPrivilegedPullRequestWorkflow('other-repositories.yml', content.replace(/^( *)(permission-pull-requests: write)$/m, '$1$2\n$1repositories: example')),
+    /must only mint tokens for this repository/,
   );
   assert.throws(
     () => assertPrivilegedPullRequestWorkflow('dependabot.yml', content.replace(/^ {6}github\.actor != 'dependabot\[bot\]' &&\n/m, '')),
