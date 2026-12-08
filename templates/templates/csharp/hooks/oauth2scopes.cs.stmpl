@@ -17,7 +17,7 @@ namespace {{getScopeNamespace "hooks" true}}
     {
     {{- range $index, $scope := $config.AvailableScopes }}
         {{- templateComments .Comments 2 "field" (ne $index 0)}}
-        [JsonProperty("{{$scope.Name}}")]
+        {{templateJsonPropertyAttribute $scope.Name}}
         {{index $dedupNames $index}},
     {{- end}}
     }

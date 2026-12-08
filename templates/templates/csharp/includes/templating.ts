@@ -34,7 +34,7 @@ function templateEnums(typeDef: TypeDef): string {
     }
 
     if (typeDef.Enum.Type.Type.toString() == "string") {
-      lines.push(`[JsonProperty("${value.replaceAll(`\\`, `\\\\`)}")]`);
+      lines.push(templateJsonPropertyAttribute(`${value}`));
     }
 
     const assignment =
