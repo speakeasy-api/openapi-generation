@@ -100,6 +100,9 @@ func loadTestRecords(lang string) (map[string]bool, error) {
 	case "ruby":
 		files, _ := filepath.Glob("./testSDKs/sdk-ruby-*/test-ruby-record.txt")
 		recordPaths = append(recordPaths, files...)
+	case "rust":
+		files, _ := filepath.Glob("./testSDKs/sdk-rust-*/test-rust-record.txt")
+		recordPaths = append(recordPaths, files...)
 	case "typescriptv2":
 		files, _ := filepath.Glob("./testSDKs/sdk-typescriptv2-*/test-typescript-record.txt")
 		recordPaths = append(recordPaths, files...)

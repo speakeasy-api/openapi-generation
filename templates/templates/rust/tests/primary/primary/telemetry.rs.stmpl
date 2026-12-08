@@ -1,0 +1,37 @@
+use crate::support::{httpbin_url, record_test};
+use openapi::models::operations;
+use openapi::SDK;
+
+#[tokio::test]
+async fn telemetry_user_agent_get() {
+    record_test("telemetry-user-agent-get");
+
+    let sdk = SDK::builder().server_url(httpbin_url()).build().unwrap();
+
+    let res = sdk.telemetry().telemetry_user_agent_get().send().await.unwrap();
+    assert_eq!(
+        res.headers["X-Speakeasy-User-Agent"],
+        "speakeasy-sdk/rust {{.Global.Config.SDKVersion}} {{.Global.Config.GenVersion}} {{.Global.Config.DocVersion}} {{.Global.Config.PackageName}}"
+    );
+}
+
+#[tokio::test]
+async fn telemetry_speakeasy_user_agent_get() {
+    record_test("telemetry-speakeasy-user-agent-get");
+
+    let sdk = SDK::builder().server_url(httpbin_url()).build().unwrap();
+
+    let res = sdk
+        .telemetry()
+        .telemetry_speakeasy_user_agent_get(operations::TelemetrySpeakeasyUserAgentGetRequest::new(
+            "test user agent",
+        ))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.headers["User-Agent"], "test user agent");
+    assert_eq!(
+        res.headers["X-Speakeasy-User-Agent"],
+        "speakeasy-sdk/rust {{.Global.Config.SDKVersion}} {{.Global.Config.GenVersion}} {{.Global.Config.DocVersion}} {{.Global.Config.PackageName}}"
+    );
+}

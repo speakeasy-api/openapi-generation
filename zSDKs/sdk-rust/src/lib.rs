@@ -1,0 +1,18 @@
+//! SDK Review: A test document for reviewing the SDK.
+//!
+//! This document will show case as many of our features as possible in as little operations/models as possible.
+//! This will then generate a SDK that we can more easily review than the test SDKs based on uber.yaml spec.
+/// The error type operations return and the typed error bodies of the API.
+pub mod errors;
+/// Hooks that observe or change requests and responses.
+pub mod hooks;
+/// The request and response models of the API.
+pub mod models;
+/// Retry configuration.
+pub mod retries;
+mod sdk;
+mod utils;
+
+pub use errors::{ApiError, Error, ErrorData, TransportError};
+pub use reqwest;
+pub use sdk::*;

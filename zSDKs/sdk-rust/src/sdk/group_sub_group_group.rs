@@ -1,0 +1,44 @@
+#![allow(clippy::doc_lazy_continuation)]
+
+use super::*;
+
+/// The `Group.SubGroup` operations.
+#[derive(Debug, Clone)]
+pub struct GroupSubGroup {
+    #[allow(dead_code)]
+    pub(crate) config: Arc<SdkConfiguration>,
+}
+
+impl GroupSubGroup {
+    #[allow(unused_variables, unused_mut, unused_assignments)]
+    fn sub_group_op_request(&self, server_url: Option<&str>) -> PreparedRequest {
+        let base_url = server_url.unwrap_or(self.config.server_url());
+        let path = "/group/subgroup";
+        let url = format!("{}{}", base_url.trim_end_matches('/'), path);
+        #[allow(unused_mut)]
+        let mut req = self.config.client.request(reqwest::Method::GET, url);
+        const ERRORS: &[crate::errors::ErrorMapping] = &[];
+        let op = OperationContext {
+            id: "subGroupOp",
+            server_url: base_url.to_string(),
+            retries: None,
+            timeout: None,
+            errors: ERRORS,
+            uses_user_agent_header: false,
+            skip_global_security: false,
+            security_fields: None,
+        };
+        Ok((op, req))
+    }
+
+    /// An operation at the group's top level
+    pub fn sub_group_op(&self) -> Call<()> {
+        let this = self.clone();
+        Call::new(
+            self.config.clone(),
+            Box::new(move |server_url: Option<&str>| this.sub_group_op_request(server_url)),
+            |res| Box::pin(crate::utils::read_empty(res)),
+            (),
+        )
+    }
+}
