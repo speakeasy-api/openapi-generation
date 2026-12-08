@@ -190,7 +190,11 @@ impl<T: DeserializeOwned> EventStream<T> {
     pub async fn next(&mut self) -> Option<Result<T, Error>> {
         while self.state != StreamState::Done {
             let eof = self.state == StreamState::Eof;
-            if !self.started && (eof || self.buffer.len() >= BYTE_ORDER_MARK.len()) {
+            if !self.started
+                && (eof
+                    || self.buffer.len() >= BYTE_ORDER_MARK.len()
+                    || !BYTE_ORDER_MARK.starts_with(&self.buffer))
+            {
                 self.started = true;
                 if self.buffer.starts_with(BYTE_ORDER_MARK) {
                     self.buffer.drain(..BYTE_ORDER_MARK.len());

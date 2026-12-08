@@ -67,12 +67,22 @@ impl TestGroupTag2 {
     ///
     /// This is a test endpoint.
     /// It has a description.
-    pub fn post_test(&self, request: crate::models::operations::PostTest2Request) -> Call<Vec<u8>> {
+    pub fn post_test(
+        &self,
+        request: crate::models::operations::PostTest2Request,
+    ) -> Call<Option<Vec<u8>>> {
         let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| this.post_test_request(server_url, request)),
-            |res, _| Box::pin(crate::utils::read_bytes(res)),
+            |res, _| {
+                Box::pin(async move {
+                    match res.status().as_u16() {
+                        200 => crate::utils::read_bytes(res).await.map(Some),
+                        _ => Ok(None),
+                    }
+                })
+            },
             (),
         )
     }

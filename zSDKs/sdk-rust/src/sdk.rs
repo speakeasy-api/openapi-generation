@@ -1260,7 +1260,7 @@ impl SDK {
         let mut path = String::from("/test/endpoint/{testName}");
         path = path.replace(
             "{testName}",
-            &crate::utils::path_value("testName", &request.test_name)?,
+            &crate::utils::path_value("testName", &request.test_name, false)?,
         );
         let url = format!("{}{}", base_url.trim_end_matches('/'), path);
         #[allow(unused_mut)]
@@ -1353,7 +1353,7 @@ impl SDK {
     ) -> PreparedRequest {
         let base_url = server_url.unwrap_or(self.config.server_url());
         let mut path = String::from("/user/{id}");
-        path = path.replace("{id}", &crate::utils::path_value("id", &request.id)?);
+        path = path.replace("{id}", &crate::utils::path_value("id", &request.id, false)?);
         let url = format!("{}{}", base_url.trim_end_matches('/'), path);
         #[allow(unused_mut)]
         let mut req = self.config.client.request(reqwest::Method::GET, url);
@@ -1394,7 +1394,7 @@ impl SDK {
     ) -> PreparedRequest {
         let base_url = server_url.unwrap_or(self.config.server_url());
         let mut path = String::from("/user/{id}");
-        path = path.replace("{id}", &crate::utils::path_value("id", &request.id)?);
+        path = path.replace("{id}", &crate::utils::path_value("id", &request.id, false)?);
         let url = format!("{}{}", base_url.trim_end_matches('/'), path);
         #[allow(unused_mut)]
         let mut req = self.config.client.request(reqwest::Method::POST, url);
@@ -1439,7 +1439,7 @@ impl SDK {
     ) -> PreparedRequest {
         let base_url = server_url.unwrap_or(self.config.server_url());
         let mut path = String::from("/user/{id}");
-        path = path.replace("{id}", &crate::utils::path_value("id", &request.id)?);
+        path = path.replace("{id}", &crate::utils::path_value("id", &request.id, false)?);
         let url = format!("{}{}", base_url.trim_end_matches('/'), path);
         #[allow(unused_mut)]
         let mut req = self.config.client.request(reqwest::Method::DELETE, url);
@@ -1599,6 +1599,7 @@ impl SDK {
         let url = format!("{}{}", base_url.trim_end_matches('/'), path);
         #[allow(unused_mut)]
         let mut req = self.config.client.request(reqwest::Method::GET, url);
+        req = req.header("Accept", "application/octet-stream");
         const ERRORS: &[crate::errors::ErrorMapping] = &[];
         let op = OperationContext {
             id: "getBinaryDefaultResponse",
@@ -1613,14 +1614,21 @@ impl SDK {
         Ok((op, req))
     }
 
-    pub fn get_binary_default_response(&self) -> Call<()> {
+    pub fn get_binary_default_response(&self) -> Call<Option<Vec<u8>>> {
         let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),
             Box::new(move |server_url: Option<&str>| {
                 this.get_binary_default_response_request(server_url)
             }),
-            |res, _| Box::pin(crate::utils::read_empty(res)),
+            |res, _| {
+                Box::pin(async move {
+                    match res.status().as_u16() {
+                        200 => Ok(None),
+                        _ => crate::utils::read_bytes(res).await.map(Some),
+                    }
+                })
+            },
             (),
         )
     }
@@ -1906,7 +1914,7 @@ impl SDK {
     ) -> PreparedRequest {
         let base_url = server_url.unwrap_or(self.config.server_url());
         let mut path = String::from("/jobs/job({id})");
-        path = path.replace("{id}", &crate::utils::path_value("id", &request.id)?);
+        path = path.replace("{id}", &crate::utils::path_value("id", &request.id, false)?);
         let url = format!("{}{}", base_url.trim_end_matches('/'), path);
         #[allow(unused_mut)]
         let mut req = self.config.client.request(reqwest::Method::POST, url);
@@ -2065,7 +2073,7 @@ impl SDK {
     ) -> PreparedRequest {
         let base_url = server_url.unwrap_or(self.config.server_url());
         let mut path = String::from("/assets/{id}");
-        path = path.replace("{id}", &crate::utils::path_value("id", &request.id)?);
+        path = path.replace("{id}", &crate::utils::path_value("id", &request.id, false)?);
         let url = format!("{}{}", base_url.trim_end_matches('/'), path);
         #[allow(unused_mut)]
         let mut req = self.config.client.request(reqwest::Method::GET, url);
@@ -2126,7 +2134,7 @@ impl SDK {
     ) -> PreparedRequest {
         let base_url = server_url.unwrap_or(self.config.server_url());
         let mut path = String::from("/positionalDefault/{id}");
-        path = path.replace("{id}", &crate::utils::path_value("id", &request.id)?);
+        path = path.replace("{id}", &crate::utils::path_value("id", &request.id, false)?);
         let url = format!("{}{}", base_url.trim_end_matches('/'), path);
         #[allow(unused_mut)]
         let mut req = self.config.client.request(reqwest::Method::GET, url);

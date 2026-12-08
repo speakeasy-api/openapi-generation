@@ -95,20 +95,19 @@ pub(crate) fn matches_status(pattern: &str, status: u16) -> bool {
 }
 
 fn retry_after(response: &reqwest::Response) -> Option<Duration> {
-    let header = |name: &str| {
-        response
-            .headers()
-            .get(name)?
-            .to_str()
-            .ok()?
-            .trim()
-            .parse::<u64>()
-            .ok()
-    };
-
-    header("retry-after-ms")
-        .map(Duration::from_millis)
-        .or_else(|| header("retry-after").map(Duration::from_secs))
+    let header = |name: &str| Some(response.headers().get(name)?.to_str().ok()?.trim());
+    if let Some(ms) = header("retry-after-ms").and_then(|s| s.parse::<u64>().ok()) {
+        return Some(Duration::from_millis(ms));
+    }
+    let value = header("retry-after")?;
+    if let Ok(seconds) = value.parse::<u64>() {
+        return Some(Duration::from_secs(seconds));
+    }
+    let date = httpdate::parse_http_date(value).ok()?;
+    Some(
+        date.duration_since(std::time::SystemTime::now())
+            .unwrap_or_default(),
+    )
 }
 
 pub(crate) async fn send(

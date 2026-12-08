@@ -307,12 +307,17 @@ function planRustOperation(operation: Operation): RustOperationPlan {
     );
     for (const param of pathParams) {
       const anno = param.Field.Annotations.Get("param");
+      const value = `&${access(param.Field)}`;
+      const rendered =
+        `${anno.Serialization}` === "json"
+          ? `crate::utils::json_path_value(${value})`
+          : `crate::utils::path_value(${rustStringLiteral(
+              anno.Name,
+            )}, ${value}, ${!!anno.Explode})`;
       build.push(
         `path = path.replace(${rustStringLiteral(
           `{${anno.Name}}`,
-        )}, &crate::utils::path_value(${rustStringLiteral(
-          anno.Name,
-        )}, &${access(param.Field)})?);`,
+        )}, &${rendered}?);`,
       );
     }
   } else {
@@ -382,7 +387,7 @@ function planRustOperation(operation: Operation): RustOperationPlan {
     build.push(
       `if let Some(value) = crate::utils::header_value(&${access(
         param.Field,
-      )})? {`,
+      )}, ${!!anno.Explode})? {`,
       `    req = req.header(${rustStringLiteral(anno.Name)}, value);`,
       `}`,
     );

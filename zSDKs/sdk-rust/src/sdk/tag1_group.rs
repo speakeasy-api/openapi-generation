@@ -99,7 +99,10 @@ impl Tag1 {
     ) -> PreparedRequest {
         let base_url = server_url.unwrap_or("http://localhost:35123");
         let mut path = String::from("/test1/{page}");
-        path = path.replace("{page}", &crate::utils::path_value("page", &request.page)?);
+        path = path.replace(
+            "{page}",
+            &crate::utils::path_value("page", &request.page, false)?,
+        );
         let url = format!("{}{}", base_url.trim_end_matches('/'), path);
         #[allow(unused_mut)]
         let mut req = self.config.client.request(reqwest::Method::GET, url);
@@ -111,7 +114,7 @@ impl Tag1 {
         crate::utils::push_query(&mut query, "queryParam1", &global_0, true)?;
         crate::utils::push_query(&mut query, "queryParam2", &request.query_param2, true)?;
         req = req.query(&query);
-        if let Some(value) = crate::utils::header_value(&request.header_param1)? {
+        if let Some(value) = crate::utils::header_value(&request.header_param1, false)? {
             req = req.header("headerParam1", value);
         }
         req = req.header("Accept", "application/json");

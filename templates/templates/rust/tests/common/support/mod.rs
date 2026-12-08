@@ -86,7 +86,7 @@ pub async fn serve(responses: Vec<Canned>) -> (String, RequestLog) {
     (base, log)
 }
 
-async fn read_request(socket: &mut tokio::net::TcpStream) -> String {
+pub async fn read_request(socket: &mut tokio::net::TcpStream) -> String {
     let mut data = Vec::new();
     let mut chunk = [0u8; 8192];
     loop {

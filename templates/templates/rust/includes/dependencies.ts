@@ -7,6 +7,7 @@ function cargoDependencyVersions(): Record<string, string> {
   // @ts-ignore
   const deps = getTemplateDependencies();
   return {
+    httpdate: deps.httpdate.version,
     reqwest: deps.reqwest.version,
     serde: deps.serde.version,
     serdeJson: deps.serde_json.version,

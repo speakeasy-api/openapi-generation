@@ -3,6 +3,35 @@ use openapi::models::operations;
 use openapi::SDK;
 
 #[tokio::test]
+async fn jsonl_yields_short_first_record_while_the_connection_is_open() {
+    use std::time::Duration;
+    use tokio::io::AsyncWriteExt;
+    use tokio::net::TcpListener;
+
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    let server = tokio::spawn(async move {
+        let (mut socket, _) = listener.accept().await.unwrap();
+        crate::support::read_request(&mut socket).await;
+        let response = concat!(
+            "HTTP/1.1 200 OK\r\nContent-Type: application/x-ndjson\r\n",
+            "Transfer-Encoding: chunked\r\n\r\n",
+            "2\r\n1\n\r\n",
+        );
+        socket.write_all(response.as_bytes()).await.unwrap();
+        std::future::pending::<()>().await;
+    });
+    let sdk = SDK::builder().server_url(url).build().unwrap();
+    let mut lines = sdk.jsonl().jsonl_numbers().send().await.unwrap();
+    let item = tokio::time::timeout(Duration::from_secs(2), lines.next()).await;
+    server.abort();
+    assert_eq!(
+        item.expect("first record was buffered").unwrap().unwrap(),
+        1
+    );
+}
+
+#[tokio::test]
 async fn event_stream_json_data() {
     record_test("event-stream-json-data");
 
@@ -54,7 +83,9 @@ async fn event_stream_chat_skip_sentinel() {
 
     let mut events = sdk
         .eventstreams()
-        .chat_skip_sentinel(operations::ChatSkipSentinelRequestBody::new("Print test content"))
+        .chat_skip_sentinel(operations::ChatSkipSentinelRequestBody::new(
+            "Print test content",
+        ))
         .send()
         .await
         .unwrap();

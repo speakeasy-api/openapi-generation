@@ -68,6 +68,9 @@ function rustStructField(field: FieldDef, wire: boolean): RustStructField {
     }
     if (triState) {
       attrs.push(`deserialize_with = "crate::utils::deserialize_some"`);
+    } else if (field.Nullable && !field.Optional) {
+      // A custom deserializer makes Serde require the key even for Option<T>.
+      attrs.push(`deserialize_with = "serde::Deserialize::deserialize"`);
     }
   }
 

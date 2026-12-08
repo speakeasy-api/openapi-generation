@@ -15,8 +15,8 @@ fn scalar(value: Value) -> Option<String> {
     }
 }
 
-fn values<T: Serialize>(value: &T) -> Result<Vec<String>, Error> {
-    Ok(match serde_json::to_value(value).map_err(Error::Serialize)? {
+fn values(value: Value) -> Vec<String> {
+    match value {
         Value::Array(items) => items.into_iter().filter_map(scalar).collect(),
         Value::Object(fields) => fields
             .into_iter()
@@ -24,7 +24,7 @@ fn values<T: Serialize>(value: &T) -> Result<Vec<String>, Error> {
             .flatten()
             .collect(),
         other => scalar(other).into_iter().collect(),
-    })
+    }
 }
 
 fn percent_encode(value: &str) -> String {
@@ -40,12 +40,18 @@ fn percent_encode(value: &str) -> String {
     out
 }
 
-pub(crate) fn path_value<T: Serialize>(name: &str, value: &T) -> Result<String, Error> {
-    let rendered = values(value)?
-        .iter()
-        .map(|v| percent_encode(v))
-        .collect::<Vec<_>>()
-        .join(",");
+fn simple_values(value: Value, explode: bool, encode: impl Fn(String) -> String) -> Vec<String> {
+    match (explode, value) {
+        (true, Value::Object(fields)) => fields.into_iter().filter_map(|(key, value)| {
+            scalar(value).map(|v| format!("{}={}", encode(key), encode(v)))
+        }).collect(),
+        (_, value) => values(value).into_iter().map(encode).collect(),
+    }
+}
+
+pub(crate) fn path_value<T: Serialize>(name: &str, value: &T, explode: bool) -> Result<String, Error> {
+    let json = serde_json::to_value(value).map_err(Error::Serialize)?;
+    let rendered = simple_values(json, explode, |v| percent_encode(&v)).join(",");
 
     if rendered.is_empty() || rendered == "." || rendered == ".." {
         return Err(Error::Validation(format!(
@@ -54,6 +60,10 @@ pub(crate) fn path_value<T: Serialize>(name: &str, value: &T) -> Result<String, 
     }
 
     Ok(rendered)
+}
+
+pub(crate) fn json_path_value<T: Serialize>(value: &T) -> Result<String, Error> {
+    serde_json::to_string(value).map(|json| percent_encode(&json)).map_err(Error::Serialize)
 }
 
 pub(crate) fn push_query<T: Serialize>(
@@ -73,7 +83,7 @@ pub(crate) fn push_query<T: Serialize>(
             return Ok(());
         }
     }
-    let values = values(&json)?;
+    let values = values(json);
     if values.is_empty() {
         return Ok(());
     }
@@ -91,15 +101,16 @@ pub(crate) fn push_delimited<T: Serialize>(
     value: &T,
     delimiter: &str,
 ) -> Result<(), Error> {
-    let values = values(value)?;
+    let values = values(serde_json::to_value(value).map_err(Error::Serialize)?);
     if !values.is_empty() {
         query.push((name.to_string(), values.join(delimiter)));
     }
     Ok(())
 }
 
-pub(crate) fn header_value<T: Serialize>(value: &T) -> Result<Option<String>, Error> {
-    let values = values(value)?;
+pub(crate) fn header_value<T: Serialize>(value: &T, explode: bool) -> Result<Option<String>, Error> {
+    let json = serde_json::to_value(value).map_err(Error::Serialize)?;
+    let values = simple_values(json, explode, std::convert::identity);
     Ok(if values.is_empty() {
         None
     } else {

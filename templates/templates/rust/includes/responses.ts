@@ -12,7 +12,9 @@ function rustResponseReader(content?: ResponseBodyContent): RustResponseReader {
   switch (`${content.SerializationMethod}`) {
     case "json":
       return {
-        type: rustType(type),
+        type: content.Content.Nullable
+          ? `Option<${rustType(type)}>`
+          : rustType(type),
         read: "crate::utils::read_json(res, page)",
         json: true,
       };
@@ -55,7 +57,9 @@ function rustSuccessResponse(operation: Operation) {
   for (const response of operation.Response?.Responses ?? []) {
     if (response.Error) continue;
     const contents = (response.Content ?? []).filter((c) => c.Content);
-    for (const code of response.Code.filter((c) => /^2/.test(c))) {
+    for (const code of response.Code.filter(
+      (c) => /^[23]/.test(c) || c === "default",
+    )) {
       for (const content of contents.length ? contents : [undefined]) {
         choices.push({
           code,
@@ -90,9 +94,11 @@ function rustSuccessResponse(operation: Operation) {
     ? `Option<${nonempty[0].type}>`
     : nonempty[0].type;
 
-  // Exact status codes take precedence over the documented 2XX range.
+  // Exact status codes take precedence over ranges, then the default response.
+  const priority = (code: string) =>
+    code === "default" ? 2 : /x/i.test(code) ? 1 : 0;
   const codes = Array.from(new Set(choices.map((c) => c.code))).sort(
-    (a, b) => Number(/x/i.test(a)) - Number(/x/i.test(b)),
+    (a, b) => priority(a) - priority(b),
   );
   const arms: string[] = [];
   const variants: string[] = [];
@@ -105,7 +111,7 @@ function rustSuccessResponse(operation: Operation) {
     const used = new Set<string>();
     const readers = cases.map((c) => {
       const media = c.media.split(";")[0].trim();
-      const base = `Status${code}${
+      const base = `Status${code === "default" ? "Default" : code}${
         cases.length > 1 ? sanitizeClassName(media) : ""
       }`;
       let variant = base;
@@ -131,7 +137,16 @@ function rustSuccessResponse(operation: Operation) {
         ? readers[0]
         : readers.join(" else ") +
           " else { Err(crate::utils::unexpected_response(&res)) }";
-    arms.push(`${/^2xx$/i.test(code) ? "200..=299" : code} => { ${result} },`);
+    const pattern =
+      code === "default"
+        ? "_"
+        : /xx$/i.test(code)
+        ? `${code[0]}00..=${code[0]}99`
+        : code;
+    arms.push(`${pattern} => { ${result} },`);
+  }
+  if (!codes.includes("default")) {
+    arms.push("_ => Err(crate::utils::unexpected_response(&res)),");
   }
   if (hasEnum) {
     rustSuccessEnums.set(returnType, {
@@ -151,7 +166,7 @@ function rustSuccessResponse(operation: Operation) {
       choices.some((c) => c.json) ? "page" : "_"
     }| Box::pin(async move { match res.status().as_u16() {\n${arms.join(
       "\n",
-    )}\n_ => Err(crate::utils::unexpected_response(&res)),\n} })`,
+    )}\n} })`,
     isJSON: !hasEmpty && nonempty.every((c) => c.json),
     accept,
   };

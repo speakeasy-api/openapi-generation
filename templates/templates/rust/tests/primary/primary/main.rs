@@ -7,6 +7,7 @@ mod globals;
 mod hooks;
 mod nullability;
 mod pagination;
+mod parameters;
 mod responses;
 mod retries;
 mod servers;

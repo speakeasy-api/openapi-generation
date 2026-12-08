@@ -6,30 +6,19 @@ type RustErrorType = {
 
 let rustErrorTypes: Map<string, RustErrorType> | undefined;
 
-function isRustErrorResponse(
-  response: SubResponse,
-  hasSuccess: boolean,
-): boolean {
-  if (response.Error) {
-    return true;
-  }
-
-  return response.Code.every(
-    (code) => /^[45]/.test(code) || (hasSuccess && code === "default"),
-  );
-}
-
 function rustErrorMappings(
   operation: Operation,
 ): { codes: string[]; error: RustErrorType }[] {
   const responses = operation.Response?.Responses ?? [];
-  const hasSuccess = responses.some((response) =>
-    response.Code.some((code) => /^2/.test(code)),
-  );
   const mappings: { codes: string[]; error: RustErrorType }[] = [];
 
   for (const response of responses) {
-    if (!isRustErrorResponse(response, hasSuccess)) {
+    const codes = response.Error
+      ? response.Code
+      : response.Code.filter(
+          (code) => /^[45]/.test(code) || code === "default",
+        );
+    if (!codes.length) {
       continue;
     }
 
@@ -43,7 +32,7 @@ function rustErrorMappings(
     }
 
     mappings.push({
-      codes: response.Code,
+      codes,
       error: registerRustErrorType(content.Content.Type),
     });
   }

@@ -4,6 +4,26 @@ use openapi::retries::RetryConfig;
 use openapi::{Error, SDK};
 use std::time::Duration;
 
+#[tokio::test]
+async fn retry_after_date_respects_the_retry_budget() {
+    use crate::support::{serve, Canned};
+    let (url, requests) = serve(vec![
+        Canned::json(503, "{}").header("retry-after", "Fri, 31 Dec 9999 23:59:59 GMT"),
+        Canned::json(200, r#"{"retries":1}"#),
+    ])
+    .await;
+    let sdk = SDK::builder().build().unwrap();
+    let result = sdk
+        .retries()
+        .retries_get(operations::RetriesGetRequest::new(unique_id()))
+        .server_url(url)
+        .retry_config(retry_config(0, 0, 5000))
+        .send()
+        .await;
+    assert!(matches!(result, Err(Error::Api(e)) if e.status == 503));
+    assert_eq!(requests.lock().unwrap().len(), 1);
+}
+
 fn retry_config(initial_ms: u64, max_ms: u64, max_elapsed_ms: u64) -> RetryConfig {
     let mut config = RetryConfig::default();
     config.initial_interval = Duration::from_millis(initial_ms);
@@ -78,7 +98,9 @@ async fn retries_timeout() {
 
     let err = sdk
         .retries()
-        .retries_get(operations::RetriesGetRequest::new(unique_id()).with_num_retries(1_000_000_000))
+        .retries_get(
+            operations::RetriesGetRequest::new(unique_id()).with_num_retries(1_000_000_000),
+        )
         .retry_config(retry_config(1, 50, 100))
         .send()
         .await

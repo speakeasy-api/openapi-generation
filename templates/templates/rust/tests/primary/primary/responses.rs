@@ -7,6 +7,27 @@ use openapi::models::operations::{
 use openapi::{Error, SDK};
 
 #[tokio::test]
+async fn default_json_response_preserves_null_and_yields_to_explicit_status() {
+    let (url, _) = serve(vec![
+        Canned::json(201, r#""created""#),
+        Canned::json(200, "null"),
+        Canned::json(204, ""),
+        Canned::json(400, r#""invalid""#),
+    ])
+    .await;
+    let sdk = SDK::builder().build().unwrap();
+    let call = || {
+        sdk.response_bodies()
+            .default_nullable_response()
+            .server_url(&url)
+    };
+    assert_eq!(call().send().await.unwrap(), Some(Some("created".into())));
+    assert_eq!(call().send().await.unwrap(), Some(None));
+    assert_eq!(call().send().await.unwrap(), None);
+    assert!(matches!(call().send().await, Err(Error::Api(e)) if e.status == 400));
+}
+
+#[tokio::test]
 async fn decodes_the_documented_body_for_each_success_status() {
     let (url, _) = serve(vec![
         Canned::json(200, r#"{"numPages":1,"resultArray":["last"]}"#),

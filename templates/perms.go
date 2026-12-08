@@ -2024,6 +2024,7 @@ var fileMode = map[string]fs.FileMode{
 	"templates/rust/tests/primary/primary/main.rs":                          0o644,
 	"templates/rust/tests/primary/primary/nullability.rs":                   0o644,
 	"templates/rust/tests/primary/primary/pagination.rs":                    0o644,
+	"templates/rust/tests/primary/primary/parameters.rs":                    0o644,
 	"templates/rust/tests/primary/primary/responses.rs":                     0o644,
 	"templates/rust/tests/primary/primary/retries.rs":                       0o644,
 	"templates/rust/tests/primary/primary/servers.rs":                       0o644,

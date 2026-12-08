@@ -25,6 +25,7 @@ native-tls = ["reqwest/native-tls"]
 {{- end }}
 
 [dependencies]
+httpdate = "{{ .Local.Versions.httpdate }}"
 reqwest = { version = "{{ .Local.Versions.reqwest }}", default-features = false, features = ["charset", "http2", "json", "query", "system-proxy"] }
 serde = { version = "{{ .Local.Versions.serde }}", features = ["derive"] }
 serde_json = "{{ .Local.Versions.serdeJson }}"

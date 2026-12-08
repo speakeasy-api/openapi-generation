@@ -4,6 +4,13 @@
 // @ts-ignore
 function getTemplateDependencies() {
   return {
+    httpdate: {
+      name: "httpdate",
+      version: "1.0.3",
+      cpe: "cpe:2.3:a:pyfisch:httpdate:*:*:*:*:*:rust:*:*",
+      ecosystem: "crates.io",
+      category: "runtime",
+    },
     reqwest: {
       name: "reqwest",
       version: "0.13.5",

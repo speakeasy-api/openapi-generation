@@ -4,6 +4,18 @@ use openapi::models::shared::{SmartUnionNullableArrayItem, SmartUnionNullableMap
 use openapi::SDK;
 use serde_json::json;
 
+#[test]
+fn required_nullable_property_requires_its_key() {
+    use openapi::models::shared::ObjectWithOptionalFalseNullableTrueField as Record;
+
+    assert!(serde_json::from_value::<Record>(json!({"id": 1})).is_err());
+    for value in [json!(null), json!({"diagnosis": "healthy"})] {
+        let wire = json!({"id": 1, "medicalRecord": value});
+        let record: Record = serde_json::from_value(wire.clone()).unwrap();
+        assert_eq!(serde_json::to_value(record).unwrap(), wire);
+    }
+}
+
 #[tokio::test]
 async fn required_nullable_json_body() {
     record_test("request-bodies-post-nullable-required-string-body");

@@ -653,7 +653,10 @@ pub struct OneOfWithFactoredOutPropertiesExhaustiveObject {
     )]
     pub nullable_int_enum:
         Option<Option<crate::models::shared::OneOfWithFactoredOutPropertiesNullableIntEnum>>,
-    #[serde(rename = "nullableStringEnum")]
+    #[serde(
+        rename = "nullableStringEnum",
+        deserialize_with = "serde::Deserialize::deserialize"
+    )]
     pub nullable_string_enum:
         Option<crate::models::shared::OneOfWithFactoredOutPropertiesNullableStringEnum>,
     pub color: crate::models::shared::Color,
@@ -1344,7 +1347,10 @@ pub struct ExhaustiveObject {
         deserialize_with = "crate::utils::deserialize_some"
     )]
     pub nullable_int_enum: Option<Option<crate::models::shared::NullableIntEnum>>,
-    #[serde(rename = "nullableStringEnum")]
+    #[serde(
+        rename = "nullableStringEnum",
+        deserialize_with = "serde::Deserialize::deserialize"
+    )]
     pub nullable_string_enum: Option<crate::models::shared::NullableStringEnum>,
     pub color: crate::models::shared::Color,
     pub icon: crate::models::shared::Icon,
@@ -2908,7 +2914,10 @@ pub struct Test2Response {
     #[serde(rename = "someConst", default, skip_serializing_if = "Option::is_none")]
     pub some_const: Option<String>,
     /// A required but nullable field to verify error accessor type matching for nullable-only fields
-    #[serde(rename = "requiredNullableField")]
+    #[serde(
+        rename = "requiredNullableField",
+        deserialize_with = "serde::Deserialize::deserialize"
+    )]
     pub required_nullable_field: Option<String>,
 }
 
