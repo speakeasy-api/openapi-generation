@@ -180,10 +180,14 @@ ${dict}
       lines.push(templateAdd(scalarValueExpr(propAccess, field)));
     }
   }
+  const omitWhenEmpty = path
+    .filter(({ field }) => field.Default?.Value === "")
+    .map(({ param }) => `, "${escapeString(param.Name)}"`)
+    .join("");
   const base = `global::${utilsNs}.Utilities.RemoveSuffix(baseUrl, "/")`;
   lines.push(
     path.length > 0
-      ? `var urlString = ${base} + ${ub}.ExpandPath("${opPath}", __pathParams);`
+      ? `var urlString = ${base} + ${ub}.ExpandPath("${opPath}", __pathParams${omitWhenEmpty});`
       : `var urlString = ${base} + "${opPath}";`,
   );
 

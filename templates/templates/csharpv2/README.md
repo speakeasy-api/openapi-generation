@@ -481,10 +481,16 @@ wrong parameters.
   zone. Reads accept ISO 8601 date-time text only
   (`2024-01-02`, `2024-01-02T03:04:05`, with optional fraction and `Z` or offset; `T` and `Z` in either case); v1 also
   accepted other formats such as `1/2/2024`.
+- Empty final path parameter: when the operation path ends with a `{name}` segment whose parameter has `default: ""`
+  and the value is unset, `null` or `""`, the segment and its preceding `/` are omitted (`/files/{path}` sends
+  `/files`, or `/files?page_size=10`). Empty segments elsewhere, a literal trailing `/` and segments that mix text and
+  placeholders are kept, and an `allowReserved` value keeps its leading `/` (`/files//src`). v1 sends `/files/`.
 
-Unchanged apart from model namespaces: the SDK class and sub-SDKs, `SDKBuilder`, operation signatures other than the
-cancellation token, request and response envelopes, hook interfaces and `SDKHooks`, retries, closed enum `Value()`
-extensions, union factories and implicit conversions, and the members of `OptionalNullable<T>`.
+Unchanged apart from model namespaces and the differences above: request and response envelopes, hook interfaces and
+`SDKHooks`, closed enum `Value()` extensions, union factories and implicit conversions, and the members of
+`OptionalNullable<T>`. With `methodSignature: positional`, operation signatures change only by the `timeout` argument,
+the cancellation token, defaulted string path parameters and defaulted global parameters, whose C# default becomes
+`null` (v1 `long? count = 7`, v2 `long? count = null`) because the schema default is applied in the method body.
 
 ## Known limitations
 

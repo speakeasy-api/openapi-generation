@@ -379,6 +379,46 @@ actions:
                     properties:
                       json:
                         $ref: "#/components/schemas/DateCollectionUnions"
+      /anything/pathParams/emptyDefault/{scope}/files/{path}:
+        get:
+          operationId: listEmptyDefaultPathFiles
+          description: >-
+            Exercises a final path parameter whose schema default is an empty
+            string. When the parameter is unset or empty, the request targets
+            the collection path without the final path segment and its
+            separator; a supplied value is sent as the final segment.
+          tags:
+            - parameters
+          parameters:
+            - name: scope
+              in: path
+              required: true
+              schema:
+                type: string
+            - name: path
+              in: path
+              required: true
+              x-speakeasy-param-encoding-override: allowReserved
+              schema:
+                type: string
+                default: ""
+            - name: page_size
+              in: query
+              schema:
+                type: integer
+                format: int32
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      url:
+                        type: string
+                    required:
+                      - url
   - target: $.paths.*.*[?(@.operationId == 'requestBodyPostJsonDataTypesArrayDate' || @.operationId == 'requestBodyPostJsonDataTypesArrayBigInt')].responses["200"].content["application/json"].schema.properties.data
     update:
       x-speakeasy-test-ignore: true

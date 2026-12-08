@@ -34,11 +34,14 @@ namespace {{getScopeNamespace "utils"}}
             pathParams[name] = value is null ? "" : Uri.EscapeDataString(JsonSerializer.Serialize(value, typeInfo));
         }
 
-        public static string ExpandPath(string pathTemplate, Dictionary<string, string> pathParams)
+        public static string ExpandPath(string pathTemplate, Dictionary<string, string> pathParams, params string[] omitWhenEmpty)
         {
             var queryStart = pathTemplate.IndexOf('?');
             var path = queryStart < 0 ? pathTemplate : pathTemplate.Substring(0, queryStart);
             var segments = path.Split('/');
+            var last = segments[segments.Length - 1];
+            var omittable = segments.Length > 1 && last.Length > 2 && last[0] == '{' && last.IndexOf('}') == last.Length - 1
+                && Array.IndexOf(omitWhenEmpty, last.Substring(1, last.Length - 2)) >= 0;
             for (var i = 0; i < segments.Length; i++)
             {
                 if (segments[i].IndexOf('{') < 0) continue;
@@ -52,7 +55,9 @@ namespace {{getScopeNamespace "utils"}}
                     throw new ArgumentException($"{subject} must not form a '.' or '..' path segment");
                 }
             }
-            var expanded = string.Join("/", segments);
+            var expanded = omittable && segments[segments.Length - 1].Length == 0
+                ? string.Join("/", segments, 0, segments.Length - 1)
+                : string.Join("/", segments);
             return queryStart < 0 ? expanded : expanded + ExpandPlaceholders(pathTemplate.Substring(queryStart), pathParams, null);
         }
 
