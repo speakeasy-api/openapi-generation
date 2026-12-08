@@ -42,6 +42,7 @@ const reusableUntrustedTestWorkflows = [
   'test-php.yml',
   'test-pythonv2.yml',
   'test-ruby.yml',
+  'test-rust.yml',
   'test-terraform.yml',
   'test-typescriptv2.yml',
 ];

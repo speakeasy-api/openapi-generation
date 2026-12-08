@@ -39,7 +39,7 @@ features:
     webhooks: 0.0.0
 trackedFiles:
   Cargo.toml:
-    last_write_checksum: sha1:b9d7f0c1fd8dd79c85b580cd462dec5c62852f4a
+    last_write_checksum: sha1:6e5f6d3c314a8e1dd270c63e78648f2fd57c7ecf
   src/errors.rs:
     last_write_checksum: sha1:e270a094647cf710dbc1ff74aaa4a58e51e99225
   src/hooks.rs:

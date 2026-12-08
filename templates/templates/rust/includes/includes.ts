@@ -2,6 +2,7 @@
 
 require("common/includes.ts");
 require("includes/sanitization.ts");
+require("includes/dependencies.ts");
 
 require("features.ts");
 require("includes/types.ts");

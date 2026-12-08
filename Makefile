@@ -212,6 +212,7 @@ build-review-sdks-without-mprocs:
 	@./scripts/build-review-sdk.sh postman --skip-compile &
 	@./scripts/build-review-sdk.sh pythonv2 &
 	@./scripts/build-review-sdk.sh ruby --skip-compile &
+	@./scripts/build-review-sdk.sh rust &
 	@./scripts/build-review-sdk.sh typescriptv2 &
 	@./scripts/build-review-sdk.sh unity --skip-compile &
 	@./scripts/build-review-terraform.sh &

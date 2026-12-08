@@ -1,3 +1,40 @@
+/** Returns the structured dependency list for this template.
+ * This is the single source of truth for all dependencies.
+ * Used by both template rendering and security scanning. */
+// @ts-ignore
+function getTemplateDependencies() {
+  return {
+    reqwest: {
+      name: "reqwest",
+      version: "0.13.5",
+      cpe: "cpe:2.3:a:seanmonstar:reqwest:*:*:*:*:*:rust:*:*",
+      ecosystem: "crates.io",
+      category: "runtime",
+    },
+    serde: {
+      name: "serde",
+      version: "1.0.229",
+      cpe: "cpe:2.3:a:serde-rs:serde:*:*:*:*:*:rust:*:*",
+      ecosystem: "crates.io",
+      category: "runtime",
+    },
+    serde_json: {
+      name: "serde_json",
+      version: "1.0.157",
+      cpe: "cpe:2.3:a:serde-rs:serde_json:*:*:*:*:*:rust:*:*",
+      ecosystem: "crates.io",
+      category: "runtime",
+    },
+    tokio: {
+      name: "tokio",
+      version: "1.54.1",
+      cpe: "cpe:2.3:a:tokio:tokio:*:*:*:*:*:rust:*:*",
+      ecosystem: "crates.io",
+      category: "runtime",
+    },
+  };
+}
+
 // @ts-ignore
 function upgradeConfig(oldVersion, newVersion, cfg, defaults) {
   return cfg;

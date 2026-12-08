@@ -93,6 +93,7 @@ function getJobs(): Job[] {
       ? rustStringLiteral(description.split(/\r?\n/)[0])
       : "",
     Features: features,
+    Versions: cargoDependencyVersions(),
   });
 
   templateFile("sdk.rs.stmpl", "src/sdk.rs", {
