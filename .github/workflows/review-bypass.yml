@@ -1,12 +1,13 @@
 name: Review Bypass
 
 # SECURITY: Keep this workflow on `pull_request`, never
-# `pull_request_target`. The latter exposes BOT_REPO_TOKEN to fork-triggered
-# runs, which would make a future step that executes PR code a credential leak.
-# With `pull_request`, fork PRs receive no secrets, and the same-repo guard
-# below skips them before the token is used.
+# `pull_request_target`. The latter exposes GENERATOR_BOT_PRIVATE_KEY to
+# fork-triggered runs, which would make a future step that executes PR code a
+# credential leak. With `pull_request`, fork PRs receive no secrets, and the
+# same-repo guard below skips them before the token is minted.
 #
-# Applying `review:bypass` makes speakeasybot submit an approving review.
+# Applying `review:bypass` makes the generator bot GitHub App submit an
+# approving review.
 # Removing the label dismisses that review. Required status checks and the
 # merge queue remain in force.
 
@@ -21,22 +22,32 @@ jobs:
     name: Reconcile bypass approval with label
     if: >
       github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]' &&
       (github.event.action == 'synchronize' || github.event.label.name == 'review:bypass')
     runs-on: ubuntu-latest
     concurrency:
       group: review-bypass-${{ github.event.pull_request.number }}
       cancel-in-progress: true
     steps:
+      - name: Generate automation token
+        id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          app-id: ${{ vars.GENERATOR_BOT_APP_ID }}
+          private-key: ${{ secrets.GENERATOR_BOT_PRIVATE_KEY }}
+          permission-pull-requests: write
+
       - name: Approve or dismiss to match label state
         env:
-          GH_TOKEN: ${{ secrets.BOT_REPO_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          BOT_LOGIN: ${{ steps.app-token.outputs.app-slug }}[bot]
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           FALLBACK_ACTOR: ${{ github.actor }}
         run: |
           set -euo pipefail
 
-          bot_login=$(gh api user --jq '.login')
+          bot_login="$BOT_LOGIN"
           has_label=$(gh api "repos/${REPO}/issues/${PR_NUMBER}/labels" \
             --jq '[.[].name] | index("review:bypass") != null')
 
