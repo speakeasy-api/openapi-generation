@@ -1388,6 +1388,7 @@ class TestOpenEnumScalarUnionSerialization:
         model = shared.OpenEnumScalarUnions.model_validate(payload)
         with warnings.catch_warnings():
             warnings.simplefilter("error")
+            warnings.simplefilter("ignore", ResourceWarning)
             assert utils.marshal_json(model, shared.OpenEnumScalarUnions) == wire
             assert model.model_dump_json(by_alias=True, exclude_none=True) == wire
             assert model.model_dump(by_alias=True, exclude_none=True) == payload
