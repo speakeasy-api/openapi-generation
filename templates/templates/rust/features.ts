@@ -1,6 +1,6 @@
 //@ts-ignore
 const supportedFeatures = {
-  core: "0.1.0",
+  core: "0.1.1",
   decimal: "0.1.0",
   globalSecurity: "0.1.0",
   globalServerURLs: "0.1.0",
