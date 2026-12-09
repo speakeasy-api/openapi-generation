@@ -687,7 +687,7 @@ trackedFiles:
   src/Hooks/BeforeRequestHook.php:
     last_write_checksum: sha1:ccafe661c93f811523ba773bd770f3a9dc451a41
   src/Hooks/ClientCredentialsHook.php:
-    last_write_checksum: sha1:9d19ef72cb36e68b5a1f154ef707693afd571ad1
+    last_write_checksum: sha1:6ad7e30e548246be22d3e1ed7d8f701a825a57b3
   src/Hooks/ClientCredentialsOAuth2Scope.php:
     last_write_checksum: sha1:20142e189df13f14a934117802a0c6dccdf1e38d
   src/Hooks/Credentials.php:

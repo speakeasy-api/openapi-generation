@@ -271,7 +271,6 @@ function isTestSkipped(test: string): boolean {
     "servers-select-global-server-by-id-broken-using-builder",
     "custom-code-region-model-method-with-imports",
     "parameters-open-enum",
-    "hooks-client-credentials-lowercase-bearer",
     "parameters-form-query-params-unions",
     "parameters-ordering-using-optional-request-body-body-first",
     "parameters-ordering-using-optional-request-body-with-legacy-flattening-order",
