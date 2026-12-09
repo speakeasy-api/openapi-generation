@@ -13,6 +13,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import org.openapis.openapi.models.errors.APIException;
 import org.openapis.openapi.models.operations.RetriesAfterResponse;
@@ -27,6 +29,23 @@ import org.openapis.openapi.utils.RetryConfig;
 
 public class RetriesAdditionalTest {
     
+    @ParameterizedTest
+    @ValueSource(strings = {"reject", "reset"})
+    void retriesAfterConnectionError(String fault) throws Exception {
+        SDK sdk = SDK.builder().build();
+        String id = UUID.randomUUID().toString();
+        var res = sdk.retries().retriesGetRetryConnectionErrors()
+                .faultSettings("{\"" + fault + "_count\":1}")
+                .numRetries(2L)
+                .requestId(id)
+                .requestIdQueryParameter(id)
+                .call();
+
+        assertEquals(200, res.statusCode());
+        assertEquals(2, res.retries().orElseThrow().retries());
+        CommonHelpers.recordTest("retries-retry-connection-errors-" + fault);
+    }
+
     @Test
     public void testRetriesSucceeds() throws Exception {
         CommonHelpers.recordTest("retries-succeeds");

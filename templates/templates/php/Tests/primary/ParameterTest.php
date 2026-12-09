@@ -10,10 +10,51 @@ use OpenAPI\OpenAPI\Models\Shared\HeaderIntEnum;
 use OpenAPI\OpenAPI\Tests\CommonHelpers;
 use OpenAPI\OpenAPI\Tests\Helpers\Helpers;
 use OpenAPI\OpenAPI\Utils\JSON;
+use GuzzleHttp\Client;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\Psr7\Response;
+use OpenAPI\OpenAPI\SDK;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 final class ParameterTest extends TestCase
 {
+    #[TestWith(['Header', 'Operation', 'test1'])]
+    #[TestWith(['Header', 'Path', true])]
+    #[TestWith(['Path', 'Operation', 'test'])]
+    #[TestWith(['Path', 'Path', true])]
+    #[TestWith(['Query', 'Operation', 'test1'])]
+    #[TestWith(['Query', 'Path', false])]
+    public function testDuplicateParameter(string $location, string $level, string|bool $value): void
+    {
+        $objectResponse = $location === 'Path' && $level === 'Operation';
+        $mock = new MockHandler([new Response(
+            200,
+            ['Content-Type' => 'application/json'],
+            $objectResponse ? '{"json":"test"}' : '"test"'
+        )]);
+        $sdk = SDK::builder()->setClient(new Client(['handler' => $mock]))->build();
+        $operation = 'duplicate'.$location.'ParameterAt'.$level.'LevelDoesNotError';
+        $response = $sdk->parameters->$operation($value);
+
+        $request = $mock->getLastRequest();
+        $expected = is_bool($value) ? json_encode($value) : $value;
+        switch ($location) {
+            case 'Header':
+                $this->assertSame([$expected], $request->getHeader('param'));
+                break;
+            case 'Path':
+                $this->assertSame($expected, basename($request->getUri()->getPath()));
+                $this->assertSame(1, substr_count($request->getUri()->getPath(), '/'.$expected));
+                break;
+            case 'Query':
+                $this->assertSame('param='.$expected, $request->getUri()->getQuery());
+                break;
+        }
+        $this->assertSame('test', $objectResponse ? $response->object->json : $response->string);
+        CommonHelpers::recordTest('duplicate-'.strtolower($location).'-parameter-at-'.strtolower($level).'-level-does-not-error');
+    }
+
     public function testMixedParametersPrimitives(): void
     {
         CommonHelpers::recordTest('parameters-mixed-primitives');

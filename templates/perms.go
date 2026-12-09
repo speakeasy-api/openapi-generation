@@ -1921,6 +1921,7 @@ var fileMode = map[string]fs.FileMode{
 	"templates/ruby/tests/primary":                                                                                 0o20000000755,
 	"templates/ruby/tests/primary/auth_additional_test.rb":                                                         0o644,
 	"templates/ruby/tests/primary/auth_test.rb":                                                                    0o644,
+	"templates/ruby/tests/primary/buffered_files_test.rb":                                                          0o644,
 	"templates/ruby/tests/primary/enums_additional_test.rb":                                                        0o644,
 	"templates/ruby/tests/primary/errors_additional_test.rb":                                                       0o644,
 	"templates/ruby/tests/primary/eventstreaming_additional_test.rb":                                               0o644,

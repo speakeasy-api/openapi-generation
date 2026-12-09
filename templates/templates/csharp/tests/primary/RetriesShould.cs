@@ -15,6 +15,22 @@ public class RetriesShould
 {
     public static string RequestID() => System.Guid.NewGuid().ToString();
 
+    [Theory]
+    [InlineData("reject")]
+    [InlineData("reset")]
+    public async Task RecoversAfterConnectionError(string fault)
+    {
+        var sdk = new SDK();
+        var id = RequestID();
+        var res = await sdk.Retries.RetriesGetRetryConnectionErrorsAsync(
+            faultSettings: "{\"" + fault + "_count\":1}", numRetries: 2,
+            requestId: id, requestIdQueryParameter: id);
+
+        Assert.Equal(HttpStatusCode.OK, res.HttpMeta.Response.StatusCode);
+        Assert.Equal(2, res.Retries.Retries);
+        CommonHelpers.RecordTest("retries-retry-connection-errors-" + fault);
+    }
+
     [Fact]
     public async Task RetriesSucceeds()
     {

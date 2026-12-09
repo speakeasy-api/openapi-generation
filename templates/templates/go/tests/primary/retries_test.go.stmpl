@@ -6,10 +6,12 @@ import (
 	"crypto/rand"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -23,6 +25,47 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+type refusedConnectionClient struct {
+	calls int
+}
+
+func (c *refusedConnectionClient) Do(*http.Request) (*http.Response, error) {
+	c.calls++
+	return nil, &net.OpError{Op: "dial", Net: "tcp", Err: syscall.ECONNREFUSED}
+}
+
+func TestConnectionErrorWithoutRetry(t *testing.T) {
+	client := &refusedConnectionClient{}
+	s := sdk.New(sdk.WithClient(client))
+	res, err := s.Retries.RetriesConnectErrorGet(context.Background(), operations.WithRetries(retry.Config{
+		Strategy:              "backoff",
+		Backoff:               &retry.BackoffStrategy{InitialInterval: 1, MaxInterval: 10, Exponent: 2, MaxElapsedTime: 100},
+		RetryConnectionErrors: false,
+	}))
+
+	require.ErrorIs(t, err, syscall.ECONNREFUSED)
+	require.Nil(t, res)
+	require.Equal(t, 1, client.calls)
+	recordTest("retries-connect-error")
+}
+
+func TestPerRequestTimeoutExpires(t *testing.T) {
+	s := sdk.New(sdk.WithTimeout(5 * time.Second))
+	_, err := s.Cancellation.CancelledRequest(context.Background(), 3, operations.WithOperationTimeout(time.Second))
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	recordTest("timeout-ms-override-is-respected")
+}
+
+func TestPerRequestTimeoutExtendsSDKDefault(t *testing.T) {
+	s := sdk.New(sdk.WithTimeout(100 * time.Millisecond))
+	res, err := s.Cancellation.CancelledRequest(context.Background(), 1, operations.WithOperationTimeout(5*time.Second))
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, res.HTTPMeta.Response.StatusCode)
+	require.NotNil(t, res.Object)
+	require.EqualValues(t, 1, res.Object.DelaySeconds)
+	recordTest("timeout-ms-override-allows-completion")
+}
 
 func TestRetriesSucceeds(t *testing.T) {
 	recordTest("retries-succeeds")

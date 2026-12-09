@@ -493,44 +493,6 @@ module OpenApiSDK
       assert_equal('test', res.res.form.str_)
     end
 
-    def test_request_body_put_multipart_file
-      record_test('request-bodies-put-multipart-file')
-
-      data = File.open('test/testdata/testUpload.json').read
-
-      res = @sdk.request_bodies.request_body_put_multipart_file(
-        request: Models::Operations::RequestBodyPutMultipartFileRequestBody.new(
-          file: Models::Operations::File.new(
-            content: data,
-            file_name: 'test/testdata/testUpload.json'
-          )
-        )
-      )
-      refute_nil(res)
-      assert_equal(Rack::Utils.status_code(:ok), res.http_meta.response.status)
-      refute_nil(res.res)
-      assert_equal({'file' => data.to_s}, res.res.files)
-    end
-
-    def test_request_body_put_multipart_file_ref
-      record_test('request-bodies-put-multipart-file-ref')
-
-      data = File.open('test/testdata/testUpload.json').read
-
-      res = @sdk.request_bodies.request_body_put_multipart_file_ref(
-        request: Models::Operations::RequestBodyPutMultipartFileRefRequestBody.new(
-          file: Models::Shared::BinaryString.new(
-            content: data,
-            file_name: 'test/testdata/testUpload.json'
-          )
-        )
-      )
-      refute_nil(res)
-      assert_equal(Rack::Utils.status_code(:ok), res.http_meta.response.status)
-      refute_nil(res.res)
-      assert_equal({'file' => data.to_s}, res.res.files)
-    end
-
     def test_request_body_post_form_simple
       record_test('request-bodies-post-form-simple')
 
@@ -603,18 +565,6 @@ module OpenApiSDK
     end
 
 
-    def test_request_body_put_bytes
-      record_test('request-bodies-put-bytes')
-
-      data = File.open('test/testdata/testUpload.json').read
-
-      res = @sdk.request_bodies.request_body_put_bytes(request: data)
-      refute_nil(res)
-      assert_equal(Rack::Utils.status_code(:ok), res.http_meta.response.status)
-      refute_nil(res.res)
-      assert_equal(data.to_s, res.res.data)
-    end
-
 
     def test_request_body_put_string_with_params
       record_test('request-bodies-put-string-with-params')
@@ -628,19 +578,6 @@ module OpenApiSDK
       assert_equal('test param', res.res.args.query_string_param)
     end
 
-
-    def test_request_body_put_bytes_with_params
-      record_test('request-bodies-put-bytes-with-params')
-
-      data = File.open('test/testdata/testUpload.json').read
-
-      res = @sdk.request_bodies.request_body_put_bytes_with_params(request_body: data, query_string_param: 'test param')
-      refute_nil(res)
-      assert_equal(Rack::Utils.status_code(:ok), res.http_meta.response.status)
-      refute_nil(res.res)
-      assert_equal(data.to_s, res.res.data)
-      assert_equal('test param', res.res.args.query_string_param)
-    end
 
     def test_request_body_post_empty_object
       record_test('request-bodies-post-empty-object')
