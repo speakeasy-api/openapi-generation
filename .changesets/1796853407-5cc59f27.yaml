@@ -1,0 +1,10 @@
+id: 1796853407-5cc59f27
+features:
+    - core
+targets:
+    - csharp
+type: fix
+bump: patch
+description: append query parameters with '&' when the operation path already contains a query
+author: 2ynn
+date: "2026-12-09"

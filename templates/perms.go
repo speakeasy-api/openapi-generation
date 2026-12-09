@@ -513,6 +513,7 @@ var fileMode = map[string]fs.FileMode{
 	"templates/csharp/tests/primary/ServersShould.cs":                                                                   0o644,
 	"templates/csharp/tests/primary/SseStreamParserAdditionalShould.cs":                                                 0o644,
 	"templates/csharp/tests/primary/TelemetryShould.cs.stmpl":                                                           0o644,
+	"templates/csharp/tests/primary/URLBuilderAdditionalShould.cs":                                                      0o644,
 	"templates/csharp/tests/primary/UnionImplicitConversionsAdditionalShould.cs":                                        0o644,
 	"templates/csharp/tests/primary/UnionRequestBodyOverloadsAdditionalShould.cs":                                       0o644,
 	"templates/csharp/tests/primary/UnionsShould.cs":                                                                    0o644,
