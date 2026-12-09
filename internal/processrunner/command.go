@@ -45,6 +45,10 @@ type Command struct {
 	// allows optional tooling commands to be ran, but only if present.
 	IgnoreCommandNotFound bool
 
+	// When enabled, a failing command logs a warning and returns without
+	// error. This allows best-effort tooling commands, such as formatters.
+	IgnoreFailure bool
+
 	// When enabled, discards stdout output.
 	StdoutDiscard bool
 
@@ -101,6 +105,12 @@ func (c Command) run(ctx context.Context, dir string, argVars map[string]string)
 
 		if c.IgnoreCommandNotFound && errors.Is(err, exec.ErrNotFound) {
 			logging.From(ctx).Debug(fmt.Sprintf("optional command %s not found, skipping", c.Command))
+			step.Skip()
+			return "", "", nil
+		}
+
+		if c.IgnoreFailure {
+			logging.From(ctx).Warn(fmt.Sprintf("optional command %s failed, continuing", cmdStr), zap.Error(err), zap.String("stderr", stderr.String()))
 			step.Skip()
 			return "", "", nil
 		}

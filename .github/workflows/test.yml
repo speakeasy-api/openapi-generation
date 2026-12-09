@@ -878,6 +878,33 @@ jobs:
     uses: ./.github/workflows/test-coverage.yml
     with:
       target: "ruby"
+  test-rust-primary:
+    needs: [detect-targets]
+    if: needs.detect-targets.outputs.run-rust == 'true'
+    uses: ./.github/workflows/test-rust.yml
+    with:
+      test-group: "primary"
+  test-rust-review:
+    needs: [detect-targets]
+    if: needs.detect-targets.outputs.run-rust == 'true'
+    uses: ./.github/workflows/test-rust.yml
+    with:
+      test-group: "review"
+  test-rust:
+    if: always() && needs.detect-targets.outputs.run-rust == 'true'
+    needs:
+      - detect-targets
+      - test-rust-primary
+      - test-rust-review
+    uses: ./.github/workflows/check-variants.yml
+    with:
+      needs-json: ${{ toJSON(needs) }}
+  test-rust-coverage:
+    needs: [test-rust]
+    if: needs.test-rust.result == 'success'
+    uses: ./.github/workflows/test-coverage.yml
+    with:
+      target: "rust"
   test-terraform-primary:
     needs: [detect-targets]
     if: needs.detect-targets.outputs.run-terraform == 'true'
@@ -1080,6 +1107,8 @@ jobs:
       - test-pythonv2-coverage
       - test-ruby
       - test-ruby-coverage
+      - test-rust
+      - test-rust-coverage
       - test-terraform-primary
       - test-terraform-secondary
       - test-terraform-tertiary
@@ -1103,6 +1132,7 @@ jobs:
           RUN_PHP: ${{ needs.detect-targets.outputs.run-php }}
           RUN_PYTHONV2: ${{ needs.detect-targets.outputs.run-pythonv2 }}
           RUN_RUBY: ${{ needs.detect-targets.outputs.run-ruby }}
+          RUN_RUST: ${{ needs.detect-targets.outputs.run-rust }}
           RUN_TERRAFORM: ${{ needs.detect-targets.outputs.run-terraform }}
           RUN_TYPESCRIPTV2: ${{ needs.detect-targets.outputs.run-typescriptv2 }}
           RUN_POSTMAN: ${{ needs.detect-targets.outputs.run-postman }}
@@ -1153,6 +1183,10 @@ jobs:
           if [[ "$RUN_RUBY" == "true" ]]; then
             require_success test-ruby
             require_success test-ruby-coverage
+          fi
+          if [[ "$RUN_RUST" == "true" ]]; then
+            require_success test-rust
+            require_success test-rust-coverage
           fi
           if [[ "$RUN_TERRAFORM" == "true" ]]; then
             require_success test-terraform-primary

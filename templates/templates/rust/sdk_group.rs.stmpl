@@ -1,0 +1,5 @@
+#![allow(clippy::doc_lazy_continuation)]
+
+use super::*;
+
+{{ .Local.Content }}

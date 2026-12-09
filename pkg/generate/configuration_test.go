@@ -52,7 +52,7 @@ func TestGetSupportedMCPTargetNames_Success(t *testing.T) {
 func TestGetSupportedSDKTargetNames_Success(t *testing.T) {
 	langs := generate.GetSupportedSDKTargetNames()
 
-	assert.Equal(t, []string{"cli", "csharp", "go", "java", "php", "postman", "python", "ruby", "typescript", "unity"}, langs)
+	assert.Equal(t, []string{"cli", "csharp", "go", "java", "php", "postman", "python", "ruby", "rust", "typescript", "unity"}, langs)
 }
 
 func TestGetSupportedMCPTargets_DEBUG_Success(t *testing.T) {
@@ -87,6 +87,7 @@ func TestGetSupportedSDKTargets_DEBUG_Success(t *testing.T) {
 		{Target: "postman", Template: "postman", Maturity: "Alpha"},
 		{Target: "python", Template: "pythonv2", Maturity: "GA"},
 		{Target: "ruby", Template: "ruby", Maturity: "GA"},
+		{Target: "rust", Template: "rust", Maturity: "Alpha"},
 		{Target: "typescript", Template: "typescriptv2", Maturity: "GA"},
 		{Target: "unity", Template: "unity", Maturity: "Beta"},
 	}, targets)
@@ -105,6 +106,7 @@ func TestGetSupportedSDKTargets_Success(t *testing.T) {
 		{Target: "postman", Template: "postman", Maturity: "Alpha"},
 		{Target: "python", Template: "python", Maturity: "GA"},
 		{Target: "ruby", Template: "ruby", Maturity: "GA"},
+		{Target: "rust", Template: "rust", Maturity: "Alpha"},
 		{Target: "typescript", Template: "typescript", Maturity: "GA"},
 		{Target: "unity", Template: "unity", Maturity: "Beta"},
 	}, targets)
