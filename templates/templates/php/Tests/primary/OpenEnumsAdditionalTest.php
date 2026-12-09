@@ -1,0 +1,148 @@
+declare(strict_types=1);
+
+namespace OpenAPI\OpenAPI\Tests;
+
+use OpenAPI\OpenAPI\Models\Operations;
+use OpenAPI\OpenAPI\Models\Shared;
+use OpenAPI\OpenAPI\SDK;
+use OpenAPI\OpenAPI\Utils\JSON;
+use OpenAPI\OpenAPI\Utils\OpenEnum;
+use PHPUnit\Framework\TestCase;
+use Speakeasy\Serializer\Exception\NotAcceptableException;
+
+final class OpenEnumsAdditionalTest extends TestCase
+{
+    public function testRoundTripThroughSdk(): void
+    {
+        CommonHelpers::recordTest('open-enums-round-trip');
+        $sdk = SDK::builder()->setServerUrl(CommonHelpers::getHttpBinUrl())->build();
+        $request = new Shared\ThemeRequestOpaque(color: 'purple', icon: 'tick', heroWidth: 2160);
+        $theme = $sdk->enums->enumsPostOpenEnumUnrecognized($request)->themeResponse->json;
+
+        self::assertSame('purple', $theme->color);
+        self::assertSame(Shared\Icon::Tick, $theme->icon);
+        self::assertSame(2160, $theme->heroWidth);
+        $request = new Shared\ThemeRequestOpaque(color: $theme->color, icon: $theme->icon->value, heroWidth: $theme->heroWidth);
+        self::assertEquals($theme, $sdk->enums->enumsPostOpenEnumUnrecognized($request)->themeResponse->json);
+    }
+
+    public function testScalarUnionsRoundTrip(): void
+    {
+        CommonHelpers::recordTest('open-enums-round-trip-string-union');
+        $serializer = JSON::createSerializer();
+        foreach ([
+            ['stringOrNumber' => '0', 'integerOrNumber' => 0, 'stringOrBoolean' => false],
+            ['stringOrNumber' => 2.75, 'integerOrNumber' => 3.5, 'stringOrBoolean' => ''],
+            ['stringOrNumber' => 'known', 'integerOrNumber' => 2, 'stringOrBoolean' => true],
+        ] as $wire) {
+            $json = json_encode($wire, JSON_THROW_ON_ERROR);
+            $model = $serializer->deserialize($json, Shared\OpenEnumScalarUnions::class, 'json');
+            self::assertSame($wire['stringOrNumber'] === 'known' ? Shared\OpenEnumScalarString::Known : $wire['stringOrNumber'], $model->stringOrNumber);
+            self::assertSame($wire['integerOrNumber'] === 2 ? Shared\OpenEnumScalarInteger::Two : $wire['integerOrNumber'], $model->integerOrNumber);
+            self::assertSame($wire['stringOrBoolean'], $model->stringOrBoolean);
+            self::assertNull($model->stringOrNull);
+            $actual = json_decode($serializer->serialize($model, 'json'), true, flags: JSON_THROW_ON_ERROR);
+            ksort($actual);
+            ksort($wire);
+            self::assertSame($wire, $actual);
+        }
+    }
+
+    public function testRootValuesAndModelDefaults(): void
+    {
+        $serializer = JSON::createSerializer();
+        self::assertSame(Shared\Color::Blue, (new Shared\Theme())->color);
+        foreach ([['"red"', Shared\Color::class, Shared\Color::Red], ['"future"', Shared\Color::class, 'future'],
+            ['480', Shared\HeroWidth::class, Shared\HeroWidth::FourHundredAndEighty], ['0', Shared\HeroWidth::class, 0]] as [$wire, $type, $value]) {
+            self::assertSame($value, $serializer->deserialize($wire, $type, 'json'));
+            self::assertSame($wire, $serializer->serialize($value, 'json'));
+        }
+    }
+
+    public function testWrongScalarTypeInOpenEnumCollection(): void
+    {
+        $this->expectException(\Speakeasy\Serializer\Exception\RuntimeException::class);
+        JSON::createSerializer()->serialize([true], 'json', null, 'array<'.Shared\Color::class.'|'.Shared\HeroWidth::class.'>');
+    }
+
+    public function testEnumCollectionsAndKnownValuesInLaterBranches(): void
+    {
+        $serializer = JSON::createSerializer();
+        $type = 'array<string, array<'.Shared\Color::class.'|'.Shared\Icon::class.'|null>>';
+        $json = '{"values":["red","purple",null,"tick",""]}';
+        $values = $serializer->deserialize($json, $type, 'json');
+        self::assertSame(['values' => [Shared\Color::Red, 'purple', null, Shared\Icon::Tick, '']], $values);
+        self::assertSame($json, $serializer->serialize($values, 'json', null, $type));
+    }
+
+    public function testResponseDefaultsAndExplicitOverrides(): void
+    {
+        CommonHelpers::recordTest('open-enums-response-usage');
+        self::assertTrue(is_subclass_of(Shared\EnumUsedInResponseOnly::class, OpenEnum::class));
+        self::assertTrue(is_subclass_of(Shared\EnumUsedInBothRequestAndResponse::class, OpenEnum::class));
+        self::assertTrue(is_subclass_of(Shared\EnumUsedInRequestExplicitlyOpen::class, OpenEnum::class));
+        self::assertFalse(is_subclass_of(Shared\EnumUsedInRequestOnly::class, OpenEnum::class));
+        self::assertFalse(is_subclass_of(Shared\Priority::class, OpenEnum::class));
+        $this->expectException(NotAcceptableException::class);
+        JSON::createSerializer()->deserialize('"future"', Shared\Priority::class, 'json');
+    }
+
+    public function testOpenEnumRequiresItsBackingType(): void
+    {
+        $this->expectException(\TypeError::class);
+        JSON::createSerializer()->deserialize('"2160"', Shared\HeroWidth::class, 'json');
+    }
+
+    public function testNativeCaseEnumeration(): void
+    {
+        CommonHelpers::recordTest('enum-values');
+        self::assertSame(['standard', 'constructor', 'toString', 'valueOf', 'hasOwnProperty'], array_column(Shared\PrototypeMemberNameEnum::cases(), 'value'));
+        self::assertSame(['values', 'count'], array_column(Shared\ValuesMemberEnum::cases(), 'value'));
+        self::assertSame(['low', 'high'], array_column(Shared\Priority::cases(), 'value'));
+        self::assertSame(['urgent', 'normal'], array_column(Shared\PriorityEnum::cases(), 'value'));
+        self::assertSame([480, 720, 1080], array_column(Shared\HeroWidth::cases(), 'value'));
+        self::assertSame(['red', 'green', 'blue', 'return', 'class', 'int'], array_column(Shared\Color::cases(), 'value'));
+    }
+
+    public function testDiscriminatedOpenEnum(): void
+    {
+        CommonHelpers::recordTest('unions-discriminated-open-enum');
+        $serializer = JSON::createSerializer();
+        $active = $serializer->deserialize('{"json":{"status":"active","userId":"123"}}', Operations\DiscriminatedOpenEnumRes::class, 'json');
+        self::assertInstanceOf(Shared\ObjectWithOpenEnumStatus1::class, $active->json);
+        self::assertSame(Shared\ObjectWithOpenEnumStatus1Status::Active, $active->json->status);
+        $inactive = $serializer->deserialize('{"json":{"status":"inactive","reason":"requested"}}', Operations\DiscriminatedOpenEnumRes::class, 'json');
+        self::assertInstanceOf(Shared\ObjectWithOpenEnumStatus2::class, $inactive->json);
+        self::assertSame(Shared\ObjectWithOpenEnumStatus2Status::Inactive, $inactive->json->status);
+    }
+
+    public function testParameterOpenEnum(): void
+    {
+        CommonHelpers::recordTest('parameters-open-enum');
+        $response = new \GuzzleHttp\Psr7\Response(200, ['Content-Type' => 'application/json'], '{"url":"https://example.com","headers":{}}');
+        $mock = new \GuzzleHttp\Handler\MockHandler([$response]);
+        $client = new \GuzzleHttp\Client(['handler' => $mock]);
+        $sdk = SDK::builder()->setServerUrl('https://example.com')->setClient($client)->build();
+        $sdk->parameters->parameterOpenEnum(paramH: 599, paramP: Shared\OpenEnum::OneHundredAndOne, paramQ: 799);
+        $request = $mock->getLastRequest();
+        self::assertSame('/anything/openEnum/101/suffix', $request->getUri()->getPath());
+        self::assertSame('param-q=799', $request->getUri()->getQuery());
+        self::assertSame('599', $request->getHeaderLine('Param-H'));
+    }
+
+    public function testObjectUnionPrefersKnownCase(): void
+    {
+        CommonHelpers::recordTest('smart-union-open-enums');
+        $res = JSON::createSerializer()->deserialize('{"json":{"kind":"dog"}}', Operations\SmartUnionOpenEnumsRes::class, 'json');
+        self::assertInstanceOf(Shared\SmartUnionOpenEnumsDog::class, $res->json);
+        self::assertSame(Shared\SmartUnionOpenEnumsDogKind::Dog, $res->json->kind);
+    }
+
+    public function testObjectUnionPreservesMoreSpecificShape(): void
+    {
+        CommonHelpers::recordTest('smart-union-open-enums-and-size');
+        $res = JSON::createSerializer()->deserialize('{"json":{"kind":"bat","name":"example"}}', Operations\SmartUnionOpenEnumsAndSizeRes::class, 'json');
+        self::assertInstanceOf(Shared\SmartUnionOpenEnumsAndSizeCatWithName::class, $res->json);
+        self::assertSame('bat', $res->json->kind);
+    }
+}

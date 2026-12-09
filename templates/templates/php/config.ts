@@ -187,6 +187,15 @@ function getConfigFields(
         invalid: ["", "Acme\\", "\\Acme", "Acme-Sdk", "Acme\\2Sdk", "Acme/Sdk"],
       },
     },
+    forwardCompatibleEnumsByDefault: {
+      Name: "forwardCompatibleEnumsByDefault",
+      Required: false,
+      DefaultValue: newSDK,
+      Description:
+        "Accept unknown backing values for enums used in responses. Use x-speakeasy-unknown-values to override this per enum.",
+      ValidationRegex: /^(true|false)$/.source,
+      ValidationMessage: "true or false only",
+    },
     maxMethodParams: {
       Name: "maxMethodParams",
       Required: false,

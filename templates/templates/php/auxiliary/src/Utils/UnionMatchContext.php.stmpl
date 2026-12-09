@@ -1,0 +1,20 @@
+declare(strict_types=1);
+
+namespace {{.Global.Config.Namespace}}\Utils;
+
+use Speakeasy\Serializer\Context;
+use Speakeasy\Serializer\DeserializationContext;
+
+final class UnionMatchContext extends DeserializationContext
+{
+    public int $unknownEnums = 0;
+
+    public static function unrecognized(string|int $value, Context $context): string|int
+    {
+        if ($context instanceof self) {
+            ++$context->unknownEnums;
+        }
+
+        return $value;
+    }
+}

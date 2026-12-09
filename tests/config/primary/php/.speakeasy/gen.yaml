@@ -16,6 +16,7 @@ generation:
     generateNewTests: false
   sdkHooksConfigAccess: true
 php:
+  forwardCompatibleEnumsByDefault: true
   inferUnionDiscriminators: false
   version: 0.0.1
   imports:

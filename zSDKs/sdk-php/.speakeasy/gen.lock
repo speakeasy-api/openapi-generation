@@ -5,8 +5,8 @@ management:
   docVersion: 0.1.0
   speakeasyVersion: internal
   generationVersion: internal
-  releaseVersion: 0.0.1
-  configChecksum: ddc18bb715193669bbeaee97ba6eefb9
+  releaseVersion: 0.1.0
+  configChecksum: 18fadae7b70b5322d8d286af41463689
 features:
   php:
     additionalProperties: 0.1.1
@@ -33,6 +33,7 @@ features:
     nameOverrides: 2.81.4
     nullables: 1.0.1
     oauth2ClientCredentials: 1.1.6
+    openEnums: 0.1.0
     pagination: 0.1.5
     responseFormat: 0.1.0
     retries: 0.1.4
@@ -95,7 +96,7 @@ trackedFiles:
   docs/ClientError.md:
     last_write_checksum: sha1:115ddf765a62a75c2face550b8712744937b6123
   docs/Color.md:
-    last_write_checksum: sha1:94e6659757e4616d960509c3ea8e7f5ac51065a4
+    last_write_checksum: sha1:1d0a1f8ed5a9455702ec9488227688c6d14e84c8
   docs/CreateNamespaceConflictResponse.md:
     last_write_checksum: sha1:06ede11f6110c3df7934aaeb8773eaf01f6fd98a
   docs/CreateSingleNamespaceFooPetResponse.md:
@@ -135,7 +136,7 @@ trackedFiles:
   docs/Escalation.md:
     last_write_checksum: sha1:e2f6f6ec99ea33c0eceaa66f4e1513a89452b870
   docs/ExhaustiveObject.md:
-    last_write_checksum: sha1:32ea41e41bb27c522f70fcfa17608972dd720002
+    last_write_checksum: sha1:cf8f86d8d47044cd44dd2d2bb25c9a37cb1acd0c
   docs/FailedResponseException.md:
     last_write_checksum: sha1:a77173f41894f4dd8793ba5980361957f37d7c2c
   docs/File.md:
@@ -239,7 +240,7 @@ trackedFiles:
   docs/GetUserResponse.md:
     last_write_checksum: sha1:00fb39cc5bbde0e650da37ea0b6820a100d04b29
   docs/HeroWidth.md:
-    last_write_checksum: sha1:a6661319dddd2d853883c4684267d8c333cdad65
+    last_write_checksum: sha1:5464741a4f3677fe612ff8485169aeb032c12081
   docs/Icon.md:
     last_write_checksum: sha1:88bf9dda405cbdf6ecae2b64ba247a84cc342405
   docs/ImageRecord.md:
@@ -289,9 +290,9 @@ trackedFiles:
   docs/OneOfWithFactoredOutPropertiesAny.md:
     last_write_checksum: sha1:fdb2bc5cdbab023753630b8f812343dabc1ed01d
   docs/OneOfWithFactoredOutPropertiesExhaustiveObject.md:
-    last_write_checksum: sha1:eefc3bccd81bd634c447a87b6cbefcb1aae5b298
+    last_write_checksum: sha1:dda2045bca377f943744e0a1a749fc1065770c10
   docs/OneOfWithFactoredOutPropertiesHeroWidth.md:
-    last_write_checksum: sha1:9d96449621e0e7ed540f44c95d0e6a8943587cee
+    last_write_checksum: sha1:0a1298796c4af285ddcf40c40b915fb6dbb2b016
   docs/OneOfWithFactoredOutPropertiesIcon.md:
     last_write_checksum: sha1:83d3c185dd32d45751f19db4e0f249032f6be2a4
   docs/OneOfWithFactoredOutPropertiesInt32Enum.md:
@@ -523,7 +524,7 @@ trackedFiles:
   src/Circle.php:
     last_write_checksum: sha1:b4c139b3cf43d666bb0cc6d8699f27430af7ea5b
   src/Color.php:
-    last_write_checksum: sha1:6da5a994c2b17cfb79ce1cad14c0f01aec4d8146
+    last_write_checksum: sha1:fa148b08985d9303213d34139e8be8a5e5ff0b6a
   src/Conflicts.php:
     last_write_checksum: sha1:5ca122eb53e258a589e97e60cdc3893782269be2
   src/CreateNamespaceConflictResponse.php:
@@ -569,7 +570,7 @@ trackedFiles:
   src/Escalation.php:
     last_write_checksum: sha1:5363b244c9ae8220e596c121454e1955431808c0
   src/ExhaustiveObject.php:
-    last_write_checksum: sha1:7117ca15d9ad5350df0c9797d2bceec39b22f176
+    last_write_checksum: sha1:a3e5e90ab527774aa0d5a5b64a8d5fcfc06c399f
   src/FailedResponseException.php:
     last_write_checksum: sha1:2c73f573bab6abfe7b5e86c794f0600465b927f3
   src/FailedResponseExceptionThrowable.php:
@@ -671,7 +672,7 @@ trackedFiles:
   src/Group.php:
     last_write_checksum: sha1:6986975ed704e95ef4be23a32fa532c37968620c
   src/HeroWidth.php:
-    last_write_checksum: sha1:04a5b01a973e1f3cc041d3ac872b9edc0d6e0a15
+    last_write_checksum: sha1:27e865859cd774b882974cbe8878bca20bf1db69
   src/Hooks/AccessTokenOAuth2Scope.php:
     last_write_checksum: sha1:1747aa64bf4297c1826efa0982dcfd4c0020f9e8
   src/Hooks/AfterErrorContext.php:
@@ -759,9 +760,9 @@ trackedFiles:
   src/Obsolete.php:
     last_write_checksum: sha1:8fd7bde4c5bc90fb804bc3534baa58920c6fc943
   src/OneOfWithFactoredOutPropertiesExhaustiveObject.php:
-    last_write_checksum: sha1:ecb4e472a92e1591efd9ee35b949447e6f5c48e5
+    last_write_checksum: sha1:cace39e5b7563090f6482e1234b877ffd250e7a8
   src/OneOfWithFactoredOutPropertiesHeroWidth.php:
-    last_write_checksum: sha1:0abb61e0823a2f3fec0d7f619d979e63653f6ad1
+    last_write_checksum: sha1:2f434a26bb51861bb75dc12dadca66ddf33e8499
   src/OneOfWithFactoredOutPropertiesIcon.php:
     last_write_checksum: sha1:17cb055ff67bce398cbba7f68356f4abc08ec48b
   src/OneOfWithFactoredOutPropertiesInt32Enum.php:
@@ -843,7 +844,7 @@ trackedFiles:
   src/SDKBuilder.php:
     last_write_checksum: sha1:fa5ab1af0c415d695fc2d245b23c046fe82a13e1
   src/SDKConfiguration.php:
-    last_write_checksum: sha1:f4bc184a2157951d5f1665320c9d8cd6f8c92844
+    last_write_checksum: sha1:d4becb3406bf09139e287c84879e8fabccc2b55b
   src/SDKException.php:
     last_write_checksum: sha1:97814bc4538ec1398a546f11d8f7183617efe5a6
   src/Security.php:
@@ -961,17 +962,19 @@ trackedFiles:
   src/Utils/DefaultUri.php:
     last_write_checksum: sha1:432ca70c9a72ad2169a3e058d3e6c135a3841b2f
   src/Utils/EnumHandler.php:
-    last_write_checksum: sha1:e6ccc116fd995d3aa92b3487d33dbb7e5cafcc4f
+    last_write_checksum: sha1:5644650e4d59c7c475a1273d8f89e4557faf5621
   src/Utils/FormMetadata.php:
     last_write_checksum: sha1:88a51ef0c94473353e3f2f04a1d2709d8bc5f79d
   src/Utils/Headers.php:
     last_write_checksum: sha1:75746f8ace759eaddae532702d3afb7c0e5622e9
   src/Utils/JSON.php:
-    last_write_checksum: sha1:699d18afb5666cc4ff9f098abdd4a9ae5d860bf9
+    last_write_checksum: sha1:b49961369c764b929d1659b2b273b9d86a670b1c
   src/Utils/MixedJSONHandler.php:
     last_write_checksum: sha1:54054fb4b0ef945280cc95d941856eabffb141b1
   src/Utils/MultipartMetadata.php:
     last_write_checksum: sha1:6f5c9cc3bdeea3ca179708aebcb3c9073a027822
+  src/Utils/OpenEnum.php:
+    last_write_checksum: sha1:5139912cf68f5bd85e66ee67cee7112e1fb8a29c
   src/Utils/Options.php:
     last_write_checksum: sha1:4a4e3779a278399959d44c74db6e6e035fdce216
   src/Utils/ParamsMetadata.php:
@@ -979,7 +982,7 @@ trackedFiles:
   src/Utils/PathParameters.php:
     last_write_checksum: sha1:73e7ae0e7cbf721c0a58d6eed09e61c07235b990
   src/Utils/PhpDocTypeParser.php:
-    last_write_checksum: sha1:f33ac5d44031340ebaa2ab18ea96739c81a612da
+    last_write_checksum: sha1:7821be92b7693152ac95f3e9bd8fafc7237a4fb0
   src/Utils/QueryParameters.php:
     last_write_checksum: sha1:84d48bcb58ed424bb4c92f4974228619280fd894
   src/Utils/RequestBodies.php:
@@ -1011,7 +1014,9 @@ trackedFiles:
   src/Utils/SpeakeasyMetadata.php:
     last_write_checksum: sha1:2589987f8d12f35ddd430503c0803806c1e639e0
   src/Utils/UnionHandler.php:
-    last_write_checksum: sha1:9e079c99d6d93ed33645806e8092ad0f4ab3d0d2
+    last_write_checksum: sha1:cf5bae5f9b8d40366e7002d5cb06f9476308767e
+  src/Utils/UnionMatchContext.php:
+    last_write_checksum: sha1:40468432eefcdf3684d92d9576df8709f1414ae8
   src/Utils/Utils.php:
     last_write_checksum: sha1:460a0c69cdb5b14e6ce5647338c2a099ba6e63cb
   src/ValidateResponse.php:

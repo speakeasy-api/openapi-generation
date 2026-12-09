@@ -214,12 +214,12 @@ class ExhaustiveObject
 
     /**
      *
-     * @var ?\OpenAPI\OpenAPI\HeroWidth $heroWidth
+     * @var \OpenAPI\OpenAPI\HeroWidth|int|null $heroWidth
      */
     #[\Speakeasy\Serializer\Annotation\SerializedName('heroWidth')]
     #[\Speakeasy\Serializer\Annotation\Type('\OpenAPI\OpenAPI\HeroWidth|null')]
     #[\Speakeasy\Serializer\Annotation\SkipWhenNull]
-    public ?HeroWidth $heroWidth = null;
+    public HeroWidth|int|null $heroWidth = null;
 
     /**
      *
@@ -267,12 +267,12 @@ class ExhaustiveObject
 
     /**
      *
-     * @var ?\OpenAPI\OpenAPI\Color $color
+     * @var \OpenAPI\OpenAPI\Color|string|null $color
      */
     #[\Speakeasy\Serializer\Annotation\SerializedName('color')]
     #[\Speakeasy\Serializer\Annotation\Type('\OpenAPI\OpenAPI\Color|null')]
     #[\Speakeasy\Serializer\Annotation\SkipWhenNull]
-    public ?Color $color = null;
+    public Color|string|null $color = null;
 
     /**
      *
@@ -312,12 +312,12 @@ class ExhaustiveObject
      * @param  ?string  $type
      * @param  ?string  $somePropertyWithDots
      * @param  ?\OpenAPI\OpenAPI\NullableStringEnum  $nullableStringEnum
-     * @param  ?\OpenAPI\OpenAPI\Color  $color
-     * @param  ?\OpenAPI\OpenAPI\HeroWidth  $heroWidth
+     * @param  \OpenAPI\OpenAPI\Color|string|null  $color
+     * @param  \OpenAPI\OpenAPI\HeroWidth|int|null  $heroWidth
      * @param  ?\OpenAPI\OpenAPI\NullableIntEnum  $nullableIntEnum
      * @phpstan-pure
      */
-    public function __construct(string $str, bool $bool, int $integer, int $int32, float $num, float $float32, LocalDate $date, \DateTime $dateTime, mixed $anything, Int32Enum $int32Enum, \Brick\Math\BigInteger $bigint, \Brick\Math\BigDecimal $decimalStr, SimpleObject $obj, array $map, array $arr, SimpleObject|string $any, Icon $icon, ?string $strOpt = null, ?bool $boolOpt = null, ?int $intOptNull = null, ?float $numOptNull = null, ?string $somePropertyWithDots = null, ?NullableStringEnum $nullableStringEnum = null, ?HeroWidth $heroWidth = null, ?Enum $enumProp = Enum::First, ?IntEnum $intEnum = IntEnum::Second, ?\Brick\Math\BigInteger $bigintStr = BigInteger::of('12345678901234567890'), ?\Brick\Math\BigDecimal $decimal = BigDecimal::of('3.141592653589'), ?string $type = '0', ?Color $color = Color::Blue, ?NullableIntEnum $nullableIntEnum = NullableIntEnum::Second)
+    public function __construct(string $str, bool $bool, int $integer, int $int32, float $num, float $float32, LocalDate $date, \DateTime $dateTime, mixed $anything, Int32Enum $int32Enum, \Brick\Math\BigInteger $bigint, \Brick\Math\BigDecimal $decimalStr, SimpleObject $obj, array $map, array $arr, SimpleObject|string $any, Icon $icon, ?string $strOpt = null, ?bool $boolOpt = null, ?int $intOptNull = null, ?float $numOptNull = null, ?string $somePropertyWithDots = null, ?NullableStringEnum $nullableStringEnum = null, HeroWidth|int|null $heroWidth = null, ?Enum $enumProp = Enum::First, ?IntEnum $intEnum = IntEnum::Second, ?\Brick\Math\BigInteger $bigintStr = BigInteger::of('12345678901234567890'), ?\Brick\Math\BigDecimal $decimal = BigDecimal::of('3.141592653589'), ?string $type = '0', Color|string|null $color = Color::Blue, ?NullableIntEnum $nullableIntEnum = NullableIntEnum::Second)
     {
         $this->str = $str;
         $this->bool = $bool;

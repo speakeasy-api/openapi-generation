@@ -1,0 +1,10 @@
+id: 1796824456-5a0ae1b0
+features:
+    - openEnums
+targets:
+    - php
+type: feat
+bump: patch
+description: preserve unknown backing values for open enums in PHP SDKs
+author: AshGodfrey
+date: "2026-12-09"

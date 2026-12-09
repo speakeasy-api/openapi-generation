@@ -66,6 +66,15 @@ final class UnionHandler implements SubscribingHandlerInterface
         array $type,
         SerializationContext $context
     ): mixed {
+        if (is_scalar($data) && $this->hasOpenEnum($type)) {
+            foreach ($type['params'] as $member) {
+                if ($member['name'] === 'mixed' || $this->matchesWireType($data, $member['name'])
+                    || (($member['open'] ?? false) && $member['backingType'] === get_debug_type($data))) {
+                    return $context->getNavigator()->accept($data);
+                }
+            }
+            throw new RuntimeException('Scalar value does not match any union member.');
+        }
         if ($this->isPrimitiveType(gettype($data))) {
             return $this->matchSimpleType($data, $type, $context);
         } else {
@@ -134,22 +143,50 @@ final class UnionHandler implements SubscribingHandlerInterface
             return $context->getNavigator()->accept($data, $finalType);
         }
 
+        $hasOpenEnum = $this->hasOpenEnum($type);
+        if ($hasOpenEnum && (is_string($data) || is_int($data))) {
+            $acceptsUnknown = false;
+            foreach ($type['params'] as $member) {
+                if (($member['backingType'] ?? null) !== get_debug_type($data)) {
+                    continue;
+                }
+                $enum = $member['params'][0]['name'];
+                $known = $enum::tryFrom($data);
+                if ($known !== null) {
+                    return $known;
+                }
+                $acceptsUnknown = $acceptsUnknown || $member['open'];
+            }
+            if ($acceptsUnknown) {
+                return UnionMatchContext::unrecognized($data, $context);
+            }
+        }
+
+        $bestMatch = null;
+        $fewestUnknown = PHP_INT_MAX;
+        $bestSize = 0;
         $exceptions = '';
         foreach ($this->reorderTypes($type)['params'] as $possibleType) {
 
             $typeToTry = $possibleType['name'];
             if ($typeToTry === 'array') {
-                $typeToTry = $this->resolveArrayTypes($possibleType);
+                $typeToTry = $this->typeName($possibleType);
             }
             if ($typeToTry === 'enum') {
                 $typeToTry = $possibleType['params'][0]['name'];
             }
             if ($typeToTry == 'NULL') {
-                if ($data == null) {
+                if ($data === null) {
                     return null;
                 } else {
                     continue;
                 }
+            }
+            if ($hasOpenEnum && $possibleType['name'] === 'enum') {
+                continue;
+            }
+            if ($hasOpenEnum && $this->isPrimitiveType($typeToTry) && ! $this->matchesWireType($data, $typeToTry)) {
+                continue;
             }
             $serializer = JSON::createSerializer();
             try {
@@ -161,9 +198,24 @@ final class UnionHandler implements SubscribingHandlerInterface
                 if ($json_encoded_data === false) {
                     throw new RuntimeException('Failed to encode data to JSON: '.json_last_error_msg());
                 }
-                $accept = $serializer->deserialize($json_encoded_data, $typeToTry, 'json', DeserializationContext::create()->setRequireAllRequiredProperties(true));
-
-                return $accept;
+                $trial = new UnionMatchContext();
+                $trial->setRequireAllRequiredProperties(true);
+                $accept = $serializer->deserialize($json_encoded_data, $typeToTry, 'json', $trial);
+                if ($trial->unknownEnums === 0 && $fewestUnknown === PHP_INT_MAX) {
+                    return $accept;
+                }
+                $size = is_object($accept) ? $this->requiredPropertyCount($accept::class) : 0;
+                if ($fewestUnknown !== PHP_INT_MAX && $size < $bestSize) {
+                    continue;
+                }
+                if ($trial->unknownEnums === 0) {
+                    return $accept;
+                }
+                if ($size > $bestSize || $trial->unknownEnums < $fewestUnknown) {
+                    $bestMatch = $accept;
+                    $bestSize = $size;
+                    $fewestUnknown = $trial->unknownEnums;
+                }
             } catch (\Error $e) {
                 $exceptions .= $e.'\n';
 
@@ -174,8 +226,37 @@ final class UnionHandler implements SubscribingHandlerInterface
                 continue;
             }
         }
-        $unionName = implode('|', $type['params']);
+        if ($fewestUnknown !== PHP_INT_MAX) {
+            if ($context instanceof UnionMatchContext) {
+                $context->unknownEnums += $fewestUnknown;
+            }
+            return $bestMatch;
+        }
+        $unionName = implode('|', array_column($type['params'], 'name'));
         throw new RuntimeException("Could not deserialize into union $unionName. \n".$exceptions);
+    }
+
+    /** @param array<string, mixed> $type */
+    private function hasOpenEnum(array $type): bool
+    {
+        foreach ($type['params'] as $member) {
+            if ($member['open'] ?? false) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function matchesWireType(mixed $data, string $type): bool
+    {
+        return match ($type) {
+            'int', 'integer' => is_int($data),
+            'float', 'double' => is_float($data) || is_int($data),
+            'bool', 'boolean' => is_bool($data),
+            'string' => is_string($data),
+            default => false,
+        };
     }
 
     /**
@@ -222,11 +303,6 @@ final class UnionHandler implements SubscribingHandlerInterface
      */
     private function matchArrayType(mixed $data, array $type, Context $context): mixed
     {
-        $dataType = gettype($data[0]);
-        if ($dataType === 'object') {
-            $dataType = get_class($data[0]);
-        }
-
         foreach ($type['params'] as $possibleType) {
             $isNotArray = $possibleType['name'] != 'array';
             $isNotListArray = $possibleType['name'] == 'array' && count($possibleType['params']) > 1 && $possibleType['params'][0]['name'] != 'integer';
@@ -239,8 +315,7 @@ final class UnionHandler implements SubscribingHandlerInterface
                 } else {
                     $possibleValueType = $possibleType['params'][0];
                 }
-                $isMatchingEnum = $possibleValueType['name'] == 'enum' && $possibleValueType['params'][0]['name'] == $dataType;
-                if ($possibleValueType['name'] == 'mixed' || $possibleValueType['name'] == $dataType || $isMatchingEnum) {
+                if ($this->matchesCollectionItem($possibleValueType, $data[0])) {
                     return $context->getNavigator()->accept($data, $possibleType);
                 }
             }
@@ -248,7 +323,7 @@ final class UnionHandler implements SubscribingHandlerInterface
 
         $resolvedType = [
             'name' => 'array',
-            'params' => ['name' => $dataType, 'params' => []],
+            'params' => [],
         ];
 
         return $context->getNavigator()->accept($data, $resolvedType);
@@ -263,7 +338,6 @@ final class UnionHandler implements SubscribingHandlerInterface
     {
         $keyType = gettype(array_key_first($data));
         $value = $data[array_key_first($data)];
-        $valueType = gettype($value);
         foreach ($type['params'] as $possibleType) {
             $isNotArray = $possibleType['name'] != 'array';
             $isNotAssociativeArray = $possibleType['name'] == 'array' && (count($possibleType['params']) < 2 || $possibleType['params'][0]['name'] != 'string');
@@ -273,11 +347,7 @@ final class UnionHandler implements SubscribingHandlerInterface
             } else {
                 $possibleValueType = $possibleType['params'][1];
 
-                if ($valueType == 'object') {
-                    $valueType = get_class($value);
-                }
-                $isMatchingEnum = $possibleValueType['name'] == 'enum' && $possibleValueType['params'][0]['name'] == $valueType;
-                if ($possibleValueType['name'] == 'mixed' || $possibleValueType['name'] == $valueType || $isMatchingEnum) {
+                if ($this->matchesCollectionItem($possibleValueType, $value)) {
                     return $context->getNavigator()->accept($data, $possibleType);
                 }
             }
@@ -287,11 +357,31 @@ final class UnionHandler implements SubscribingHandlerInterface
             'name' => 'array',
             'params' => [
                 ['name' => $keyType, 'params' => []],
-                ['name' => $valueType, 'params' => []],
+                ['name' => is_object($value) ? $value::class : gettype($value), 'params' => []],
             ],
         ];
 
         return $context->getNavigator()->accept($data, $resolvedType);
+    }
+
+    /** @param array<string, mixed> $type */
+    private function matchesCollectionItem(array $type, mixed $value): bool
+    {
+        if ($type['name'] === 'union' && $this->hasOpenEnum($type)) {
+            foreach ($type['params'] as $member) {
+                if ($this->matchesCollectionItem($member, $value)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        if ($type['name'] === 'enum') {
+            return $value instanceof $type['params'][0]['name']
+                || (($type['open'] ?? false) && $type['backingType'] === get_debug_type($value));
+        }
+
+        $actualType = is_object($value) ? $value::class : gettype($value);
+        return $type['name'] === 'mixed' || $type['name'] === $actualType;
     }
 
     /**
@@ -337,29 +427,13 @@ final class UnionHandler implements SubscribingHandlerInterface
     private function reorderTypes(array $type): array
     {
         if ($type['params']) {
-            uasort($type['params'], static function ($a, $b) {
+            uasort($type['params'], function ($a, $b) {
                 if (\class_exists($a['name']) && \class_exists($b['name'])) {
                     /** always try BigInteger before trying BigDecimal */
                     if ($a['name'] == '\Brick\Math\BigInteger' && $b['name'] == '\Brick\Math\BigDecimal') {
                         return -1;
                     }
-                    $aClass = new \ReflectionClass($a['name']);
-                    $bClass = new \ReflectionClass($b['name']);
-                    $aRequiredPropertyCount = 0;
-                    $bRequiredPropertyCount = 0;
-                    foreach ($aClass->getProperties() as $property) {
-                        if (! $property->getType()->allowsNull()) {
-                            $aRequiredPropertyCount++;
-                        }
-                    }
-
-                    foreach ($bClass->getProperties() as $property) {
-                        if (! $property->getType()->allowsNull()) {
-                            $bRequiredPropertyCount++;
-                        }
-                    }
-
-                    return $bRequiredPropertyCount <=> $aRequiredPropertyCount;
+                    return $this->requiredPropertyCount($b['name']) <=> $this->requiredPropertyCount($a['name']);
                 }
 
                 if (\class_exists($a['name'])) {
@@ -380,26 +454,27 @@ final class UnionHandler implements SubscribingHandlerInterface
     }
 
 
-    /**
-     * @param  array<string, mixed>  $possibleType
-     * @return string
-     */
-    private function resolveArrayTypes(array $possibleType): string
+    /** @param class-string $class */
+    private function requiredPropertyCount(string $class): int
     {
-        $typeNames = [];
-        foreach ($possibleType['params'] as $param) {
-
-            if ($param['name'] === 'union') {
-                $innerTypes = array_map(fn ($t) => $t['name'], $param['params']);
-                $typeNames[] = $typeToTry = implode('|', $innerTypes);
-            } elseif ($param['name'] === 'enum') {
-                $typeNames[] = $param['params'][0]['name'];
-            } else {
-                $typeNames[] = $param['name'];
+        $count = 0;
+        foreach ((new \ReflectionClass($class))->getProperties() as $property) {
+            if ($property->getType()?->allowsNull() === false) {
+                ++$count;
             }
         }
-        $typeToTry = 'array<'.implode(', ', $typeNames).'>';
 
-        return $typeToTry;
+        return $count;
+    }
+
+    /** @param array<string, mixed> $type */
+    private function typeName(array $type): string
+    {
+        return match ($type['name']) {
+            'enum' => $type['params'][0]['name'],
+            'union' => implode('|', array_map($this->typeName(...), $type['params'])),
+            'array' => 'array<'.implode(', ', array_map($this->typeName(...), $type['params'])).'>',
+            default => $type['name'],
+        };
     }
 }
