@@ -1,8 +1,8 @@
 #![allow(dead_code)]
 
 use crate::errors::Error;
-use serde::de::DeserializeOwned;
 use serde::Serialize;
+use serde::de::DeserializeOwned;
 use serde_json::Value;
 
 fn scalar(value: Value) -> Option<String> {

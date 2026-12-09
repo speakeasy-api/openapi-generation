@@ -464,7 +464,7 @@ fn set_page_input(
                 return Err(Error::Validation(format!(
                     "the request body must be an object to carry the pagination value {:?}",
                     input.name
-                )))
+                )));
             }
         }
         let bytes = serde_json::to_vec(&body).map_err(Error::Serialize)?;

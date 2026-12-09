@@ -39,7 +39,7 @@ features:
     webhooks: 0.0.0
 trackedFiles:
   Cargo.toml:
-    last_write_checksum: sha1:8c0ea8163570dd58bfb8cd4bbe863aee7a8eccf1
+    last_write_checksum: sha1:6e060ef9924848338a9f224dd8d7c3b8a4ff6857
   src/errors.rs:
     last_write_checksum: sha1:28e8f82b4b94ca4ecf0cde0d43b0891f028a84ef
   src/hooks.rs:
@@ -59,7 +59,7 @@ trackedFiles:
   src/retries.rs:
     last_write_checksum: sha1:b46cf915d38073b313acbc93855e8275eb5a2aac
   src/sdk.rs:
-    last_write_checksum: sha1:ba865e198f8c7f689ef534daa2e4c6d5e34ffc7d
+    last_write_checksum: sha1:41abd012f63c3bc4f4482c64cffb9abf8febd294
   src/sdk/group_group.rs:
     last_write_checksum: sha1:c5dfbdbdf3d4536800b50d687016b9e7cddcb82a
   src/sdk/group_sub_group_empty_tail_group.rs:
@@ -85,7 +85,7 @@ trackedFiles:
   src/stream.rs:
     last_write_checksum: sha1:01e83f1043105debfc8575fc8038f3de171a49f8
   src/utils.rs:
-    last_write_checksum: sha1:735217b474073e6f3468f5ed09dd82ac5ef1e69c
+    last_write_checksum: sha1:12ddb2ac5eaac0e014c6e133524b564e89a874ae
 examples:
   _operation_with_leading_and_trailing_underscores_:
     speakeasy-default-operation-with-leading-and-trailing-underscores:
