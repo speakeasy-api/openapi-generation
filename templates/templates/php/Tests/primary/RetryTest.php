@@ -10,8 +10,10 @@ use OpenAPI\OpenAPI\Utils;
 use OpenAPI\OpenAPI\Utils\Retry;
 use PHPUnit\Framework\TestCase;
 use GuzzleHttp\Client;
+use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
+use GuzzleHttp\Psr7\Response;
 
 
 final class RetryTest extends TestCase
@@ -58,6 +60,27 @@ final class RetryTest extends TestCase
         $this->expectExceptionMessage('API error occurred');
 
         $response = $sdk->retries->retriesGet(requestId: uniqid(), numRetries: 2);
+    }
+
+    function testPerCallRetryConfigDisablesRetries()
+    {
+        $mock = new MockHandler([
+            new Response(503),
+            new Response(200, ['Content-Type' => 'application/json'], '{"retries":1}'),
+        ]);
+        $sdk = \OpenAPI\OpenAPI\SDK::builder()
+            ->setClient(new Client(['handler' => HandlerStack::create($mock)]))
+            ->setRetryConfig(new Retry\RetryConfigBackoff(1, 50, 1.1, 1000, false))
+            ->build();
+        $options = Utils\Options::builder()->setRetryConfig(new Retry\RetryConfigNone())->build();
+
+        try {
+            $sdk->retries->retriesGet(requestId: 'per-call-retries', options: $options);
+            $this->fail('Expected the first 503 response to surface as an API error.');
+        } catch (Errors\APIException $e) {
+            $this->assertSame(503, $e->getCode());
+        }
+        $this->assertCount(1, $mock);
     }
 
     function testGlobalRetryConfigSuccess()

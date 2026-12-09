@@ -18,17 +18,11 @@
         {{- end}}
 
         {{- if $op.Extensions.Retries}}
-        $retryConfig = null;
-        if ($options) {
-            $retryConfig = $options->retryConfig;
-        }
-        if ($retryConfig === null && $this->sdkConfiguration->retryConfig) {
-            $retryConfig = $this->sdkConfiguration->retryConfig;
-
-            {{- if not $op.Extensions.Retries.DefaultApplied}}
-        } else {
-                {{- if $op.Extensions.Retries.Backoff}}
-        {{- addImportInline (getScopeNamespace "retry" true)}}
+        $retryConfig = $options?->retryConfig ?? $this->sdkConfiguration->retryConfig;
+        {{- if not $op.Extensions.Retries.DefaultApplied}}
+        if ($retryConfig === null) {
+            {{- if $op.Extensions.Retries.Backoff}}
+            {{- addImportInline (getScopeNamespace "retry" true)}}
             $retryConfig = new Retry\RetryConfigBackoff(
                 initialIntervalMs: {{$op.Extensions.Retries.Backoff.InitialInterval}},
                 maxIntervalMs: {{$op.Extensions.Retries.Backoff.MaxInterval}},
@@ -40,14 +34,11 @@
                 maxRetries: {{$op.Extensions.Retries.MaxRetries}},
                 {{- end}}
             );
-
-                {{- else}}
-            $retryConfig = new Retry\RetryConfigNone();
-                {{- end}}
-        }
             {{- else}}
-        }
+            $retryConfig = new Retry\RetryConfigNone();
             {{- end}}
+        }
+        {{- end}}
         $retryCodes = null;
         if ($options) {
             $retryCodes = $options->retryCodes;
