@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.969.14] - 2026-12-08
+### :wrench: Chores
+- [`89dc8b2`](https://github.com/speakeasy-api/openapi-generation/commit/89dc8b28d0e4c7a586b63c9e19ef28f4a14b3a5e) - **terraform**: pin the CLI version in provider tests ([#269](https://github.com/speakeasy-api/openapi-generation/pull/269)) *(commit by [@ThomasRooney](https://github.com/ThomasRooney))*
+
+
+## [v2.969.13] - 2026-12-08
+### :wrench: Chores
+- [`7206f93`](https://github.com/speakeasy-api/openapi-generation/commit/7206f934a1a4ac4888a39e8c80e828ed2c1c5178) - ignore ResourceWarning in the strict open enum serialization test ([#268](https://github.com/speakeasy-api/openapi-generation/pull/268)) *(commit by [@AshGodfrey](https://github.com/AshGodfrey))*
+
+
 ## [v2.969.12] - 2026-12-08
 ### :wrench: Chores
 - [`cd79333`](https://github.com/speakeasy-api/openapi-generation/commit/cd79333d0b07b8c5926c15065450d032fcb023fb) - authenticate review bypass workflow with the generator bot GitHub App ([#266](https://github.com/speakeasy-api/openapi-generation/pull/266)) *(commit by [@AshGodfrey](https://github.com/AshGodfrey))*
@@ -21277,3 +21287,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [v2.969.10]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.9...v2.969.10
 [v2.969.11]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.10...v2.969.11
 [v2.969.12]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.11...v2.969.12
+[v2.969.13]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.12...v2.969.13
+[v2.969.14]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.13...v2.969.14
