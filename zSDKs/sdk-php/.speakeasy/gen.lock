@@ -885,9 +885,9 @@ trackedFiles:
   src/Tag1.php:
     last_write_checksum: sha1:0242b106b00291a2b4bad594ac0182abe7b20d90
   src/Tag2.php:
-    last_write_checksum: sha1:db57c34808d74d888d67c32bdcc5c61013a13bf1
+    last_write_checksum: sha1:1818c7ee51b211882b62413ababd0013d45d1fc3
   src/Tag3.php:
-    last_write_checksum: sha1:7d25cca8b59a1858db575e45903c7b7905310570
+    last_write_checksum: sha1:c4512a9c639a32124029473f3d80def8a3e1068a
   src/TaggedError1.php:
     last_write_checksum: sha1:1db222c35507fcc6af019eedd5c593554221ca1a
   src/TaggedError1Throwable.php:

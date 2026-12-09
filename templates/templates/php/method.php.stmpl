@@ -18,7 +18,7 @@
         {{- end}}
 
         {{- if $op.Extensions.Retries}}
-        $retryConfig = $options?->retryConfig ?? $this->sdkConfiguration->retryConfig;
+        $retryConfig = $options->retryConfig ?? $this->sdkConfiguration->retryConfig;
         {{- if not $op.Extensions.Retries.DefaultApplied}}
         if ($retryConfig === null) {
             {{- if $op.Extensions.Retries.Backoff}}
