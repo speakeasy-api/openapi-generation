@@ -1,0 +1,90 @@
+using System.Globalization;
+using Newtonsoft.Json;
+using Openapi.Models.Shared;
+using Openapi.Utils;
+using Xunit;
+
+public class DecimalStrConverterAdditionalShould
+{
+    private static decimal? Deserialize(string jsonValue) =>
+        ResponseBodyDeserializer.Deserialize<OptionalComplexNumberTypes>($"{{"{{"}}\"decimalStr\":{jsonValue}{{"}}"}}")!.DecimalStr;
+
+    [Theory]
+    [InlineData("\"-2.5\"", "-2.5")]
+    [InlineData("\" 3.25 \"", "3.25")]
+    [InlineData("\"1,000\"", "1000")]
+    [InlineData("\"5-\"", "-5")]
+    public void ParsePlainDecimals(string jsonValue, string expected)
+    {
+{{- if parseDecimalStringsInvariant }}
+        Assert.Equal(decimal.Parse(expected, CultureInfo.InvariantCulture), Deserialize(jsonValue));
+{{- else }}
+        Assert.Equal(decimal.Parse(expected, CultureInfo.InvariantCulture), WithCulture("en-US", () => Deserialize(jsonValue)));
+{{- end }}
+    }
+
+    [Fact]
+    public void RejectParentheses()
+    {
+        Assert.Throws<JsonSerializationException>(() => Deserialize("\"(5)\""));
+    }
+{{- if parseDecimalStringsInvariant }}
+
+    [Theory]
+    [InlineData("\"1e-5\"", "0.00001")]
+    [InlineData("\"1.5E+3\"", "1500")]
+    [InlineData("1e-5", "0.00001")]
+    public void ParseExponents(string jsonValue, string expected)
+    {
+        Assert.Equal(decimal.Parse(expected, CultureInfo.InvariantCulture), Deserialize(jsonValue));
+    }
+
+    [Theory]
+    [InlineData("\"1e30\"")]
+    [InlineData("1e30")]
+    public void RejectOverflow(string jsonValue)
+    {
+        Assert.Throws<JsonSerializationException>(() => Deserialize(jsonValue));
+    }
+
+    [Theory]
+    [InlineData("\"1.5\"", "1.5")]
+    [InlineData("1.5", "1.5")]
+    [InlineData("1e-5", "0.00001")]
+    [InlineData("1.5e-5", "0.000015")]
+    public void ParseIndependentlyOfCurrentCulture(string jsonValue, string expected)
+    {
+        Assert.Equal(decimal.Parse(expected, CultureInfo.InvariantCulture), WithCulture("de-DE", () => Deserialize(jsonValue)));
+    }
+{{- else }}
+
+    [Theory]
+    [InlineData("\"1e-5\"")]
+    [InlineData("\"1.5E+3\"")]
+    [InlineData("1e-5")]
+    public void RejectExponents(string jsonValue)
+    {
+        Assert.Throws<JsonSerializationException>(() => Deserialize(jsonValue));
+    }
+
+    [Fact]
+    public void ParseWithCurrentCulture()
+    {
+        Assert.Equal(15m, WithCulture("de-DE", () => Deserialize("\"1.5\"")));
+    }
+{{- end }}
+
+    private static decimal? WithCulture(string name, System.Func<decimal?> parse)
+    {
+        var culture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo(name);
+            return parse();
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+        }
+    }
+}

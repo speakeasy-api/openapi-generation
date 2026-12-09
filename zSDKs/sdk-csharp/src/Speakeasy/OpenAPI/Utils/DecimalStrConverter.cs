@@ -41,9 +41,9 @@ namespace Speakeasy.OpenAPI.Utils
 
             try
             {
-                return Decimal.Parse(reader.Value.ToString()!);
+                return Decimal.Parse(Convert.ToString(reader.Value, CultureInfo.InvariantCulture)!, NumberStyles.Number | NumberStyles.AllowExponent, CultureInfo.InvariantCulture);
             }
-            catch (System.FormatException ex)
+            catch (System.Exception ex) when (ex is System.FormatException || ex is System.OverflowException)
             {
                 throw new Newtonsoft.Json.JsonSerializationException("Could not parse Decimal", ex);
             }

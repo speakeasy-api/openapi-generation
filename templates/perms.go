@@ -492,6 +492,7 @@ var fileMode = map[string]fs.FileMode{
 	"templates/csharp/tests/primary/CancellationTokenShould.cs":                                                         0o644,
 	"templates/csharp/tests/primary/CollectionsShould.cs":                                                               0o644,
 	"templates/csharp/tests/primary/CustomClientShould.cs":                                                              0o644,
+	"templates/csharp/tests/primary/DecimalStrConverterAdditionalShould.cs.stmpl":                                       0o644,
 	"templates/csharp/tests/primary/ErrorsShould.cs":                                                                    0o644,
 	"templates/csharp/tests/primary/EventStreamAdditionalShould.cs":                                                     0o644,
 	"templates/csharp/tests/primary/FlatteningShould.cs":                                                                0o644,
