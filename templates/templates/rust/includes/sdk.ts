@@ -1,8 +1,10 @@
 const rustReservedSDKTypeNames = new Set([
+  "ApiError",
   "Arc",
   "Call",
   "CallOptions",
   "Error",
+  "ErrorData",
   "EventStream",
   "Failure",
   "Globals",
@@ -10,6 +12,7 @@ const rustReservedSDKTypeNames = new Set([
   "HookContext",
   "Hooks",
   "NextPage",
+  "Nullable",
   "OperationContext",
   "PageFuture",
   "PageInput",
@@ -26,6 +29,7 @@ const rustReservedSDKTypeNames = new Set([
   "SdkInit",
   "SecurityFuture",
   "SecuritySource",
+  "TransportError",
 ]);
 
 function rustSDKTypeName(sdk: SDK, isMain: boolean): string {
@@ -34,16 +38,16 @@ function rustSDKTypeName(sdk: SDK, isMain: boolean): string {
       context.Global.AST.MainSDK.Type?.Name ||
       "Sdk",
   ).replace(/SDK(?=[A-Z0-9]|$)/g, "Sdk");
-  const name = isMain ? mainName : sanitizeClassName(sdk.Type.Name);
+  const client = rustReservedSDKTypeNames.has(mainName)
+    ? `${mainName}Sdk`
+    : mainName;
+  if (isMain) return client;
 
-  if (
-    rustReservedSDKTypeNames.has(name) ||
-    (!isMain && (name === mainName || name === `${mainName}Builder`))
-  ) {
-    return `${name}Sdk`;
-  }
-
-  return name;
+  const name = sanitizeClassName(sdk.Type.Name);
+  const group = rustReservedSDKTypeNames.has(name) ? `${name}Sdk` : name;
+  return group === client || group === `${client}Builder`
+    ? `${group}Sdk`
+    : group;
 }
 
 function collectRustSubSDKs(sdk: SDK): SDK[] {

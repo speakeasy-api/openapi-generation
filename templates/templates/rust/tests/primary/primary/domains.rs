@@ -115,22 +115,36 @@ async fn binary_request_and_response_are_unencoded() {
     let (url, requests) = serve(vec![
         Canned::json(200, r#"{"data":"ok"}"#),
         Canned::json(200, "\0binary").header("content-type", "application/octet-stream"),
+        Canned::json(200, "{}"),
+        Canned::json(200, "{}"),
     ])
     .await;
     let sdk = Sdk::builder().server_url(url).build().unwrap();
     sdk.request_bodies()
-        .request_body_put_bytes(openapi::types::Binary::from(b"\0binary".as_slice()))
+        .request_body_put_bytes(b"\0binary".to_vec())
         .send()
         .await
         .unwrap();
-    let received = sdk
+    let received: openapi::types::Binary = sdk
         .response_bodies()
         .response_body_bytes_get(operations::ResponseBodyBytesGetRequest::new())
         .send()
         .await
         .unwrap();
-    assert_eq!(&received[..], b"\0binary");
-    assert_eq!(request_body(&requests.lock().unwrap()[0]), "\0binary");
+    assert_eq!(received.as_ref(), b"\0binary");
+    let owned: Vec<u8> = received.into();
+    assert_eq!(owned, b"\0binary");
+    for body in [None, Some(owned.into())] {
+        sdk.request_bodies()
+            .request_body_post_wildcard(body)
+            .send()
+            .await
+            .unwrap();
+    }
+    let requests = requests.lock().unwrap();
+    assert_eq!(request_body(&requests[0]), "\0binary");
+    assert_eq!(request_body(&requests[2]), "");
+    assert_eq!(request_body(&requests[3]), "\0binary");
 }
 
 #[test]
@@ -151,6 +165,9 @@ fn base64_and_dates_preserve_original_wire_text() {
 #[test]
 fn base64_bytes_conversion_checks_encoding() {
     let bytes = bytes::Bytes::from_static(&[0, 255, 65]);
+    let binary = openapi::types::Binary::from(bytes.clone());
+    let returned: bytes::Bytes = binary.into();
+    assert_eq!(returned.as_ptr(), bytes.as_ptr());
     let wire = Base64Bytes::from(bytes.clone());
     assert_eq!(wire.as_str(), "AP9B");
     assert_eq!(bytes::Bytes::try_from(&wire).unwrap(), bytes);

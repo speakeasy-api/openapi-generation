@@ -1,5 +1,6 @@
 type RustOperationPlan = {
-  params: string;
+  requestType?: string;
+  securityType?: string;
   build: string[];
   returnType: string;
   reader: string;
@@ -246,24 +247,22 @@ function planRustOperation(operation: Operation): RustOperationPlan {
   const request = operation.Request;
   const requestField = request?.Field;
   const isBodyOnly = !!request?.IsRequestBody;
-  let params = "";
-
+  let requestType: string | undefined;
   if (requestField) {
-    const type =
+    requestType =
       isBodyOnly && request.RequestBody
         ? rustFieldType(
             request.RequestBody,
             isRustTriStateField(request.RequestBody, false),
           )
         : rustType(requestField.Type);
-    params += `, request: ${type}`;
   }
 
   const hasOperationSecurity =
     (operation.Security?.Type?.Fields ?? []).length > 0;
-  if (hasOperationSecurity) {
-    params += `, security: ${rustType(operation.Security.Type)}`;
-  }
+  const securityType = hasOperationSecurity
+    ? rustType(operation.Security.Type)
+    : undefined;
 
   let locals = 0;
   const access = (field: FieldDef) => {
@@ -514,7 +513,13 @@ function planRustOperation(operation: Operation): RustOperationPlan {
     `};`,
   );
 
-  const plan: RustOperationPlan = { params, build, returnType, reader };
+  const plan: RustOperationPlan = {
+    requestType,
+    securityType,
+    build,
+    returnType,
+    reader,
+  };
 
   const pagination = operation.Extensions?.Pagination;
   if (pagination && isJSON) {
@@ -555,10 +560,10 @@ function templateRustOperation(
   const indent = (lines: string[]) =>
     lines.map((line) => `        ${line}\n`).join("");
   const args = ["server_url"];
-  if (plan.params.includes("request:")) {
+  if (plan.requestType) {
     args.push("request");
   }
-  if (plan.params.includes("security:")) {
+  if (plan.securityType) {
     args.push("security");
   }
 
@@ -574,23 +579,33 @@ function templateRustOperation(
     pagination = `Paginated { kind: ${plan.pagination} }`;
   }
 
+  const params = (requestType?: string) =>
+    (requestType ? `, request: ${requestType}` : "") +
+    (plan.securityType ? `, security: ${plan.securityType}` : "");
+  const acceptsBinary = plan.requestType === "crate::types::Binary";
+  const publicParams = params(
+    acceptsBinary ? `impl Into<${plan.requestType}>` : plan.requestType,
+  );
   return (
-    `    #[allow(unused_variables, unused_mut, unused_assignments)]\n    fn ${builder}(&self, server_url: Option<&str>${
-      plan.params
-    }) -> PreparedRequest {\n${indent(plan.build)}${indent([
+    `    #[allow(unused_variables, unused_mut, unused_assignments)]\n    fn ${builder}(&self, server_url: Option<&str>${params(
+      plan.requestType,
+    )}) -> PreparedRequest {\n${indent(plan.build)}${indent([
       `Ok((op, req))`,
     ])}    }\n\n` +
-    `${docs}    pub fn ${name}(&self${plan.params}) -> ${callType} {\n${indent([
-      `let this = std::clone::Clone::clone(self);`,
-      `Call::new(`,
-      `    self.config.clone(),`,
-      `    Box::new(move |server_url: Option<&str>| this.${builder}(${args.join(
-        ", ",
-      )})),`,
-      `    ${plan.reader},`,
-      `    ${pagination},`,
-      `)`,
-    ])}    }\n`
+    `${docs}    pub fn ${name}(&self${publicParams}) -> ${callType} {\n${indent(
+      [
+        ...(acceptsBinary ? ["let request = request.into();"] : []),
+        `let this = std::clone::Clone::clone(self);`,
+        `Call::new(`,
+        `    self.config.clone(),`,
+        `    Box::new(move |server_url: Option<&str>| this.${builder}(${args.join(
+          ", ",
+        )})),`,
+        `    ${plan.reader},`,
+        `    ${pagination},`,
+        `)`,
+      ],
+    )}    }\n`
   );
 }
 

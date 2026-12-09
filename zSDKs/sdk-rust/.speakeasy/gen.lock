@@ -86,9 +86,9 @@ trackedFiles:
   src/stream.rs:
     last_write_checksum: sha1:e1ccfd501390be88333f8c6802c2c8db42a3ccb7
   src/types.rs:
-    last_write_checksum: sha1:5f8a6e07516726a572146a34e134c88ba22c675b
+    last_write_checksum: sha1:3b38b7851b2c0454aadf8ad00f05cb5af88596a9
   src/utils.rs:
-    last_write_checksum: sha1:787be032f3cec55b5024d018a236de1b7d7d9274
+    last_write_checksum: sha1:d951fc07f1fdb33c1bbf82f0efc8842344996558
 examples:
   _operation_with_leading_and_trailing_underscores_:
     speakeasy-default-operation-with-leading-and-trailing-underscores:

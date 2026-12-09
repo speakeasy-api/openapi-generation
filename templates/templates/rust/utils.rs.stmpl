@@ -375,7 +375,7 @@ pub(crate) async fn read_bytes(res: reqwest::Response) -> Result<crate::types::B
     let bytes = res.bytes().await.map_err(Error::transport)?;
     #[cfg(not(feature = "bytes"))]
     let bytes = bytes.to_vec();
-    Ok(bytes)
+    Ok(crate::types::Binary::from(bytes))
 }
 
 pub(crate) async fn read_json<T: DeserializeOwned>(

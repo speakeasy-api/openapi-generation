@@ -115,12 +115,71 @@ impl fmt::Display for Decimal {
     }
 }
 
-/// The uninterpreted bytes of a binary request, file, or response.
 #[cfg(feature = "bytes")]
-pub type Binary = bytes::Bytes;
-/// The uninterpreted bytes of a binary request, file, or response.
+type BinaryStorage = bytes::Bytes;
 #[cfg(not(feature = "bytes"))]
-pub type Binary = Vec<u8>;
+type BinaryStorage = Vec<u8>;
+
+/// The uninterpreted bytes of a binary request, file, or response.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct Binary(BinaryStorage);
+
+impl AsRef<[u8]> for Binary {
+    fn as_ref(&self) -> &[u8] {
+        &self.0
+    }
+}
+
+impl std::ops::Deref for Binary {
+    type Target = [u8];
+    fn deref(&self) -> &[u8] {
+        self.as_ref()
+    }
+}
+
+impl From<Vec<u8>> for Binary {
+    fn from(value: Vec<u8>) -> Self {
+        #[cfg(feature = "bytes")]
+        let value = bytes::Bytes::from(value);
+        Self(value)
+    }
+}
+
+impl From<Binary> for Vec<u8> {
+    fn from(value: Binary) -> Self {
+        let bytes = value.0;
+        #[cfg(feature = "bytes")]
+        let bytes = Vec::from(bytes);
+        bytes
+    }
+}
+
+impl From<&[u8]> for Binary {
+    fn from(value: &[u8]) -> Self {
+        Self::from(value.to_vec())
+    }
+}
+
+impl From<Binary> for reqwest::Body {
+    fn from(value: Binary) -> Self {
+        Self::from(value.0)
+    }
+}
+
+#[cfg(feature = "bytes")]
+impl From<bytes::Bytes> for Binary {
+    fn from(value: bytes::Bytes) -> Self {
+        Self(value)
+    }
+}
+
+#[cfg(feature = "bytes")]
+impl From<Binary> for bytes::Bytes {
+    fn from(value: Binary) -> Self {
+        value.0
+    }
+}
 
 #[cfg(feature = "bytes")]
 impl From<bytes::Bytes> for Base64Bytes {
