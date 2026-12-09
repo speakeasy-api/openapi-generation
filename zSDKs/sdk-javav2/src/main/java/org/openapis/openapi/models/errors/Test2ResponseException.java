@@ -9,7 +9,9 @@ import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.type.TypeReference;
 import jakarta.annotation.Nullable;
+import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.lang.Deprecated;
 import java.lang.Exception;
 import java.lang.Override;
@@ -19,6 +21,7 @@ import java.lang.Throwable;
 import java.net.http.HttpResponse;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import org.openapis.openapi.utils.Blob;
 import org.openapis.openapi.utils.LazySingletonValue;
 import org.openapis.openapi.utils.Utils;
@@ -53,6 +56,9 @@ public class Test2ResponseException extends SDKBaseException {
         try {
             bytes = Utils.extractByteArrayFromBody(response);
         } catch (Exception e) {
+            if (Utils.isRequestTimeout(e)) {
+                throw new UncheckedIOException((IOException) e);
+            }
             return new Test2ResponseException(response.statusCode(), null, response, null, e);
         }
         try {
@@ -71,6 +77,10 @@ public class Test2ResponseException extends SDKBaseException {
         return response.body().toByteArray().handle((bytes, err) -> {
             // if a body read error occurs, we want to transform the exception
             if (err != null) {
+                Throwable cause = err instanceof CompletionException && err.getCause() != null ? err.getCause() : err;
+                if (Utils.isRequestTimeout(cause)) {
+                    throw new UncheckedIOException((IOException) cause);
+                }
                 throw new AsyncSDKException(
                         "Error reading response body: " + err.getMessage(), response.statusCode(), null, response, err);
             }

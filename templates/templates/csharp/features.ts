@@ -1,6 +1,6 @@
 //@ts-ignore
 const supportedFeatures = {
-  core: "3.15.33",
+  core: "3.15.34",
   getRequestBodies: "2.81.1",
   flattening: "2.81.3",
   methodArguments: "0.2.1",
@@ -40,12 +40,12 @@ const supportedFeatures = {
   globalSecurityFlattening: "0.1.0",
   globalSecurityCallbacks: "0.1.0",
   intellisenseMarkdownSupport: "0.1.0",
-  retries: "0.0.4",
+  retries: "0.0.5",
   errorUnions: "0.1.1",
   sliceUnions: "0.1.0",
   customSecuritySchemes: "0.1.0",
   openEnums: "0.2.1",
-  allowReserved: "0.2.0",
+  allowReserved: "0.2.1",
   serverEvents: "0.3.0",
   serverEventsSentinels: "0.2.0",
   modelNamespaces: "0.1.3",

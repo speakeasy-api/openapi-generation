@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"reflect"
 	"strconv"
+	"time"
 
 	"github.com/gorilla/mux"
 	"github.com/speakeasy-api/openapi-generation/services/speakeasy-api-test-service/internal/utils"
@@ -21,6 +22,8 @@ import (
 // GET: canonical {message, code, type} error body is returned.
 // When the request carries `?cause=true`, an additional error message
 // is nested inside an optional+nullable `cause` object.
+// A body-delay-ms request header sends the status line and headers, then
+// waits before writing the body so a client timeout can expire mid-body.
 func HandleErrors(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	statusCode, ok := vars["status_code"]
@@ -37,6 +40,13 @@ func HandleErrors(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(statusCodeInt)
+
+	if ms, err := strconv.Atoi(r.Header.Get("body-delay-ms")); err == nil && ms > 0 && ms <= 5000 {
+		if flusher, ok := w.(http.Flusher); ok {
+			flusher.Flush()
+		}
+		time.Sleep(time.Duration(ms) * time.Millisecond)
+	}
 
 	var res interface{}
 	if r.Method == http.MethodPost {
