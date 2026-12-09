@@ -4,7 +4,6 @@ namespace OpenAPI\OpenAPI\Tests;
 
 use OpenAPI\OpenAPI\Models\Operations;
 use OpenAPI\OpenAPI\SDK;
-use OpenAPI\OpenAPI\Tests\Helpers\Helpers;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
@@ -14,7 +13,7 @@ final class MethodsTest extends TestCase
     #[TestWith(['OPTIONS'])]
     public function testMethodWithoutResponseBody(string $verb): void
     {
-        $serverUrl = Helpers::getApiTestServiceUrl();
+        $serverUrl = CommonHelpers::getApiTestServiceUrl();
         $methods = SDK::builder()->setServerUrl($serverUrl)->build()->methods;
 
         $response = match ($verb) {
@@ -33,8 +32,9 @@ final class MethodsTest extends TestCase
     #[TestWith(['DELETE'])]
     public function testMethodWithJsonBody(string $verb): void
     {
-        $serverUrl = Helpers::getApiTestServiceUrl();
-        $methods = SDK::builder()->setServerUrl($serverUrl)->build()->methods;
+        $serverUrl = CommonHelpers::getApiTestServiceUrl();
+        $log = [];
+        $methods = SDK::builder()->setClient(createRequestRecorderClient($log))->build()->methods;
 
         $response = match ($verb) {
             'POST' => $methods->methodPost(new Operations\MethodPostRequestBody(id: 'test123'), $serverUrl),
@@ -45,7 +45,8 @@ final class MethodsTest extends TestCase
 
         $this->assertSame($verb, $response->httpMeta->request->getMethod());
         $this->assertSame(200, $response->httpMeta->response->getStatusCode());
-        $this->assertSame(['id' => 'test123'], json_decode((string) $response->httpMeta->request->getBody(), true, flags: JSON_THROW_ON_ERROR));
+        $this->assertCount(1, $log);
+        $this->assertJsonStringEqualsJsonString('{"id":"test123"}', $log[0]->requestBody);
         $this->assertSame('application/json', $response->httpMeta->response->getHeaderLine('Content-Type'));
         $this->assertSame('OK', $response->object->status);
         CommonHelpers::recordTest('method-'.strtolower($verb));
