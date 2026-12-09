@@ -969,7 +969,7 @@ trackedFiles:
   src/Utils/JSON.php:
     last_write_checksum: sha1:699d18afb5666cc4ff9f098abdd4a9ae5d860bf9
   src/Utils/MixedJSONHandler.php:
-    last_write_checksum: sha1:54054fb4b0ef945280cc95d941856eabffb141b1
+    last_write_checksum: sha1:902cbcd699941b44614c317c43a7ab4092bfc8aa
   src/Utils/MultipartMetadata.php:
     last_write_checksum: sha1:6f5c9cc3bdeea3ca179708aebcb3c9073a027822
   src/Utils/Options.php:
