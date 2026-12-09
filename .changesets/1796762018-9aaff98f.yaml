@@ -1,0 +1,11 @@
+id: 1796762018-9aaff98f
+features:
+    - enums
+    - sdkHooks
+targets:
+    - csharp
+type: fix
+bump: patch
+description: escape double quotes in string enum values, and double quotes and backslashes in OAuth2 scope names, written to JsonProperty attributes
+author: 2ynn
+date: "2026-12-08"

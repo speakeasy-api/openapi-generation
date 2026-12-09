@@ -500,6 +500,7 @@ var fileMode = map[string]fs.FileMode{
 	"templates/csharp/tests/primary/HeadersShould.cs":                                                                   0o644,
 	"templates/csharp/tests/primary/Helpers.cs":                                                                         0o644,
 	"templates/csharp/tests/primary/HooksShould.cs.stmpl":                                                               0o644,
+	"templates/csharp/tests/primary/JsonPropertyEscapingAdditionalShould.cs":                                            0o644,
 	"templates/csharp/tests/primary/MultiLevelShould.cs":                                                                0o644,
 	"templates/csharp/tests/primary/OpenEnumsShould.cs":                                                                 0o644,
 	"templates/csharp/tests/primary/OpenUnionsShould.cs":                                                                0o644,

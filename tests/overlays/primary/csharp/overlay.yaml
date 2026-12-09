@@ -73,6 +73,21 @@ actions:
           - $ref: "#/components/schemas/IsUnknown"
           - $ref: "#/components/schemas/Unknown"
         x-speakeasy-unknown-values: allow
+      JsonPropertyEscapedEnum:
+        description: >-
+          A closed string enum whose values contain characters that must be
+          escaped inside a C# string literal: a double quote, and a backslash
+          followed by a character that would otherwise form an escape sequence.
+        x-speakeasy-include: true
+        x-speakeasy-unknown-values: disallow
+        type: string
+        enum:
+          - say "hi"
+          - write\back
+  - target: $.components.securitySchemes.oauth2.flows.implicit.scopes
+    update:
+      quoted"scope: A scope name containing a double quote
+      write\back: A scope name containing a backslash
   - target: $.paths
     update:
       /anything/openEnumUnion:
