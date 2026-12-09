@@ -1492,7 +1492,7 @@ trackedFiles:
   src/Speakeasy/OpenAPI/Utils/Retries/BackoffStrategy.cs:
     last_write_checksum: sha1:1cc25eb8427b20a80dadcf8a53062a3a70860fd4
   src/Speakeasy/OpenAPI/Utils/Retries/Retries.cs:
-    last_write_checksum: sha1:9661d4985f1ad45f3564abe8f122dd711124c171
+    last_write_checksum: sha1:e231321fa81cf4110ce509c6ae1c12a2b789d26a
   src/Speakeasy/OpenAPI/Utils/Retries/RetryConfig.cs:
     last_write_checksum: sha1:4afb7fc4df134b83c54b44586b8a7ef8feae66ac
   src/Speakeasy/OpenAPI/Utils/SecurityMetadata.cs:
