@@ -18,6 +18,7 @@ generation:
 csharp:
   fixFlags:
     spreadAdditionalProperties: true
+    parseDecimalStringsInvariant: true
   additionalDependencies:
     - package: FluentAssertions
       version: 6.12.0

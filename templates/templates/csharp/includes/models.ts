@@ -94,6 +94,15 @@ function spreadAdditionalProperties(): boolean {
 }
 registerTemplateFunc("spreadAdditionalProperties", spreadAdditionalProperties);
 
+// @ts-ignore
+function parseDecimalStringsInvariant(): boolean {
+  return !!context.Global.Config.FixFlags?.["parseDecimalStringsInvariant"];
+}
+registerTemplateFunc(
+  "parseDecimalStringsInvariant",
+  parseDecimalStringsInvariant,
+);
+
 // Additional properties are read as extension data, which tokenizes each value with
 // the reader settings before conversion: ISO-shaped strings must stay strings.
 // @ts-ignore

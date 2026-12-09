@@ -181,7 +181,7 @@ namespace {{ getSDKNamespace }}
         /// </summary>
         public class SDKBuilder
         {
-            private SDKConfig _sdkConfig = new SDKConfig(client: new {{$defaultHttpClient}}());
+            private SDKConfig _sdkConfig = new SDKConfig(client: null, createDefaultClient: false);
 
             public SDKBuilder() { }
 
@@ -308,6 +308,7 @@ namespace {{ getSDKNamespace }}
               }
                 {{- end }}
               {{- end }}
+              _sdkConfig.Client ??= new {{$defaultHttpClient}}();
               return new {{ $sdkName }}(_sdkConfig);
             }
 

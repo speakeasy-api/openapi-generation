@@ -55,6 +55,7 @@ csharp:
   enableFormatting: true
   enableSourceLink: true
   fixFlags:
+    parseDecimalStringsInvariant: true
     spreadAdditionalProperties: true
   flattenGlobalSecurity: true
   flatteningOrder: parameters-first

@@ -1,0 +1,10 @@
+id: 1796853406-054f53da
+features:
+    - retries
+targets:
+    - csharp
+type: fix
+bump: patch
+description: dispose retried responses before the next attempt and share one jitter random source
+author: 2ynn
+date: "2026-12-09"

@@ -17,6 +17,7 @@ generation:
 csharp:
   fixFlags:
     spreadAdditionalProperties: false
+    parseDecimalStringsInvariant: false
   inferUnionDiscriminators: true
   forwardCompatibleUnionsByDefault: tagged-only
   enableFormatting: false
