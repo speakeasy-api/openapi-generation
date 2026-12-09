@@ -1384,6 +1384,7 @@ var fileMode = map[string]fs.FileMode{
 	"templates/php/Tests/primary/Helpers":                                                                          0o20000000755,
 	"templates/php/Tests/primary/Helpers/Helpers.php":                                                              0o644,
 	"templates/php/Tests/primary/HooksTest.php.stmpl":                                                              0o644,
+	"templates/php/Tests/primary/MethodsTest.php":                                                                  0o644,
 	"templates/php/Tests/primary/MultiLevelTest.php":                                                               0o644,
 	"templates/php/Tests/primary/PaginationTest.php":                                                               0o644,
 	"templates/php/Tests/primary/ParameterTest.php":                                                                0o644,

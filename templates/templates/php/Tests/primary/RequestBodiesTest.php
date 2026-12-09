@@ -1144,6 +1144,7 @@ final class RequestBodiesTest extends TestCase
 
         $response = $sdk->methods->methodGet(Helpers::getApiTestServiceUrl());
 
+        $this->assertSame('GET', $response->httpMeta->request->getMethod());
         $this->assertEquals(0, $response->httpMeta->request->getBody()->getSize());
         $this->assertEmpty($response->httpMeta->request->getHeader("Content-Type"));
 
@@ -1152,6 +1153,8 @@ final class RequestBodiesTest extends TestCase
         $this->assertEquals(200, $response->httpMeta->response->getStatusCode());
         $this->assertNotNull($response->object);
         $this->assertEquals("OK", $response->object->status);
+        $this->assertSame('application/json', $response->httpMeta->response->getHeaderLine('Content-Type'));
+        CommonHelpers::recordTest('method-get');
     }
 
     public function testPostApplicationJsonArrayCamelCase(): void
