@@ -7,6 +7,8 @@ SDK Review: A test document for reviewing the SDK.
 
 ## Installation
 
+This SDK requires Rust 1.88 or later.
+
 ```toml
 [dependencies]
 openapi = "0.0.1"
@@ -64,7 +66,7 @@ When more than one credential that is sent in the `Authorization` header is set,
 
 - `rustls` (default) uses rustls for TLS.
 - `stream` implements `futures_core::Stream` for generated pagers and event streams.
-- `chrono`, `jiff` and `time` enable conversions between date and date-time fields and those crates’ types. These features can be used together. The `time` integration requires Rust 1.88 or later. The `chrono` integration supports existing users of that library, which [RustSec lists as unmaintained](https://rustsec.org/advisories/RUSTSEC-2026-0543.html).
+- `chrono`, `jiff` and `time` enable conversions between date and date-time fields and those crates’ types. These features can be used together. The `chrono` integration supports existing users of that library, which [RustSec lists as unmaintained](https://rustsec.org/advisories/RUSTSEC-2026-0543.html).
 - `rust_decimal` enables conversions for decimal fields. Numeric decimals retain their JSON precision.
 - Binary requests and responses use `types::Binary`. Pass a `Vec<u8>` to a required binary body, borrow the returned bytes with `.as_ref()`, or convert them back to a `Vec<u8>` with `.into()`. The `bytes` feature adds zero-copy conversions to and from `bytes::Bytes` and base64 conversions for encoded fields.
 - `native-tls` uses the platform's TLS library instead. Turn the defaults off to drop rustls.

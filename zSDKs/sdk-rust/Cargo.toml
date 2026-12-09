@@ -3,7 +3,7 @@ name = "openapi"
 version = "0.0.1"
 edition = "2024"
 resolver = "3"
-rust-version = "1.85"
+rust-version = "1.88"
 description = "SDK Review: A test document for reviewing the SDK."
 
 [features]

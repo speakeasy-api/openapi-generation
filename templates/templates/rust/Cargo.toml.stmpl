@@ -3,7 +3,7 @@ name = "{{ .Global.Config.PackageName }}"
 version = "{{ .Global.Config.SDKVersion }}"
 edition = "2024"
 resolver = "3"
-rust-version = "1.85"
+rust-version = "1.88"
 {{- if .Local.Description }}
 description = {{ .Local.Description }}
 {{- end }}

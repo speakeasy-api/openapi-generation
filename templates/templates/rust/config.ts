@@ -150,7 +150,7 @@ function getGeneratorConfig(
     version: {
       args: ["--version"],
       regex: `(?m)cargo (\\d+\\.\\d+\\.\\d+).*?`,
-      minVersion: "1.85.0",
+      minVersion: "1.88.0",
     },
     installDocumentation: `Install Rust by following the instructions at https://www.rust-lang.org/tools/install.`,
   };

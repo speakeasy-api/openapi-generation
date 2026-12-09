@@ -47,12 +47,11 @@ jobs:
         if: inputs.test-group == 'review'
         env:
           CARGO_TARGET_DIR: ${{ runner.temp }}/rust-msrv-target
+          RUSTUP_TOOLCHAIN: "1.88.0"
         run: |
-          rustup toolchain install 1.85.0 --profile minimal --component rustfmt
-          cargo +1.85.0 check --manifest-path zSDKs/sdk-rust/Cargo.toml --features native-tls,stream,chrono,jiff,rust_decimal,bytes
-          rustup toolchain install 1.88.0 --profile minimal
-          cargo +1.88.0 check --manifest-path zSDKs/sdk-rust/Cargo.toml --all-features
-          RUSTUP_TOOLCHAIN=1.85.0 go test ./tests -run '^TestRustFreeAccountBuild$' -count=1
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt
+          cargo check --manifest-path zSDKs/sdk-rust/Cargo.toml --all-features
+          go test ./tests -run '^TestRustFreeAccountBuild$' -count=1
       - name: git diff
         run: ./scripts/check-generated-diff.sh
       - name: Upload test report
