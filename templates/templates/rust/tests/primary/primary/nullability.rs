@@ -1,7 +1,7 @@
-use crate::support::{record_test, request_body, request_header, serve, Canned};
+use crate::support::{Canned, record_test, request_body, request_header, serve};
+use openapi::Sdk;
 use openapi::models::operations::NullableBodyWithRequiredParamRequest;
 use openapi::models::shared::{SmartUnionNullableArrayItem, SmartUnionNullableMapItem};
-use openapi::SDK;
 use serde_json::json;
 
 #[test]
@@ -24,7 +24,7 @@ async fn required_nullable_json_body() {
         Canned::json(200, r#"{"url":"test","json":null}"#),
     ])
     .await;
-    let sdk = SDK::builder().server_url(url).build().unwrap();
+    let sdk = Sdk::builder().server_url(url).build().unwrap();
     sdk.request_bodies()
         .request_body_post_nullable_required_string_body(None)
         .send()
@@ -54,8 +54,12 @@ async fn optional_nullable_json_body() {
             .collect(),
     )
     .await;
-    let sdk = SDK::builder().server_url(url).build().unwrap();
-    for body in [None, Some(None), Some(Some("value".to_owned()))] {
+    let sdk = Sdk::builder().server_url(url).build().unwrap();
+    for body in [
+        openapi::Nullable::Undefined,
+        openapi::Nullable::Null,
+        openapi::Nullable::Value("value".to_owned()),
+    ] {
         sdk.request_bodies()
             .request_body_post_nullable_not_required_string_body(body)
             .send()

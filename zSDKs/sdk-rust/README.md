@@ -16,17 +16,17 @@ tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ## Usage
 
 ```rust
-use openapi::SDK;
+use openapi::Sdk;
 
 #[tokio::main]
 async fn main() -> Result<(), openapi::Error> {
-    let sdk = SDK::builder().build()?;
+    let sdk = Sdk::builder().build()?;
 
     Ok(())
 }
 ```
 
-Operations are grouped by tag and reached through accessor methods on `SDK`. Every operation method returns a `Call`, and nothing is sent until its `send()` method is awaited, which returns `Result<T, openapi::Error>`.
+Operations are grouped by tag and reached through accessor methods on `Sdk`. Every operation returns a `Call`. Await the call directly or use `.send().await` for the decoded body. Use `.send_with_response().await` to get the HTTP status, headers and decoded body together.
 
 ## Per-call options
 
@@ -39,7 +39,7 @@ A `Call` has methods that change how that one call is made:
 
 ## Configuration
 
-`SDK::builder()` accepts:
+`Sdk::builder()` accepts:
 
 - `server_url(...)` to override the server URL. Operations that declare their own server are not affected; use `server_url(...)` on their `Call` instead.
 - `timeout(...)` to fail a call that takes longer than the given duration, retries included, for operations that do not set their own.
@@ -63,6 +63,10 @@ When more than one credential that is sent in the `Authorization` header is set,
 ## Cargo features
 
 - `rustls` (default) uses rustls for TLS.
+- `stream` implements `futures_core::Stream` for generated pagers and event streams.
+- `chrono`, `jiff` and `time` enable conversions between date and date-time fields and those crates’ types. These features can be used together. The `time` integration requires Rust 1.88 or later. The `chrono` integration supports existing users of that library, which [RustSec lists as unmaintained](https://rustsec.org/advisories/RUSTSEC-2026-0543.html).
+- `rust_decimal` enables conversions for decimal fields. Numeric decimals retain their JSON precision.
+- `bytes` enables conversions for base64-encoded fields and uses `bytes::Bytes` for binary bodies.
 - `native-tls` uses the platform's TLS library instead. Turn the defaults off to drop rustls.
 - Each group of operations is behind a feature of the same name, and all of them are enabled by default.
 
@@ -77,13 +81,13 @@ Models used only by groups that are turned off are not compiled.
 
 ## Models
 
-Models are built with `new`, which takes the required fields, followed by a `with_` method for each optional field:
+Use `new` for required fields and `with_` methods for optional fields. Models with more than three required fields or multiple required strings take a named parameters struct, such as `Request::new(RequestParams { username, password })`. A small model with a single required field can be built directly:
 
 ```rust,ignore
 let request = Request::new("required value").with_limit(50);
 ```
 
-Fields are public, so a value can be read and changed in place. A field that is both optional and nullable also has a `with_null_` method, which sends an explicit null.
+Fields are public, so a value can be read and changed in place. A field that is both optional and nullable uses `Nullable<T>`. Its `with_null_` setter sends an explicit null. Union variants with a unique payload type can be constructed with `.into()`.
 
 Models, enums and unions are `#[non_exhaustive]`, so a new field or value in the API is not a breaking change. A `match` on an enum needs a wildcard arm. Enums that the API may extend carry an `Unrecognized` variant, and unions an `Unknown` variant, holding the value as it was received. `as_str()` on a string enum and `value()` on an integer enum return the value sent to the API.
 
@@ -93,7 +97,7 @@ Operations with a retry policy in the API description retry with exponential bac
 
 ## Pagination
 
-The `Call` of a paginated operation also has a `pages()` method. It returns a `Result` holding a `Pager`, and each call to `next_page()` fetches one page until it returns `None`. Options set on the call apply to every page.
+The `Call` of a paginated operation also has a `pages()` method. It returns a `Pager`. Each `next().await` yields `Some(Ok(page))`, `Some(Err(error))`, or `None` at the end. Options set on the call apply to every page.
 
 ## Streaming
 
@@ -103,13 +107,15 @@ An operation that returns server-sent events or JSON lines returns an `EventStre
 
 JSON, multipart, form-encoded, text and binary request bodies are supported. A file in a multipart body is a model holding a file name and the content as bytes.
 
-For a required nullable JSON body, pass `None` to send JSON `null`. For a body that is both optional and nullable, `None` omits the body, `Some(None)` sends JSON `null`, and `Some(Some(value))` sends the value.
+For a required nullable JSON body, pass `None` to send JSON `null`. For a body that is both optional and nullable, `Nullable::Undefined` omits the body, `Nullable::Null` sends JSON `null`, and `Nullable::Value(value)` sends the value.
 
 ## Hooks
 
 Implement `hooks::Hook` to change the SDK's settings while it is built (`sdk_init`), to change a request before each attempt to send it (`before_request`, which runs again on every retry), or to inspect or replace the outcome (`after_success`, `after_error`). The per-call methods are asynchronous, and every method has a default, so a hook implements only what it needs. Register hooks with `hook(...)` on the builder. To ship hooks with the SDK, register them in `src/hooks/registration.rs`. The generator creates this file once and preserves your edits.
 
 ## Errors
+
+`Error::status()` returns the HTTP status when a response was received. Use `Error::api()` to inspect a documented HTTP failure and `Error::is_timeout()` to detect a transport timeout.
 
 A request that could not be sent, or a response that could not be read, is returned as `Error::Transport`. Its `is_timeout()` and `is_connect()` methods tell a timeout from a failed connection.
 

@@ -4,6 +4,34 @@
 // @ts-ignore
 function getTemplateDependencies() {
   return {
+    base64: {
+      name: "base64",
+      version: "0.22.1",
+      cpe: "cpe:2.3:a:marshallpierce:base64:*:*:*:*:*:rust:*:*",
+      ecosystem: "crates.io",
+      category: "runtime",
+    },
+    bytes: {
+      name: "bytes",
+      version: "1.11.1",
+      cpe: "cpe:2.3:a:tokio:bytes:*:*:*:*:*:rust:*:*",
+      ecosystem: "crates.io",
+      category: "runtime",
+    },
+    chrono: {
+      name: "chrono",
+      version: "0.4.42",
+      cpe: "cpe:2.3:a:chronotope:chrono:*:*:*:*:*:rust:*:*",
+      ecosystem: "crates.io",
+      category: "runtime",
+    },
+    "futures-core": {
+      name: "futures-core",
+      version: "0.3.32",
+      cpe: "cpe:2.3:a:rust-lang:futures:*:*:*:*:*:rust:*:*",
+      ecosystem: "crates.io",
+      category: "runtime",
+    },
     httpdate: {
       name: "httpdate",
       version: "1.0.3",
@@ -11,10 +39,24 @@ function getTemplateDependencies() {
       ecosystem: "crates.io",
       category: "runtime",
     },
+    jiff: {
+      name: "jiff",
+      version: "0.2.15",
+      cpe: "cpe:2.3:a:burntsushi:jiff:*:*:*:*:*:rust:*:*",
+      ecosystem: "crates.io",
+      category: "runtime",
+    },
     reqwest: {
       name: "reqwest",
       version: "0.13.5",
       cpe: "cpe:2.3:a:seanmonstar:reqwest:*:*:*:*:*:rust:*:*",
+      ecosystem: "crates.io",
+      category: "runtime",
+    },
+    rust_decimal: {
+      name: "rust_decimal",
+      version: "1.39.0",
+      cpe: "cpe:2.3:a:paupino:rust_decimal:*:*:*:*:*:rust:*:*",
       ecosystem: "crates.io",
       category: "runtime",
     },
@@ -29,6 +71,13 @@ function getTemplateDependencies() {
       name: "serde_json",
       version: "1.0.157",
       cpe: "cpe:2.3:a:serde-rs:serde_json:*:*:*:*:*:rust:*:*",
+      ecosystem: "crates.io",
+      category: "runtime",
+    },
+    time: {
+      name: "time",
+      version: "0.3.47",
+      cpe: "cpe:2.3:a:time-rs:time:*:*:*:*:*:rust:*:*",
       ecosystem: "crates.io",
       category: "runtime",
     },

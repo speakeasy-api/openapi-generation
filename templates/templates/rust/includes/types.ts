@@ -34,10 +34,17 @@ function rustTypePath(typeDef: TypeDef): string {
 function rustType(typeDef: TypeDef): string {
   switch (`${typeDef.Type}`) {
     case "string":
+      return typeDef.Format === "byte" ? "crate::types::Base64Bytes" : "String";
     case "date":
+      return "crate::types::Date";
     case "date-time":
+      return "crate::types::DateTime";
     case "bytes":
-      return "String";
+      return "crate::types::Base64Bytes";
+    case "decimal":
+      return typeDef.Format === "string"
+        ? "crate::types::DecimalString"
+        : "crate::types::Decimal";
     case "integer":
       return "i64";
     case "int32":
@@ -99,7 +106,7 @@ function isRustBinaryField(field: FieldDef): boolean {
 
 function rustFieldBaseType(field: FieldDef): string {
   if (isRustBinaryField(field)) {
-    return "Vec<u8>";
+    return "crate::types::Binary";
   }
 
   const type = rustType(field.Type);
@@ -118,7 +125,7 @@ function isRustTriStateField(field: FieldDef, wire: boolean): boolean {
 function rustFieldType(field: FieldDef, triState: boolean): string {
   const type = rustFieldBaseType(field);
   if (triState) {
-    return `Option<Option<${type}>>`;
+    return `crate::Nullable<${type}>`;
   }
   return isRustOptionalField(field) ? `Option<${type}>` : type;
 }

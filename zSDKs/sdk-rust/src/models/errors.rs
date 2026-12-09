@@ -27,8 +27,8 @@ impl RequestTimeoutError {
     }
 
     /// Sets `code`.
-    pub fn with_code(mut self, value: impl Into<i64>) -> Self {
-        self.code = Some(value.into());
+    pub fn with_code(mut self, value: i64) -> Self {
+        self.code = Some(value);
         self
     }
 

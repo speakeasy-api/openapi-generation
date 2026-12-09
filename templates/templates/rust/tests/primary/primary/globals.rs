@@ -1,12 +1,12 @@
 use crate::support::{httpbin_url, record_test};
 use openapi::models::operations;
-use openapi::SDK;
+use openapi::Sdk;
 
 #[tokio::test]
 async fn globals_query_parameter_get_uses_global() {
     record_test("globals-query-parameter-get-uses-global");
 
-    let sdk = SDK::builder()
+    let sdk = Sdk::builder()
         .server_url(httpbin_url())
         .global_query_param("test")
         .build()
@@ -25,7 +25,7 @@ async fn globals_query_parameter_get_uses_global() {
 async fn globals_query_parameter_get_uses_local() {
     record_test("globals-query-parameter-get-uses-local");
 
-    let sdk = SDK::builder()
+    let sdk = Sdk::builder()
         .server_url(httpbin_url())
         .global_query_param("test")
         .build()
@@ -46,7 +46,7 @@ async fn globals_query_parameter_get_uses_local() {
 async fn globals_path_parameter_get_uses_global() {
     record_test("globals-path-parameter-get-uses-global");
 
-    let sdk = SDK::builder()
+    let sdk = Sdk::builder()
         .server_url(httpbin_url())
         .global_path_param(1)
         .build()
@@ -65,7 +65,7 @@ async fn globals_path_parameter_get_uses_global() {
 async fn globals_path_parameter_get_uses_local() {
     record_test("globals-path-parameter-get-uses-local");
 
-    let sdk = SDK::builder()
+    let sdk = Sdk::builder()
         .server_url(httpbin_url())
         .global_path_param(1)
         .build()
@@ -86,7 +86,7 @@ async fn globals_path_parameter_get_uses_local() {
 async fn globals_header_get_uses_global() {
     record_test("globals-header-get-uses-global");
 
-    let sdk = SDK::builder()
+    let sdk = Sdk::builder()
         .server_url(httpbin_url())
         .global_header_param(true)
         .build()
@@ -105,7 +105,7 @@ async fn globals_header_get_uses_global() {
 async fn globals_header_get_uses_local() {
     record_test("globals-header-get-uses-local");
 
-    let sdk = SDK::builder()
+    let sdk = Sdk::builder()
         .server_url(httpbin_url())
         .global_header_param(true)
         .build()

@@ -126,7 +126,7 @@ function templateRustMultipartBody(bodyField: FieldDef): string[] {
 
     let files = `std::iter::once(&${value})`;
     if (field.Optional && field.Nullable) {
-      files = `${value}.iter().flatten()`;
+      files = `${value}.value().into_iter()`;
     } else if (isRustOptionalField(field)) {
       files = `${value}.iter()`;
     }
@@ -433,7 +433,14 @@ function planRustOperation(operation: Operation): RustOperationPlan {
       );
     }
 
-    if (
+    if (isRustTriStateField(bodyField, false)) {
+      build.push(
+        `if !${expr}.is_undefined() {`,
+        `    let body = &${expr};`,
+        ...send.map((line) => `    ${line}`),
+        `}`,
+      );
+    } else if (
       bodyField.Optional ||
       (bodyField.Nullable && !isRustJSONMediaType(mediaType))
     ) {

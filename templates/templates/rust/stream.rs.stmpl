@@ -234,6 +234,15 @@ impl<T: DeserializeOwned> EventStream<T> {
     }
 }
 
+#[cfg(feature = "stream")]
+impl<T: DeserializeOwned> futures_core::Stream for EventStream<T> {
+    type Item = Result<T, Error>;
+
+    fn poll_next(self: std::pin::Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> std::task::Poll<Option<Self::Item>> {
+        std::future::Future::poll(std::pin::pin!(self.get_mut().next()), cx)
+    }
+}
+
 pub(crate) async fn read_events<T: DeserializeOwned>(
     response: reqwest::Response,
     sentinel: Option<&'static str>,

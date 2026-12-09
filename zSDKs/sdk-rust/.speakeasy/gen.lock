@@ -11,6 +11,7 @@ features:
   rust:
     additionalProperties: 0.1.0
     core: 0.1.0
+    decimal: 0.1.0
     defaultEnabledRetries: 0.1.0
     deprecations: 0.1.0
     docs: 0.0.0
@@ -39,27 +40,27 @@ features:
     webhooks: 0.0.0
 trackedFiles:
   Cargo.toml:
-    last_write_checksum: sha1:6e060ef9924848338a9f224dd8d7c3b8a4ff6857
+    last_write_checksum: sha1:3e1ac603a54cb8507c282fc26c09d8d1b672e401
   src/errors.rs:
-    last_write_checksum: sha1:28e8f82b4b94ca4ecf0cde0d43b0891f028a84ef
+    last_write_checksum: sha1:562e15088173f11c2bb71865a432cc033c77c149
   src/hooks.rs:
     last_write_checksum: sha1:91f4d09558223de0047cccf7b43a17da4ff546d7
   src/lib.rs:
-    last_write_checksum: sha1:858697bd8fbc85795140a690739dec3e6a9c4f1e
+    last_write_checksum: sha1:e1632479a760a7d057c57758c38b27d5f2c716bf
   src/models.rs:
     last_write_checksum: sha1:5c63bf389d2524b0825d6f2055b939cb3ea862ac
   src/models/errors.rs:
-    last_write_checksum: sha1:553dd5c93b1c8f841a82f0f795ad6aa38779fc83
+    last_write_checksum: sha1:0b67e50ea648aa001eab97af2fd22c8ee580917b
   src/models/operations.rs:
-    last_write_checksum: sha1:1bbf71f77924938504629621bd0f4b5d79ccee1e
+    last_write_checksum: sha1:c6bd7d921e2033326773e322c813ee431b6310b7
   src/models/shared.rs:
-    last_write_checksum: sha1:e899ba773df25892574aa5dbd04f2d2851d85c0a
+    last_write_checksum: sha1:c27e20fa3576e243c16e7cf8067965cf0020c621
   src/models/webhooks.rs:
-    last_write_checksum: sha1:214b784ef2449dfffb20b7e0e91836af5a3266f7
+    last_write_checksum: sha1:09fe054b3f2fe8e5f0014e40c94dfe81f5183c3b
   src/retries.rs:
-    last_write_checksum: sha1:b46cf915d38073b313acbc93855e8275eb5a2aac
+    last_write_checksum: sha1:a536562a8068bdf986a1c5ea070757f71b1aa965
   src/sdk.rs:
-    last_write_checksum: sha1:41abd012f63c3bc4f4482c64cffb9abf8febd294
+    last_write_checksum: sha1:154100c9c3ccd9820e03388434b221944bf27adb
   src/sdk/group_group.rs:
     last_write_checksum: sha1:c5dfbdbdf3d4536800b50d687016b9e7cddcb82a
   src/sdk/group_sub_group_empty_tail_group.rs:
@@ -79,13 +80,15 @@ trackedFiles:
   src/sdk/tag1_group.rs:
     last_write_checksum: sha1:4b647d4853565587678a5a8fb014a8beaac61669
   src/sdk/test_group_tag2_group.rs:
-    last_write_checksum: sha1:0604be7ddbe9c086e9ec296aeb51eea8e71b3aee
+    last_write_checksum: sha1:63ecbf80c0d93a0925e24ece2546be134859569d
   src/sdk/test_group_tag3_group.rs:
-    last_write_checksum: sha1:feb22d598c25a3fc7b38fe2a55a944175b69bbbf
+    last_write_checksum: sha1:f248469262f32690ec3976fafaa70de7cbe2dae7
   src/stream.rs:
-    last_write_checksum: sha1:01e83f1043105debfc8575fc8038f3de171a49f8
+    last_write_checksum: sha1:e1ccfd501390be88333f8c6802c2c8db42a3ccb7
+  src/types.rs:
+    last_write_checksum: sha1:5f8a6e07516726a572146a34e134c88ba22c675b
   src/utils.rs:
-    last_write_checksum: sha1:12ddb2ac5eaac0e014c6e133524b564e89a874ae
+    last_write_checksum: sha1:787be032f3cec55b5024d018a236de1b7d7d9274
 examples:
   _operation_with_leading_and_trailing_underscores_:
     speakeasy-default-operation-with-leading-and-trailing-underscores:

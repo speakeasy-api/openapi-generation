@@ -189,10 +189,22 @@ type Read<T> = for<'a> fn(
     reqwest::Response, Option<&'a mut serde_json::Value>,
 ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<T, Error>> + Send + 'a>>;
 
+/// A successful response with its decoded body and HTTP metadata.
+#[derive(Debug)]
+#[non_exhaustive]
+pub struct Response<T> {
+    /// The HTTP status returned by the server.
+    pub status: reqwest::StatusCode,
+    /// The response headers, including repeated values.
+    pub headers: reqwest::header::HeaderMap,
+    /// The decoded operation result.
+    pub body: T,
+}
+
 /// An operation that is ready to be sent.
 ///
-/// Nothing happens until [`send`](Call::send) is awaited. The other methods
-/// change how this one call is made, without affecting the SDK it came from.
+/// Await the call directly or use [`send`](Call::send) to send it. Options apply
+/// only to this call.
 #[must_use = "a call does nothing until it is sent"]
 pub struct Call<T, P = ()> {
     config: Arc<SdkConfiguration>,
@@ -268,11 +280,35 @@ impl<T, P> Call<T, P> {
         self
     }
 
+    async fn execute(self) -> Result<(reqwest::Response, Read<T>), Error> {
+        let (op, req) = (self.prepare)(self.options.server_url.as_deref())?;
+        let response = self.config.execute(&op, &self.options, req).await?;
+        Ok((response, self.read))
+    }
+
     /// Sends the request and decodes the response.
     pub async fn send(self) -> Result<T, Error> {
-        let (op, req) = (self.prepare)(self.options.server_url.as_deref())?;
-        let res = self.config.execute(&op, &self.options, req).await?;
-        (self.read)(res, None).await
+        let (response, read) = self.execute().await?;
+        read(response, None).await
+    }
+
+    /// Sends the request and returns the HTTP status and headers with the decoded body.
+    pub async fn send_with_response(self) -> Result<Response<T>, Error> {
+        let (response, read) = self.execute().await?;
+        Ok(Response {
+            status: response.status(),
+            headers: response.headers().clone(),
+            body: read(response, None).await?,
+        })
+    }
+}
+
+impl<T: 'static, P: Send + 'static> std::future::IntoFuture for Call<T, P> {
+    type Output = Result<T, Error>;
+    type IntoFuture = std::pin::Pin<Box<dyn std::future::Future<Output = Self::Output> + Send>>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(self.send())
     }
 }
 {{- if .Local.HasPagination }}
@@ -312,22 +348,30 @@ pub struct Paginated {
     pub(crate) kind: PageKind,
 }
 
-impl<T> Call<T, Paginated> {
-    /// Returns a [`Pager`] that fetches one page at a time, starting with the
-    /// page this call asks for. The options set on this call apply to every
-    /// page.
-    pub fn pages(self) -> Result<Pager<T>, Error> {
-        let (op, first) = (self.prepare)(self.options.server_url.as_deref())?;
-
-        Ok(Pager {
-            config: self.config,
-            op,
-            options: self.options,
-            request: first,
-            next: NextPage::First,
-            kind: self.pagination.kind,
-            read: self.read,
-        })
+impl<T: 'static> Call<T, Paginated> {
+    /// Fetches pages on demand, starting with the page this call asks for.
+    /// The options set on this call apply to every page.
+    pub fn pages(self) -> Pager<T> {
+        let initial = (self.prepare)(self.options.server_url.as_deref()).and_then(|(op, builder)| {
+            let request = builder.build().map_err(|err| Error::Validation(err.to_string()))?;
+            Ok(PageState {
+                config: self.config,
+                op,
+                options: self.options,
+                request,
+                next: NextPage::First,
+                kind: self.pagination.kind,
+                read: self.read,
+            })
+        });
+        Pager {
+            pending: Some(Box::pin(async move {
+                match initial {
+                    Ok(state) => state.step().await,
+                    Err(err) => (None, Err(err)),
+                }
+            })),
+        }
     }
 }
 
@@ -339,12 +383,18 @@ enum NextPage {
     Done,
 }
 
+type PageFuture<T> = std::pin::Pin<Box<dyn std::future::Future<Output = (Option<PageState<T>>, Result<T, Error>)> + Send>>;
+
 /// Fetches the pages of a paginated operation one at a time.
 pub struct Pager<T> {
+    pending: Option<PageFuture<T>>,
+}
+
+struct PageState<T> {
     config: Arc<SdkConfiguration>,
     op: OperationContext,
     options: CallOptions,
-    request: reqwest::RequestBuilder,
+    request: reqwest::Request,
     next: NextPage,
     kind: PageKind,
     read: Read<T>,
@@ -353,8 +403,7 @@ pub struct Pager<T> {
 impl<T> std::fmt::Debug for Pager<T> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Pager")
-            .field("operation", &self.op.id)
-            .field("finished", &matches!(self.next, NextPage::Done))
+            .field("finished", &self.pending.is_none())
             .finish_non_exhaustive()
     }
 }
@@ -439,15 +488,50 @@ fn set_page_input(
     Ok(())
 }
 
-impl<T> Pager<T> {
+impl<T: 'static> Pager<T> {
+    fn poll_page(&mut self, cx: &mut std::task::Context<'_>) -> std::task::Poll<Option<Result<T, Error>>> {
+        let Some(future) = self.pending.as_mut() else {
+            return std::task::Poll::Ready(None);
+        };
+        let (state, result) = std::task::ready!(future.as_mut().poll(cx));
+        self.pending = state.map(|state| Box::pin(state.step()) as PageFuture<T>);
+        std::task::Poll::Ready(Some(result))
+    }
+
+    /// Returns the next page or error, or `None` at the end. A failed fetch
+    /// can be retried by requesting the same page again.
+    pub async fn next(&mut self) -> Option<Result<T, Error>> {
+        std::future::poll_fn(|cx| self.poll_page(cx)).await
+    }
+
+    /// Returns the next page with errors in the outer `Result`.
+    pub async fn next_page(&mut self) -> Result<Option<T>, Error> {
+        self.next().await.transpose()
+    }
+}
+
+#[cfg(feature = "stream")]
+impl<T: 'static> futures_core::Stream for Pager<T> {
+    type Item = Result<T, Error>;
+
+    fn poll_next(self: std::pin::Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> std::task::Poll<Option<Self::Item>> {
+        self.get_mut().poll_page(cx)
+    }
+}
+
+impl<T> PageState<T> {
+    async fn step(mut self) -> (Option<Self>, Result<T, Error>) {
+        let page = self.fetch().await;
+        let next = (!matches!(self.next, NextPage::Done)).then_some(self);
+        (next, page)
+    }
+
     fn template(&self) -> Result<reqwest::Request, Error> {
         self.request
             .try_clone()
             .ok_or_else(|| {
                 Error::Validation("a request with a streamed body cannot be paginated".to_string())
-            })?
-            .build()
-            .map_err(|err| Error::Validation(err.to_string()))
+            })
     }
 
     fn after(&self, sent: &reqwest::Request, response_url: reqwest::Url, body: &serde_json::Value) -> NextPage {
@@ -526,10 +610,9 @@ impl<T> Pager<T> {
         }
     }
 
-    /// Returns the next page, or `None` once the last page has been returned.
-    pub async fn next_page(&mut self) -> Result<Option<T>, Error> {
+    async fn fetch(&mut self) -> Result<T, Error> {
         let request = match &self.next {
-            NextPage::Done => return Ok(None),
+            NextPage::Done => unreachable!("finished pagers have no pending fetch"),
             NextPage::First => self.template()?,
             NextPage::Inputs(inputs) => {
                 let mut request = self.template()?;
@@ -563,7 +646,7 @@ impl<T> Pager<T> {
         let page = (self.read)(res, Some(&mut body)).await?;
         self.next = self.after(&sent, response_url, &body);
 
-        Ok(Some(page))
+        Ok(page)
     }
 }
 {{- end }}

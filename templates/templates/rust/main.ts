@@ -21,6 +21,7 @@ function getJobs(): Job[] {
   const hasSecurity = (sdk.Security?.Type?.Fields ?? []).length > 0;
   const securityType = hasSecurity ? rustType(sdk.Security.Type) : "";
 
+  templateFile("types.rs.stmpl", "src/types.rs", {});
   templateFile("utils.rs.stmpl", "src/utils.rs", {});
   templateFile("retries.rs.stmpl", "src/retries.rs", {});
 

@@ -11,13 +11,16 @@ const rustReservedSDKTypeNames = new Set([
   "Hooks",
   "NextPage",
   "OperationContext",
+  "PageFuture",
   "PageInput",
+  "PageState",
   "PageKind",
   "Pager",
   "Paginated",
   "Prepare",
   "PreparedRequest",
   "Read",
+  "Response",
   "RetryConfig",
   "SdkConfiguration",
   "SdkInit",
@@ -26,16 +29,12 @@ const rustReservedSDKTypeNames = new Set([
 ]);
 
 function rustSDKTypeName(sdk: SDK, isMain: boolean): string {
-  const name = sanitizeClassName(
-    isMain
-      ? context.Global.Config.SDKName || sdk.Type.Name || "SDK"
-      : sdk.Type.Name,
-  );
   const mainName = sanitizeClassName(
     context.Global.Config.SDKName ||
       context.Global.AST.MainSDK.Type?.Name ||
-      "SDK",
-  );
+      "Sdk",
+  ).replace(/SDK(?=[A-Z0-9]|$)/g, "Sdk");
+  const name = isMain ? mainName : sanitizeClassName(sdk.Type.Name);
 
   if (
     rustReservedSDKTypeNames.has(name) ||
@@ -141,23 +140,32 @@ function getRustGlobals(sdk: SDK): RustGlobal[] {
   return (sdk.Globals?.Fields ?? []).map((field) => {
     const name = sanitizeFieldName(field.Name);
     const type = rustType(field.Type);
-    const isString = type === "String";
+    const stringValue = [
+      "String",
+      "crate::types::Date",
+      "crate::types::DateTime",
+      "crate::types::DecimalString",
+      "crate::types::Base64Bytes",
+    ].includes(type);
+    const converts = stringValue || type === "crate::types::Decimal";
     const bare = name.replace(/^r#/, "");
 
     return {
       Name: name,
       Setter: rustBuilderMethods.has(bare) ? `${bare}_global` : name,
       Type: type,
-      ArgType: isString ? "impl Into<String>" : type,
-      ArgConvert: isString ? ".into()" : "",
+      ArgType: converts ? `impl Into<${type}>` : type,
+      ArgConvert: converts ? ".into()" : "",
       Docs: rustDocComment(field.Comments, "    "),
       EnvVar:
         context.Global.Config.EnvVarPrefix &&
-        ["String", "bool", "i64", "i32", "f64", "f32"].includes(type)
+        (converts || ["bool", "i64", "i32", "f64", "f32"].includes(type))
           ? rustStringLiteral(templateGlobalEnvVars(field))
           : "",
-      EnvParse: isString
-        ? "Some(value)"
+      EnvParse: stringValue
+        ? type === "String"
+          ? "Some(value)"
+          : "Some(value.into())"
         : `${field.Type.Type}` === "boolean"
         ? "crate::utils::parse_bool(&value)"
         : "value.trim().parse().ok()",

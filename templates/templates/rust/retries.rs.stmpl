@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 
 /// Controls how failed requests are retried with exponential backoff.
 ///
-/// Start from [`RetryConfig::default`] and change the fields you need.
+/// Start from [`RetryConfig::default`] and chain the setters for the values you want to change.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub struct RetryConfig {
@@ -37,6 +37,48 @@ impl Default for RetryConfig {
 }
 
 impl RetryConfig {
+    /// Sets the delay before the first retry.
+    #[must_use]
+    pub fn with_initial_interval(mut self, initial_interval: Duration) -> Self {
+        self.initial_interval = initial_interval;
+        self
+    }
+
+    /// Sets the maximum delay between attempts.
+    #[must_use]
+    pub fn with_max_interval(mut self, max_interval: Duration) -> Self {
+        self.max_interval = max_interval;
+        self
+    }
+
+    /// Sets the exponential backoff factor.
+    #[must_use]
+    pub fn with_exponent(mut self, exponent: f64) -> Self {
+        self.exponent = exponent;
+        self
+    }
+
+    /// Sets the total time available for retries.
+    #[must_use]
+    pub fn with_max_elapsed_time(mut self, max_elapsed_time: Duration) -> Self {
+        self.max_elapsed_time = max_elapsed_time;
+        self
+    }
+
+    /// Sets the exact status codes and ranges that trigger retries.
+    #[must_use]
+    pub fn with_status_codes(mut self, status_codes: Vec<String>) -> Self {
+        self.status_codes = status_codes;
+        self
+    }
+
+    /// Enables or disables retries for connection failures and timeouts.
+    #[must_use]
+    pub fn with_retry_connection_errors(mut self, retry_connection_errors: bool) -> Self {
+        self.retry_connection_errors = retry_connection_errors;
+        self
+    }
+
     #[allow(dead_code)]
     pub(crate) fn backoff(
         initial_interval_ms: u64,

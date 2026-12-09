@@ -31,10 +31,8 @@ pub struct PostFileRequest {
 
 impl PostFileRequest {
     /// Creates a value from its required fields.
-    pub fn new(upload: impl Into<crate::models::shared::File>) -> Self {
-        Self {
-            upload: upload.into(),
-        }
+    pub fn new(upload: crate::models::shared::File) -> Self {
+        Self { upload }
     }
 }
 
@@ -45,6 +43,18 @@ impl PostFileRequest {
 pub enum OneOfWithUnionDescription {
     ExhaustiveObject(crate::models::shared::ExhaustiveObject),
     SimpleObject(crate::models::shared::SimpleObject),
+}
+
+impl ::std::convert::From<crate::models::shared::ExhaustiveObject> for OneOfWithUnionDescription {
+    fn from(value: crate::models::shared::ExhaustiveObject) -> Self {
+        Self::ExhaustiveObject(value)
+    }
+}
+
+impl ::std::convert::From<crate::models::shared::SimpleObject> for OneOfWithUnionDescription {
+    fn from(value: crate::models::shared::SimpleObject) -> Self {
+        Self::SimpleObject(value)
+    }
 }
 
 impl<'de> Deserialize<'de> for OneOfWithUnionDescription {
@@ -102,8 +112,8 @@ impl SimpleAllOf {
     }
 
     /// Sets `bool`.
-    pub fn with_bool(mut self, value: impl Into<bool>) -> Self {
-        self.bool = Some(value.into());
+    pub fn with_bool(mut self, value: bool) -> Self {
+        self.bool = Some(value);
         self
     }
 }
@@ -244,20 +254,17 @@ impl GetPolymorphismResponseBody {
     }
 
     /// Sets `simple_all_of`.
-    pub fn with_simple_all_of(
-        mut self,
-        value: impl Into<crate::models::operations::SimpleAllOf>,
-    ) -> Self {
-        self.simple_all_of = Some(value.into());
+    pub fn with_simple_all_of(mut self, value: crate::models::operations::SimpleAllOf) -> Self {
+        self.simple_all_of = Some(value);
         self
     }
 
     /// Sets `all_of_with_factored_out_properties`.
     pub fn with_all_of_with_factored_out_properties(
         mut self,
-        value: impl Into<crate::models::operations::AllOfWithFactoredOutProperties>,
+        value: crate::models::operations::AllOfWithFactoredOutProperties,
     ) -> Self {
-        self.all_of_with_factored_out_properties = Some(value.into());
+        self.all_of_with_factored_out_properties = Some(value);
         self
     }
 
@@ -288,8 +295,8 @@ pub struct GetUnionErrorsRequest {
 
 impl GetUnionErrorsRequest {
     /// Creates a value from its required fields.
-    pub fn new(page: impl Into<i64>) -> Self {
-        Self { page: page.into() }
+    pub fn new(page: i64) -> Self {
+        Self { page }
     }
 }
 
@@ -300,6 +307,22 @@ impl GetUnionErrorsRequest {
 pub enum GetUnionErrorsClientErrorResponseBody {
     TaggedError1(crate::models::shared::TaggedError1),
     TaggedError2(crate::models::shared::TaggedError2),
+}
+
+impl ::std::convert::From<crate::models::shared::TaggedError1>
+    for GetUnionErrorsClientErrorResponseBody
+{
+    fn from(value: crate::models::shared::TaggedError1) -> Self {
+        Self::TaggedError1(value)
+    }
+}
+
+impl ::std::convert::From<crate::models::shared::TaggedError2>
+    for GetUnionErrorsClientErrorResponseBody
+{
+    fn from(value: crate::models::shared::TaggedError2) -> Self {
+        Self::TaggedError2(value)
+    }
 }
 
 impl<'de> Deserialize<'de> for GetUnionErrorsClientErrorResponseBody {
@@ -332,6 +355,22 @@ impl<'de> Deserialize<'de> for GetUnionErrorsClientErrorResponseBody {
 pub enum GetUnionErrorsInternalServerErrorResponseBody {
     ErrorType1(crate::models::shared::ErrorType1),
     ErrorType2(crate::models::shared::ErrorType2),
+}
+
+impl ::std::convert::From<crate::models::shared::ErrorType1>
+    for GetUnionErrorsInternalServerErrorResponseBody
+{
+    fn from(value: crate::models::shared::ErrorType1) -> Self {
+        Self::ErrorType1(value)
+    }
+}
+
+impl ::std::convert::From<crate::models::shared::ErrorType2>
+    for GetUnionErrorsInternalServerErrorResponseBody
+{
+    fn from(value: crate::models::shared::ErrorType2) -> Self {
+        Self::ErrorType2(value)
+    }
 }
 
 impl<'de> Deserialize<'de> for GetUnionErrorsInternalServerErrorResponseBody {
@@ -374,10 +413,8 @@ pub struct GetUnionErrorsResponseBody {
 
 impl GetUnionErrorsResponseBody {
     /// Creates a value from its required fields.
-    pub fn new(pages: impl Into<Vec<String>>) -> Self {
-        Self {
-            pages: pages.into(),
-        }
+    pub fn new(pages: Vec<String>) -> Self {
+        Self { pages }
     }
 }
 
@@ -470,8 +507,8 @@ impl GetFullyFlattenedRequestRequestBody {
     }
 
     /// Sets `emoji`.
-    pub fn with_emoji(mut self, value: impl Into<crate::models::operations::Emoji>) -> Self {
-        self.emoji = Some(value.into());
+    pub fn with_emoji(mut self, value: crate::models::operations::Emoji) -> Self {
+        self.emoji = Some(value);
         self
     }
 
@@ -482,14 +519,14 @@ impl GetFullyFlattenedRequestRequestBody {
     }
 
     /// Sets `reply`.
-    pub fn with_reply(mut self, value: impl Into<bool>) -> Self {
-        self.reply = Some(value.into());
+    pub fn with_reply(mut self, value: bool) -> Self {
+        self.reply = Some(value);
         self
     }
 
     /// Sets `private`.
-    pub fn with_private(mut self, value: impl Into<bool>) -> Self {
-        self.private = Some(value.into());
+    pub fn with_private(mut self, value: bool) -> Self {
+        self.private = Some(value);
         self
     }
 }
@@ -504,20 +541,28 @@ pub struct GetFullyFlattenedRequestRequest {
 
 impl GetFullyFlattenedRequestRequest {
     /// Creates a value from its required fields.
+    #[inline]
     pub fn new(
         lang: impl Into<String>,
-        request_body: impl Into<crate::models::operations::GetFullyFlattenedRequestRequestBody>,
+        request_body: crate::models::operations::GetFullyFlattenedRequestRequestBody,
+    ) -> Self {
+        Self::new_inner(lang.into(), request_body)
+    }
+
+    fn new_inner(
+        lang: String,
+        request_body: crate::models::operations::GetFullyFlattenedRequestRequestBody,
     ) -> Self {
         Self {
-            lang: lang.into(),
+            lang,
             max_length: None,
-            request_body: request_body.into(),
+            request_body,
         }
     }
 
     /// Sets `max_length`.
-    pub fn with_max_length(mut self, value: impl Into<i64>) -> Self {
-        self.max_length = Some(value.into());
+    pub fn with_max_length(mut self, value: i64) -> Self {
+        self.max_length = Some(value);
         self
     }
 }
@@ -532,16 +577,16 @@ pub struct CreateWithUnionRequest {
 
 impl CreateWithUnionRequest {
     /// Creates a value from its required fields.
-    pub fn new(shape_request: impl Into<crate::models::shared::ShapeRequest>) -> Self {
+    pub fn new(shape_request: crate::models::shared::ShapeRequest) -> Self {
         Self {
             dry_run: None,
-            shape_request: shape_request.into(),
+            shape_request,
         }
     }
 
     /// Sets `dry_run`.
-    pub fn with_dry_run(mut self, value: impl Into<bool>) -> Self {
-        self.dry_run = Some(value.into());
+    pub fn with_dry_run(mut self, value: bool) -> Self {
+        self.dry_run = Some(value);
         self
     }
 }
@@ -601,13 +646,21 @@ pub struct TestEndpointRequest {
 
 impl TestEndpointRequest {
     /// Creates a value from its required fields.
+    #[inline]
     pub fn new(
         test_name: impl Into<String>,
-        request_body: impl Into<crate::models::operations::TestEndpointRequestBody>,
+        request_body: crate::models::operations::TestEndpointRequestBody,
+    ) -> Self {
+        Self::new_inner(test_name.into(), request_body)
+    }
+
+    fn new_inner(
+        test_name: String,
+        request_body: crate::models::operations::TestEndpointRequestBody,
     ) -> Self {
         Self {
-            test_name: test_name.into(),
-            request_body: request_body.into(),
+            test_name,
+            request_body,
         }
     }
 }
@@ -634,11 +687,13 @@ pub struct UpdateUserRequest {
 
 impl UpdateUserRequest {
     /// Creates a value from its required fields.
-    pub fn new(id: impl Into<String>, user: impl Into<crate::models::shared::User>) -> Self {
-        Self {
-            id: id.into(),
-            user: user.into(),
-        }
+    #[inline]
+    pub fn new(id: impl Into<String>, user: crate::models::shared::User) -> Self {
+        Self::new_inner(id.into(), user)
+    }
+
+    fn new_inner(id: String, user: crate::models::shared::User) -> Self {
+        Self { id, user }
     }
 }
 
@@ -680,7 +735,7 @@ pub struct ValidateResponseBody {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(rename = "lastLogin", default, skip_serializing_if = "Option::is_none")]
-    pub last_login: Option<String>,
+    pub last_login: Option<crate::types::DateTime>,
 }
 
 impl ValidateResponseBody {
@@ -694,8 +749,8 @@ impl ValidateResponseBody {
     }
 
     /// Sets `valid`.
-    pub fn with_valid(mut self, value: impl Into<bool>) -> Self {
-        self.valid = Some(value.into());
+    pub fn with_valid(mut self, value: bool) -> Self {
+        self.valid = Some(value);
         self
     }
 
@@ -706,7 +761,7 @@ impl ValidateResponseBody {
     }
 
     /// Sets `last_login`.
-    pub fn with_last_login(mut self, value: impl Into<String>) -> Self {
+    pub fn with_last_login(mut self, value: impl Into<crate::types::DateTime>) -> Self {
         self.last_login = Some(value.into());
         self
     }
@@ -718,6 +773,18 @@ impl ValidateResponseBody {
 pub enum ChatRequest {
     ChatModelRequest(crate::models::shared::ChatModelRequest),
     ChatAgentRequest(crate::models::shared::ChatAgentRequest),
+}
+
+impl ::std::convert::From<crate::models::shared::ChatModelRequest> for ChatRequest {
+    fn from(value: crate::models::shared::ChatModelRequest) -> Self {
+        Self::ChatModelRequest(value)
+    }
+}
+
+impl ::std::convert::From<crate::models::shared::ChatAgentRequest> for ChatRequest {
+    fn from(value: crate::models::shared::ChatAgentRequest) -> Self {
+        Self::ChatAgentRequest(value)
+    }
 }
 
 impl<'de> Deserialize<'de> for ChatRequest {
@@ -778,8 +845,8 @@ pub struct ChatStream {
 
 impl ChatStream {
     /// Creates a value from its required fields.
-    pub fn new(data: impl Into<crate::models::operations::Data>) -> Self {
-        Self { data: data.into() }
+    pub fn new(data: crate::models::operations::Data) -> Self {
+        Self { data }
     }
 }
 
@@ -1080,21 +1147,29 @@ pub struct TestEnumFormatsRequest {
     pub integer_partial_map_format: crate::models::operations::IntegerPartialMapFormat,
 }
 
+/// The required fields for [`TestEnumFormatsRequest::new`].
+pub struct TestEnumFormatsRequestParams {
+    /// String enum with x-speakeasy-enums as array (full coverage)
+    pub string_array_format: crate::models::operations::StringArrayFormat,
+    /// String enum with x-speakeasy-enums as map (full coverage)
+    pub string_map_format: crate::models::operations::StringMapFormat,
+    /// String enum with x-speakeasy-enums as map (partial coverage)
+    pub string_partial_map_format: crate::models::operations::StringPartialMapFormat,
+    /// Integer enum with x-speakeasy-enums as map (full coverage)
+    pub integer_map_format: crate::models::operations::IntegerMapFormat,
+    /// Integer enum with x-speakeasy-enums as map (partial coverage)
+    pub integer_partial_map_format: crate::models::operations::IntegerPartialMapFormat,
+}
+
 impl TestEnumFormatsRequest {
     /// Creates a value from its required fields.
-    pub fn new(
-        string_array_format: impl Into<crate::models::operations::StringArrayFormat>,
-        string_map_format: impl Into<crate::models::operations::StringMapFormat>,
-        string_partial_map_format: impl Into<crate::models::operations::StringPartialMapFormat>,
-        integer_map_format: impl Into<crate::models::operations::IntegerMapFormat>,
-        integer_partial_map_format: impl Into<crate::models::operations::IntegerPartialMapFormat>,
-    ) -> Self {
+    pub fn new(params: TestEnumFormatsRequestParams) -> Self {
         Self {
-            string_array_format: string_array_format.into(),
-            string_map_format: string_map_format.into(),
-            string_partial_map_format: string_partial_map_format.into(),
-            integer_map_format: integer_map_format.into(),
-            integer_partial_map_format: integer_partial_map_format.into(),
+            string_array_format: params.string_array_format,
+            string_map_format: params.string_map_format,
+            string_partial_map_format: params.string_partial_map_format,
+            integer_map_format: params.integer_map_format,
+            integer_partial_map_format: params.integer_partial_map_format,
         }
     }
 }
@@ -1119,7 +1194,7 @@ impl TestEnumFormatsResponseBody {
 #[non_exhaustive]
 pub struct BinaryAndStringUploadRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub binary: Option<String>,
+    pub binary: Option<crate::types::Base64Bytes>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub string: Option<String>,
 }
@@ -1134,7 +1209,7 @@ impl BinaryAndStringUploadRequest {
     }
 
     /// Sets `binary`.
-    pub fn with_binary(mut self, value: impl Into<String>) -> Self {
+    pub fn with_binary(mut self, value: impl Into<crate::types::Base64Bytes>) -> Self {
         self.binary = Some(value.into());
         self
     }
@@ -1153,6 +1228,18 @@ impl BinaryAndStringUploadRequest {
 pub enum GetErrorInUnionResponseBody {
     Error(crate::models::shared::Error),
     TaggedError1(crate::models::shared::TaggedError1),
+}
+
+impl ::std::convert::From<crate::models::shared::Error> for GetErrorInUnionResponseBody {
+    fn from(value: crate::models::shared::Error) -> Self {
+        Self::Error(value)
+    }
+}
+
+impl ::std::convert::From<crate::models::shared::TaggedError1> for GetErrorInUnionResponseBody {
+    fn from(value: crate::models::shared::TaggedError1) -> Self {
+        Self::TaggedError1(value)
+    }
 }
 
 impl<'de> Deserialize<'de> for GetErrorInUnionResponseBody {
@@ -1211,10 +1298,8 @@ pub struct GetEmptyObjectErrorResponseBody {
 
 impl GetEmptyObjectErrorResponseBody {
     /// Creates a value from its required fields.
-    pub fn new(success: impl Into<bool>) -> Self {
-        Self {
-            success: success.into(),
-        }
+    pub fn new(success: bool) -> Self {
+        Self { success }
     }
 }
 
@@ -1227,13 +1312,21 @@ pub struct ParenthesesInPathAllowedRequest {
 
 impl ParenthesesInPathAllowedRequest {
     /// Creates a value from its required fields.
+    #[inline]
     pub fn new(
         id: impl Into<String>,
-        template_braces_test: impl Into<crate::models::shared::TemplateBracesTest>,
+        template_braces_test: crate::models::shared::TemplateBracesTest,
+    ) -> Self {
+        Self::new_inner(id.into(), template_braces_test)
+    }
+
+    fn new_inner(
+        id: String,
+        template_braces_test: crate::models::shared::TemplateBracesTest,
     ) -> Self {
         Self {
-            id: id.into(),
-            template_braces_test: template_braces_test.into(),
+            id,
+            template_braces_test,
         }
     }
 }
@@ -1301,9 +1394,9 @@ impl RenderAssetRequest {
     /// Sets `output_modalities`.
     pub fn with_output_modalities(
         mut self,
-        value: impl Into<Vec<crate::models::operations::OutputModality>>,
+        value: Vec<crate::models::operations::OutputModality>,
     ) -> Self {
-        self.output_modalities = Some(value.into());
+        self.output_modalities = Some(value);
         self
     }
 }
@@ -1318,8 +1411,8 @@ pub struct AssetStream {
 
 impl AssetStream {
     /// Creates a value from its required fields.
-    pub fn new(data: impl Into<crate::models::shared::AssetResult>) -> Self {
-        Self { data: data.into() }
+    pub fn new(data: crate::models::shared::AssetResult) -> Self {
+        Self { data }
     }
 }
 
@@ -1340,8 +1433,8 @@ impl GetAssetRequest {
     }
 
     /// Sets `stream`.
-    pub fn with_stream(mut self, value: impl Into<bool>) -> Self {
-        self.stream = Some(value.into());
+    pub fn with_stream(mut self, value: bool) -> Self {
+        self.stream = Some(value);
         self
     }
 }
@@ -1356,8 +1449,8 @@ pub struct AssetStatusStream {
 
 impl AssetStatusStream {
     /// Creates a value from its required fields.
-    pub fn new(data: impl Into<crate::models::shared::AssetResult>) -> Self {
-        Self { data: data.into() }
+    pub fn new(data: crate::models::shared::AssetResult) -> Self {
+        Self { data }
     }
 }
 
@@ -1384,12 +1477,18 @@ pub struct GetErrorOnlyExampleResponseBody {
     pub status: Option<String>,
 }
 
+/// The required fields for [`GetErrorOnlyExampleResponseBody::new`].
+pub struct GetErrorOnlyExampleResponseBodyParams {
+    pub id: String,
+    pub name: String,
+}
+
 impl GetErrorOnlyExampleResponseBody {
     /// Creates a value from its required fields.
-    pub fn new(id: impl Into<String>, name: impl Into<String>) -> Self {
+    pub fn new(params: GetErrorOnlyExampleResponseBodyParams) -> Self {
         Self {
-            id: id.into(),
-            name: name.into(),
+            id: params.id,
+            name: params.name,
             status: None,
         }
     }
@@ -1500,16 +1599,25 @@ pub struct ListTest1Request {
 #[cfg(feature = "tag1")]
 impl ListTest1Request {
     /// Creates a value from its required fields.
+    #[inline]
     pub fn new(
-        page: impl Into<i64>,
-        query_param2: impl Into<crate::models::operations::QueryParam2>,
+        page: i64,
+        query_param2: crate::models::operations::QueryParam2,
         header_param1: impl Into<String>,
     ) -> Self {
+        Self::new_inner(page, query_param2, header_param1.into())
+    }
+
+    fn new_inner(
+        page: i64,
+        query_param2: crate::models::operations::QueryParam2,
+        header_param1: String,
+    ) -> Self {
         Self {
-            page: page.into(),
+            page,
             query_param1: None,
-            query_param2: query_param2.into(),
-            header_param1: header_param1.into(),
+            query_param2,
+            header_param1,
         }
     }
 
@@ -1554,19 +1662,19 @@ pub struct ListTest1ResponseBody {
 impl ListTest1ResponseBody {
     /// Creates a value from its required fields.
     pub fn new(
-        result_array: impl Into<Vec<crate::models::operations::ResultArray>>,
-        total_count: impl Into<i64>,
+        result_array: Vec<crate::models::operations::ResultArray>,
+        total_count: i64,
     ) -> Self {
         Self {
-            result_array: result_array.into(),
-            total_count: total_count.into(),
+            result_array,
+            total_count,
             r#type: None,
         }
     }
 
     /// Sets `r#type`.
-    pub fn with_type(mut self, value: impl Into<crate::models::shared::Enum>) -> Self {
-        self.r#type = Some(value.into());
+    pub fn with_type(mut self, value: crate::models::shared::Enum) -> Self {
+        self.r#type = Some(value);
         self
     }
 }
@@ -1577,17 +1685,19 @@ impl ListTest1ResponseBody {
 pub struct File {
     #[serde(rename = "fileName")]
     pub file_name: String,
-    pub content: Vec<u8>,
+    pub content: crate::types::Binary,
 }
 
 #[cfg(feature = "tag1")]
 impl File {
     /// Creates a value from its required fields.
-    pub fn new(file_name: impl Into<String>, content: impl Into<Vec<u8>>) -> Self {
-        Self {
-            file_name: file_name.into(),
-            content: content.into(),
-        }
+    #[inline]
+    pub fn new(file_name: impl Into<String>, content: impl Into<crate::types::Binary>) -> Self {
+        Self::new_inner(file_name.into(), content.into())
+    }
+
+    fn new_inner(file_name: String, content: crate::types::Binary) -> Self {
+        Self { file_name, content }
     }
 }
 
@@ -1597,17 +1707,19 @@ impl File {
 pub struct Attachment {
     #[serde(rename = "fileName")]
     pub file_name: String,
-    pub content: Vec<u8>,
+    pub content: crate::types::Binary,
 }
 
 #[cfg(feature = "tag1")]
 impl Attachment {
     /// Creates a value from its required fields.
-    pub fn new(file_name: impl Into<String>, content: impl Into<Vec<u8>>) -> Self {
-        Self {
-            file_name: file_name.into(),
-            content: content.into(),
-        }
+    #[inline]
+    pub fn new(file_name: impl Into<String>, content: impl Into<crate::types::Binary>) -> Self {
+        Self::new_inner(file_name.into(), content.into())
+    }
+
+    fn new_inner(file_name: String, content: crate::types::Binary) -> Self {
+        Self { file_name, content }
     }
 }
 
@@ -1648,8 +1760,8 @@ impl Metadata {
     }
 
     /// Sets `tags`.
-    pub fn with_tags(mut self, value: impl Into<Vec<String>>) -> Self {
-        self.tags = Some(value.into());
+    pub fn with_tags(mut self, value: Vec<String>) -> Self {
+        self.tags = Some(value);
         self
     }
 }
@@ -1681,9 +1793,9 @@ pub struct PostFileWithEncodingRequest {
 #[cfg(feature = "tag1")]
 impl PostFileWithEncodingRequest {
     /// Creates a value from its required fields.
-    pub fn new(file: impl Into<crate::models::operations::File>) -> Self {
+    pub fn new(file: crate::models::operations::File) -> Self {
         Self {
-            file: file.into(),
+            file,
             attachment: None,
             file_name: None,
             file_purpose: None,
@@ -1692,11 +1804,8 @@ impl PostFileWithEncodingRequest {
     }
 
     /// Sets `attachment`.
-    pub fn with_attachment(
-        mut self,
-        value: impl Into<crate::models::operations::Attachment>,
-    ) -> Self {
-        self.attachment = Some(value.into());
+    pub fn with_attachment(mut self, value: crate::models::operations::Attachment) -> Self {
+        self.attachment = Some(value);
         self
     }
 
@@ -1713,8 +1822,8 @@ impl PostFileWithEncodingRequest {
     }
 
     /// Sets `metadata`.
-    pub fn with_metadata(mut self, value: impl Into<crate::models::operations::Metadata>) -> Self {
-        self.metadata = Some(value.into());
+    pub fn with_metadata(mut self, value: crate::models::operations::Metadata) -> Self {
+        self.metadata = Some(value);
         self
     }
 }
@@ -1740,10 +1849,15 @@ pub struct PostFileWithEncodingResponseBody {
 #[cfg(feature = "tag1")]
 impl PostFileWithEncodingResponseBody {
     /// Creates a value from its required fields.
-    pub fn new(file_name: impl Into<String>, size: impl Into<i64>) -> Self {
+    #[inline]
+    pub fn new(file_name: impl Into<String>, size: i64) -> Self {
+        Self::new_inner(file_name.into(), size)
+    }
+
+    fn new_inner(file_name: String, size: i64) -> Self {
         Self {
-            file_name: file_name.into(),
-            size: size.into(),
+            file_name,
+            size,
             content_type: None,
             metadata: None,
         }
@@ -1758,9 +1872,9 @@ impl PostFileWithEncodingResponseBody {
     /// Sets `metadata`.
     pub fn with_metadata(
         mut self,
-        value: impl Into<std::collections::HashMap<String, serde_json::Value>>,
+        value: std::collections::HashMap<String, serde_json::Value>,
     ) -> Self {
-        self.metadata = Some(value.into());
+        self.metadata = Some(value);
         self
     }
 }
@@ -1777,11 +1891,11 @@ pub struct PostTest2Request {
 #[cfg(any(feature = "test-group-tag2", feature = "test-group-tag3"))]
 impl PostTest2Request {
     /// Creates a value from its required fields.
-    pub fn new(test2_request: impl Into<crate::models::shared::Test2Request>) -> Self {
+    pub fn new(test2_request: crate::models::shared::Test2Request) -> Self {
         Self {
             deprecated_query_param1: None,
             deprecated_query_param2: None,
-            test2_request: test2_request.into(),
+            test2_request,
         }
     }
 
@@ -1815,12 +1929,12 @@ pub struct GetPetOwnersResponseBody {
 impl GetPetOwnersResponseBody {
     /// Creates a value from its required fields.
     pub fn new(
-        foo_pet_owner: impl Into<crate::models::shared::PetOwner>,
-        bar_pet_owner: impl Into<crate::models::shared::PetOwner>,
+        foo_pet_owner: crate::models::shared::PetOwner,
+        bar_pet_owner: crate::models::shared::PetOwner,
     ) -> Self {
         Self {
-            foo_pet_owner: foo_pet_owner.into(),
-            bar_pet_owner: bar_pet_owner.into(),
+            foo_pet_owner,
+            bar_pet_owner,
         }
     }
 }

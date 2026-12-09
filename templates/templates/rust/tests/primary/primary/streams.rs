@@ -1,6 +1,6 @@
 use crate::support::{httpbin_url, record_test, serve, Canned};
 use openapi::models::operations;
-use openapi::SDK;
+use openapi::Sdk;
 
 #[tokio::test]
 async fn jsonl_yields_short_first_record_while_the_connection_is_open() {
@@ -21,7 +21,7 @@ async fn jsonl_yields_short_first_record_while_the_connection_is_open() {
         socket.write_all(response.as_bytes()).await.unwrap();
         std::future::pending::<()>().await;
     });
-    let sdk = SDK::builder().server_url(url).build().unwrap();
+    let sdk = Sdk::builder().server_url(url).build().unwrap();
     let mut lines = sdk.jsonl().jsonl_numbers().send().await.unwrap();
     let item = tokio::time::timeout(Duration::from_secs(2), lines.next()).await;
     server.abort();
@@ -35,7 +35,7 @@ async fn jsonl_yields_short_first_record_while_the_connection_is_open() {
 async fn event_stream_json_data() {
     record_test("event-stream-json-data");
 
-    let sdk = SDK::builder().server_url(httpbin_url()).build().unwrap();
+    let sdk = Sdk::builder().server_url(httpbin_url()).build().unwrap();
 
     let mut events = sdk.eventstreams().json().send().await.unwrap();
     let mut contents = Vec::new();
@@ -51,7 +51,7 @@ async fn event_stream_json_data() {
 async fn event_stream_text_data() {
     record_test("event-stream-text-data");
 
-    let sdk = SDK::builder().server_url(httpbin_url()).build().unwrap();
+    let sdk = Sdk::builder().server_url(httpbin_url()).build().unwrap();
 
     let mut events = sdk.eventstreams().text().send().await.unwrap();
     let mut contents = Vec::new();
@@ -67,7 +67,7 @@ async fn event_stream_text_data() {
 async fn event_stream_multiline_data() {
     record_test("event-stream-multiline-data");
 
-    let sdk = SDK::builder().server_url(httpbin_url()).build().unwrap();
+    let sdk = Sdk::builder().server_url(httpbin_url()).build().unwrap();
 
     let mut events = sdk.eventstreams().multiline().send().await.unwrap();
 
@@ -79,7 +79,7 @@ async fn event_stream_multiline_data() {
 async fn event_stream_chat_skip_sentinel() {
     record_test("event-stream-chat-skip-sentinel");
 
-    let sdk = SDK::builder().server_url(httpbin_url()).build().unwrap();
+    let sdk = Sdk::builder().server_url(httpbin_url()).build().unwrap();
 
     let mut events = sdk
         .eventstreams()
@@ -101,7 +101,7 @@ async fn event_stream_chat_skip_sentinel() {
 async fn jsonl_stream_data() {
     record_test("jsonl-stream-data-envelope-http-responses");
 
-    let sdk = SDK::builder().server_url(httpbin_url()).build().unwrap();
+    let sdk = Sdk::builder().server_url(httpbin_url()).build().unwrap();
 
     let mut lines = sdk.jsonl().jsonl_stream().send().await.unwrap();
 
@@ -120,7 +120,7 @@ async fn jsonl_stream_data() {
 async fn event_stream_truncated_before_sentinel() {
     record_test("event-stream-truncated-before-sentinel");
 
-    let sdk = SDK::builder().build().unwrap();
+    let sdk = Sdk::builder().build().unwrap();
     let first = "data: {\"content\":\"hello\"}\n\n";
     for (tail, complete) in [
         ("", false),
@@ -156,7 +156,7 @@ async fn event_stream_truncated_before_sentinel() {
 
 #[tokio::test]
 async fn streams_without_a_sentinel_flush_the_last_item_at_eof() {
-    let sdk = SDK::builder().build().unwrap();
+    let sdk = Sdk::builder().build().unwrap();
     let (base, _) = serve(vec![
         Canned::json(200, "data: tail").header("content-type", "text/event-stream"),
         Canned::json(200, r#"{"name":"tail"}"#).header("content-type", "application/x-ndjson"),
@@ -176,7 +176,6 @@ async fn streams_without_a_sentinel_flush_the_last_item_at_eof() {
         .jsonl()
         .jsonl_stream()
         .server_url(base)
-        .send()
         .await
         .unwrap();
     assert_eq!(
@@ -184,4 +183,60 @@ async fn streams_without_a_sentinel_flush_the_last_item_at_eof() {
         Some("tail")
     );
     assert!(lines.next().await.is_none());
+}
+
+#[cfg(feature = "stream")]
+#[tokio::test]
+async fn event_stream_resumes_a_partial_frame_after_a_cancelled_trait_poll() {
+    use futures_core::Stream;
+    use std::future::poll_fn;
+    use std::pin::Pin;
+    use std::time::Duration;
+    use tokio::io::AsyncWriteExt;
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    let sdk = Sdk::builder().build().unwrap();
+    let (response, mut socket) = tokio::join!(
+        sdk.jsonl()
+            .jsonl_numbers()
+            .server_url(url)
+            .send_with_response(),
+        async {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            crate::support::read_request(&mut socket).await;
+            socket.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: application/x-ndjson\r\nContent-Length: 9\r\nX-Request-Id: example\r\n\r\n1").await.unwrap();
+            socket
+        }
+    );
+    let response = response.unwrap();
+    assert_eq!(response.headers["x-request-id"], "example");
+    let mut lines = response.body;
+    assert!(
+        tokio::time::timeout(
+            Duration::from_millis(20),
+            poll_fn(|cx| Pin::new(&mut lines).poll_next(cx))
+        )
+        .await
+        .is_err()
+    );
+    socket.write_all(b"2\nbad\n3\n").await.unwrap();
+    assert_eq!(lines.next().await.unwrap().unwrap(), 12);
+    assert!(matches!(
+        poll_fn(|cx| Pin::new(&mut lines).poll_next(cx)).await,
+        Some(Err(openapi::Error::Decode { .. }))
+    ));
+    assert_eq!(
+        poll_fn(|cx| Pin::new(&mut lines).poll_next(cx))
+            .await
+            .unwrap()
+            .unwrap(),
+        3
+    );
+    assert!(lines.next().await.is_none());
+    assert!(
+        poll_fn(|cx| Pin::new(&mut lines).poll_next(cx))
+            .await
+            .is_none()
+    );
 }

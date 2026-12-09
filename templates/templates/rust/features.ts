@@ -1,6 +1,7 @@
 //@ts-ignore
 const supportedFeatures = {
   core: "0.1.0",
+  decimal: "0.1.0",
   globalSecurity: "0.1.0",
   globalServerURLs: "0.1.0",
   methodServerURLs: "0.1.0",
@@ -40,7 +41,6 @@ const ignoredFeatures = [
   "bigint",
   "callbacks",
   "constsAndDefaults",
-  "decimal",
   "devContainers",
   "disallowCircularRefs",
   "docs",

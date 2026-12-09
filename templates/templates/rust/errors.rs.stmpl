@@ -98,13 +98,12 @@ impl ApiError {
 /// The documented error models an [`ApiError`] can carry.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
-#[allow(clippy::large_enum_variant)]
 pub enum ErrorData {
 {{- range .Local.ErrorTypes }}
 {{- if .Gate }}
     {{ .Gate }}
 {{- end }}
-    {{ .Variant }}({{ .Type }}),
+    {{ .Variant }}(Box<{{ .Type }}>),
 {{- end }}
 }
 
@@ -117,7 +116,7 @@ pub(crate) type ErrorMapping = (&'static [&'static str], ErrorDecoder);
 {{ .Gate }}
 {{- end }}
 pub(crate) fn {{ .Decoder }}(body: &[u8]) -> Option<ErrorData> {
-    serde_json::from_slice(body).ok().map(ErrorData::{{ .Variant }})
+    serde_json::from_slice(body).ok().map(Box::new).map(ErrorData::{{ .Variant }})
 }
 {{ end }}
 impl fmt::Display for Error {
@@ -171,6 +170,28 @@ impl std::error::Error for Error {
 }
 
 impl Error {
+    /// The HTTP status of a server response, including responses that failed to decode.
+    pub fn status(&self) -> Option<u16> {
+        match self {
+            Self::Api(err) => Some(err.status),
+            Self::UnexpectedResponse { status, .. } | Self::Decode { status, .. } => Some(*status),
+            _ => None,
+        }
+    }
+
+    /// The API error returned by the server, if present.
+    pub fn api(&self) -> Option<&ApiError> {
+        match self {
+            Self::Api(err) => Some(err),
+            _ => None,
+        }
+    }
+
+    /// Whether the HTTP transport timed out.
+    pub fn is_timeout(&self) -> bool {
+        matches!(self, Self::Transport(err) if err.is_timeout())
+    }
+
     pub(crate) fn transport(err: reqwest::Error) -> Self {
         let kind = if err.is_timeout() {
             TransportErrorKind::Timeout

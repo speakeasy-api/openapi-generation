@@ -1,10 +1,10 @@
-use crate::support::{record_test, request_header, serve, Canned};
+use crate::support::{Canned, record_test, request_header, serve};
 use openapi::models::operations::{
     FlattenedEnvelopeUnionPaginationResponseRequest,
     FlattenedEnvelopeUnionPaginationResponseResponse as PageResponse,
     ResponseBodyOptionalGetResponse,
 };
-use openapi::{Error, SDK};
+use openapi::{Error, Sdk};
 
 #[tokio::test]
 async fn default_json_response_preserves_null_and_yields_to_explicit_status() {
@@ -15,15 +15,18 @@ async fn default_json_response_preserves_null_and_yields_to_explicit_status() {
         Canned::json(400, r#""invalid""#),
     ])
     .await;
-    let sdk = SDK::builder().build().unwrap();
+    let sdk = Sdk::builder().build().unwrap();
     let call = || {
         sdk.response_bodies()
             .default_nullable_response()
             .server_url(&url)
     };
-    assert_eq!(call().send().await.unwrap(), Some(Some("created".into())));
-    assert_eq!(call().send().await.unwrap(), Some(None));
-    assert_eq!(call().send().await.unwrap(), None);
+    assert_eq!(
+        call().send().await.unwrap(),
+        openapi::Nullable::Value("created".into())
+    );
+    assert_eq!(call().send().await.unwrap(), openapi::Nullable::Null);
+    assert_eq!(call().send().await.unwrap(), openapi::Nullable::Undefined);
     assert!(matches!(call().send().await, Err(Error::Api(e)) if e.status == 400));
 }
 
@@ -34,7 +37,7 @@ async fn decodes_the_documented_body_for_each_success_status() {
         Canned::json(201, r#"{"message":"created"}"#),
     ])
     .await;
-    let sdk = SDK::builder().build().unwrap();
+    let sdk = Sdk::builder().build().unwrap();
     let call = || {
         sdk.response_bodies()
             .flattened_envelope_union_pagination_response(
@@ -61,7 +64,7 @@ async fn decodes_the_content_type_returned_by_the_server() {
         Canned::json(200, "unknown").header("content-type", "application/octet-stream"),
     ])
     .await;
-    let sdk = SDK::builder().build().unwrap();
+    let sdk = Sdk::builder().build().unwrap();
     let call = || {
         sdk.response_bodies()
             .response_body_optional_get()

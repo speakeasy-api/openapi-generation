@@ -1,6 +1,6 @@
 use crate::support::{record_test, request_header, request_line, serve, Canned};
 use openapi::models::{operations, shared};
-use openapi::SDK;
+use openapi::Sdk;
 use std::collections::HashMap;
 
 #[tokio::test]
@@ -15,7 +15,7 @@ async fn simple_path_and_header_maps_honor_explode() {
         ),
     ])
     .await;
-    let sdk = SDK::builder().server_url(url).build().unwrap();
+    let sdk = Sdk::builder().server_url(url).build().unwrap();
     let fields = HashMap::from([
         ("a".to_owned(), "one".to_owned()),
         ("b".to_owned(), "two".to_owned()),
@@ -57,21 +57,21 @@ async fn simple_path_and_header_maps_honor_explode() {
 async fn json_path_parameter_is_one_encoded_json_value() {
     record_test("parameters-path-parameter-json");
     let (url, requests) = serve(vec![Canned::json(200, r#"{"url":"test"}"#)]).await;
-    let sdk = SDK::builder().server_url(url).build().unwrap();
-    let object = shared::SimpleObject::new(
-        "any",
-        true,
-        "2020-01-01",
-        "2020-01-01T00:00:00Z",
-        shared::Enum::One,
-        1.0,
-        1,
-        1,
-        shared::Int32Enum::FiftyFive,
-        shared::IntEnum::First,
-        1.0,
-        "a/b",
-    );
+    let sdk = Sdk::builder().server_url(url).build().unwrap();
+    let object = shared::SimpleObject::new(shared::SimpleObjectParams {
+        any: "any".into(),
+        bool: true,
+        date: "2020-01-01".into(),
+        date_time: "2020-01-01T00:00:00Z".into(),
+        r#enum: shared::Enum::One,
+        float32: 1.0,
+        int: 1,
+        int32: 1,
+        int32_enum: shared::Int32Enum::FiftyFive,
+        int_enum: shared::IntEnum::First,
+        num: 1.0,
+        str: "a/b".into(),
+    });
     let expected = serde_json::to_value(&object).unwrap();
     sdk.parameters()
         .path_parameter_json(operations::PathParameterJsonRequest::new(object))

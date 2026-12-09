@@ -2,7 +2,7 @@ use crate::support::{httpbin_url, record_test, serve, unique_id, Canned};
 use openapi::hooks::{Hook, HookContext, HookFuture};
 use openapi::models::{operations, shared};
 use openapi::reqwest;
-use openapi::{Error, SDK};
+use openapi::{Error, Sdk};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
@@ -10,7 +10,7 @@ use std::sync::Arc;
 async fn test_hooks() {
     record_test("test-hooks");
 
-    let sdk = SDK::builder()
+    let sdk = Sdk::builder()
         .server_url(httpbin_url())
         .security(shared::Security::new().with_api_key_auth("Token YOUR_API_KEY"))
         .build()
@@ -34,7 +34,7 @@ async fn test_hooks() {
 async fn test_hooks_after_response() {
     record_test("test-hooks-after-response");
 
-    let sdk = SDK::builder()
+    let sdk = Sdk::builder()
         .security(shared::Security::new().with_api_key_auth("Token YOUR_API_KEY"))
         .build()
         .unwrap();
@@ -50,7 +50,7 @@ async fn test_hooks_after_response() {
 async fn test_hooks_error() {
     record_test("test-hooks-error");
 
-    let sdk = SDK::builder()
+    let sdk = Sdk::builder()
         .security(shared::Security::new().with_api_key_auth("Token YOUR_API_KEY"))
         .build()
         .unwrap();
@@ -66,7 +66,7 @@ async fn test_hooks_error() {
 async fn hooks_authorization_header_modification() {
     record_test("hooks-authorization-header-modification");
 
-    let sdk = SDK::builder()
+    let sdk = Sdk::builder()
         .security(shared::Security::new().with_api_key_auth("Bearer testToken"))
         .build()
         .unwrap();
@@ -85,7 +85,7 @@ async fn hooks_authorization_header_modification() {
 async fn hooks_custom_user_agent() {
     record_test("hooks-custom-user-agent");
 
-    let sdk = SDK::builder().server_url(httpbin_url()).build().unwrap();
+    let sdk = Sdk::builder().server_url(httpbin_url()).build().unwrap();
 
     let res = sdk.hooks().hooks_custom_user_agent().send().await.unwrap();
     assert_eq!(
@@ -121,7 +121,7 @@ async fn hooks_before_request_runs_for_every_attempt() {
     ])
     .await;
     let calls = Arc::new(AtomicUsize::new(0));
-    let sdk = SDK::builder()
+    let sdk = Sdk::builder()
         .hook(CountingHook(calls.clone()))
         .build()
         .unwrap();

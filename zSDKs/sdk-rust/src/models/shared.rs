@@ -18,11 +18,13 @@ pub struct Error {
 
 impl Error {
     /// Creates a value from its required fields.
-    pub fn new(error: impl Into<String>, code: impl Into<i64>) -> Self {
-        Self {
-            error: error.into(),
-            code: code.into(),
-        }
+    #[inline]
+    pub fn new(error: impl Into<String>, code: i64) -> Self {
+        Self::new_inner(error.into(), code)
+    }
+
+    fn new_inner(error: String, code: i64) -> Self {
+        Self { error, code }
     }
 }
 
@@ -31,16 +33,18 @@ impl Error {
 pub struct File {
     #[serde(rename = "fileName")]
     pub file_name: String,
-    pub content: Vec<u8>,
+    pub content: crate::types::Binary,
 }
 
 impl File {
     /// Creates a value from its required fields.
-    pub fn new(file_name: impl Into<String>, content: impl Into<Vec<u8>>) -> Self {
-        Self {
-            file_name: file_name.into(),
-            content: content.into(),
-        }
+    #[inline]
+    pub fn new(file_name: impl Into<String>, content: impl Into<crate::types::Binary>) -> Self {
+        Self::new_inner(file_name.into(), content.into())
+    }
+
+    fn new_inner(file_name: String, content: crate::types::Binary) -> Self {
+        Self { file_name, content }
     }
 }
 
@@ -57,24 +61,28 @@ pub struct RecursiveFormFieldArray {
     pub item_type: Box<crate::models::shared::RecursiveFormField>,
 }
 
+/// The required fields for [`RecursiveFormFieldArray::new`].
+pub struct RecursiveFormFieldArrayParams {
+    pub r#type: String,
+    pub label: String,
+    /// A form field schema that can be recursive - the array type variant contains an array of RecursiveFormField items.
+    pub item_type: Box<crate::models::shared::RecursiveFormField>,
+}
+
 impl RecursiveFormFieldArray {
     /// Creates a value from its required fields.
-    pub fn new(
-        r#type: impl Into<String>,
-        label: impl Into<String>,
-        item_type: impl Into<Box<crate::models::shared::RecursiveFormField>>,
-    ) -> Self {
+    pub fn new(params: RecursiveFormFieldArrayParams) -> Self {
         Self {
-            r#type: r#type.into(),
-            label: label.into(),
+            r#type: params.r#type,
+            label: params.label,
             required: None,
-            item_type: item_type.into(),
+            item_type: params.item_type,
         }
     }
 
     /// Sets `required`.
-    pub fn with_required(mut self, value: impl Into<bool>) -> Self {
-        self.required = Some(value.into());
+    pub fn with_required(mut self, value: bool) -> Self {
+        self.required = Some(value);
         self
     }
 }
@@ -90,19 +98,25 @@ pub struct RecursiveFormFieldNumber {
     pub required: Option<bool>,
 }
 
+/// The required fields for [`RecursiveFormFieldNumber::new`].
+pub struct RecursiveFormFieldNumberParams {
+    pub r#type: String,
+    pub label: String,
+}
+
 impl RecursiveFormFieldNumber {
     /// Creates a value from its required fields.
-    pub fn new(r#type: impl Into<String>, label: impl Into<String>) -> Self {
+    pub fn new(params: RecursiveFormFieldNumberParams) -> Self {
         Self {
-            r#type: r#type.into(),
-            label: label.into(),
+            r#type: params.r#type,
+            label: params.label,
             required: None,
         }
     }
 
     /// Sets `required`.
-    pub fn with_required(mut self, value: impl Into<bool>) -> Self {
-        self.required = Some(value.into());
+    pub fn with_required(mut self, value: bool) -> Self {
+        self.required = Some(value);
         self
     }
 }
@@ -118,19 +132,25 @@ pub struct RecursiveFormFieldText {
     pub required: Option<bool>,
 }
 
+/// The required fields for [`RecursiveFormFieldText::new`].
+pub struct RecursiveFormFieldTextParams {
+    pub r#type: String,
+    pub label: String,
+}
+
 impl RecursiveFormFieldText {
     /// Creates a value from its required fields.
-    pub fn new(r#type: impl Into<String>, label: impl Into<String>) -> Self {
+    pub fn new(params: RecursiveFormFieldTextParams) -> Self {
         Self {
-            r#type: r#type.into(),
-            label: label.into(),
+            r#type: params.r#type,
+            label: params.label,
             required: None,
         }
     }
 
     /// Sets `required`.
-    pub fn with_required(mut self, value: impl Into<bool>) -> Self {
-        self.required = Some(value.into());
+    pub fn with_required(mut self, value: bool) -> Self {
+        self.required = Some(value);
         self
     }
 }
@@ -140,9 +160,35 @@ impl RecursiveFormFieldText {
 #[serde(untagged)]
 #[non_exhaustive]
 pub enum RecursiveFormField {
-    RecursiveFormFieldText(crate::models::shared::RecursiveFormFieldText),
-    RecursiveFormFieldNumber(crate::models::shared::RecursiveFormFieldNumber),
-    RecursiveFormFieldArray(Box<crate::models::shared::RecursiveFormFieldArray>),
+    Text(crate::models::shared::RecursiveFormFieldText),
+    Number(crate::models::shared::RecursiveFormFieldNumber),
+    Array(Box<crate::models::shared::RecursiveFormFieldArray>),
+}
+
+impl ::std::convert::From<crate::models::shared::RecursiveFormFieldText> for RecursiveFormField {
+    fn from(value: crate::models::shared::RecursiveFormFieldText) -> Self {
+        Self::Text(value)
+    }
+}
+
+impl ::std::convert::From<crate::models::shared::RecursiveFormFieldNumber> for RecursiveFormField {
+    fn from(value: crate::models::shared::RecursiveFormFieldNumber) -> Self {
+        Self::Number(value)
+    }
+}
+
+impl ::std::convert::From<Box<crate::models::shared::RecursiveFormFieldArray>>
+    for RecursiveFormField
+{
+    fn from(value: Box<crate::models::shared::RecursiveFormFieldArray>) -> Self {
+        Self::Array(value)
+    }
+}
+
+impl ::std::convert::From<crate::models::shared::RecursiveFormFieldArray> for RecursiveFormField {
+    fn from(value: crate::models::shared::RecursiveFormFieldArray) -> Self {
+        Self::Array(Box::new(value))
+    }
 }
 
 impl<'de> Deserialize<'de> for RecursiveFormField {
@@ -154,7 +200,7 @@ impl<'de> Deserialize<'de> for RecursiveFormField {
         {
             let score = crate::utils::union_score(&value, &v);
             if best.as_ref().is_none_or(|(s, _)| score > *s) {
-                best = Some((score, RecursiveFormField::RecursiveFormFieldText(v)));
+                best = Some((score, RecursiveFormField::Text(v)));
             }
         }
         if let Ok(v) =
@@ -162,7 +208,7 @@ impl<'de> Deserialize<'de> for RecursiveFormField {
         {
             let score = crate::utils::union_score(&value, &v);
             if best.as_ref().is_none_or(|(s, _)| score > *s) {
-                best = Some((score, RecursiveFormField::RecursiveFormFieldNumber(v)));
+                best = Some((score, RecursiveFormField::Number(v)));
             }
         }
         if let Ok(v) =
@@ -170,10 +216,7 @@ impl<'de> Deserialize<'de> for RecursiveFormField {
         {
             let score = crate::utils::union_score(&value, &v);
             if best.as_ref().is_none_or(|(s, _)| score > *s) {
-                best = Some((
-                    score,
-                    RecursiveFormField::RecursiveFormFieldArray(From::from(v)),
-                ));
+                best = Some((score, RecursiveFormField::Array(From::from(v))));
             }
         }
         match best {
@@ -195,6 +238,46 @@ pub enum CircularUnion {
     Boolean(bool),
     ArrayOfCircularUnion(Vec<crate::models::shared::CircularUnion>),
     Number(f64),
+}
+
+impl ::std::convert::From<std::collections::HashMap<String, crate::models::shared::CircularUnion>>
+    for CircularUnion
+{
+    fn from(
+        value: std::collections::HashMap<String, crate::models::shared::CircularUnion>,
+    ) -> Self {
+        Self::MapOfCircularUnion(value)
+    }
+}
+
+impl ::std::convert::From<String> for CircularUnion {
+    fn from(value: String) -> Self {
+        Self::Str(value)
+    }
+}
+
+impl ::std::convert::From<i64> for CircularUnion {
+    fn from(value: i64) -> Self {
+        Self::Integer(value)
+    }
+}
+
+impl ::std::convert::From<bool> for CircularUnion {
+    fn from(value: bool) -> Self {
+        Self::Boolean(value)
+    }
+}
+
+impl ::std::convert::From<Vec<crate::models::shared::CircularUnion>> for CircularUnion {
+    fn from(value: Vec<crate::models::shared::CircularUnion>) -> Self {
+        Self::ArrayOfCircularUnion(value)
+    }
+}
+
+impl ::std::convert::From<f64> for CircularUnion {
+    fn from(value: f64) -> Self {
+        Self::Number(value)
+    }
 }
 
 impl<'de> Deserialize<'de> for CircularUnion {
@@ -367,6 +450,20 @@ impl<'de> Deserialize<'de> for OneOfWithFactoredOutPropertiesInt32Enum {
 pub enum OneOfWithFactoredOutPropertiesAny {
     SimpleObject(crate::models::shared::SimpleObject),
     Str(String),
+}
+
+impl ::std::convert::From<crate::models::shared::SimpleObject>
+    for OneOfWithFactoredOutPropertiesAny
+{
+    fn from(value: crate::models::shared::SimpleObject) -> Self {
+        Self::SimpleObject(value)
+    }
+}
+
+impl ::std::convert::From<String> for OneOfWithFactoredOutPropertiesAny {
+    fn from(value: String) -> Self {
+        Self::Str(value)
+    }
 }
 
 impl<'de> Deserialize<'de> for OneOfWithFactoredOutPropertiesAny {
@@ -593,10 +690,10 @@ pub struct OneOfWithFactoredOutPropertiesExhaustiveObject {
     #[serde(rename = "enumProp")]
     pub enum_prop: crate::models::shared::Enum,
     /// A date property.
-    pub date: String,
+    pub date: crate::types::Date,
     /// A date-time property.
     #[serde(rename = "dateTime")]
-    pub date_time: String,
+    pub date_time: crate::types::DateTime,
     /// An any property.
     pub anything: serde_json::Value,
     /// An optional string property.
@@ -629,9 +726,9 @@ pub struct OneOfWithFactoredOutPropertiesExhaustiveObject {
     #[serde(rename = "bigintStr", default, skip_serializing_if = "Option::is_none")]
     pub bigint_str: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub decimal: Option<f64>,
+    pub decimal: Option<crate::types::Decimal>,
     #[serde(rename = "decimalStr")]
-    pub decimal_str: String,
+    pub decimal_str: crate::types::DecimalString,
     pub obj: crate::models::shared::SimpleObject,
     pub map: std::collections::HashMap<String, crate::models::shared::SimpleObject>,
     pub arr: Vec<crate::models::shared::SimpleObject>,
@@ -648,11 +745,10 @@ pub struct OneOfWithFactoredOutPropertiesExhaustiveObject {
     #[serde(
         rename = "nullableIntEnum",
         default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::utils::deserialize_some"
+        skip_serializing_if = "crate::Nullable::is_undefined"
     )]
     pub nullable_int_enum:
-        Option<Option<crate::models::shared::OneOfWithFactoredOutPropertiesNullableIntEnum>>,
+        crate::Nullable<crate::models::shared::OneOfWithFactoredOutPropertiesNullableIntEnum>,
     #[serde(
         rename = "nullableStringEnum",
         deserialize_with = "serde::Deserialize::deserialize"
@@ -672,66 +768,78 @@ pub struct OneOfWithFactoredOutPropertiesExhaustiveObject {
     pub an_extra_property: Option<String>,
 }
 
+/// The required fields for [`OneOfWithFactoredOutPropertiesExhaustiveObject::new`].
+pub struct OneOfWithFactoredOutPropertiesExhaustiveObjectParams {
+    /// A string property.
+    pub str: String,
+    /// A boolean property.
+    pub bool: bool,
+    /// An integer property.
+    pub integer: i64,
+    /// An int32 property.
+    pub int32: i32,
+    /// A number property.
+    pub num: f64,
+    /// A float32 property.
+    pub float32: f32,
+    pub enum_prop: crate::models::shared::Enum,
+    /// A date property.
+    pub date: crate::types::Date,
+    /// A date-time property.
+    pub date_time: crate::types::DateTime,
+    /// An any property.
+    pub anything: serde_json::Value,
+    /// An integer enum property.
+    pub int_enum: crate::models::shared::OneOfWithFactoredOutPropertiesIntEnum,
+    /// An int32 enum property.
+    pub int32_enum: crate::models::shared::OneOfWithFactoredOutPropertiesInt32Enum,
+    pub bigint: i64,
+    pub decimal_str: crate::types::DecimalString,
+    pub obj: crate::models::shared::SimpleObject,
+    pub map: std::collections::HashMap<String, crate::models::shared::SimpleObject>,
+    pub arr: Vec<crate::models::shared::SimpleObject>,
+    pub any: crate::models::shared::OneOfWithFactoredOutPropertiesAny,
+    pub r#type: String,
+    pub nullable_string_enum:
+        Option<crate::models::shared::OneOfWithFactoredOutPropertiesNullableStringEnum>,
+    pub color: crate::models::shared::Color,
+    pub icon: crate::models::shared::OneOfWithFactoredOutPropertiesIcon,
+}
+
 impl OneOfWithFactoredOutPropertiesExhaustiveObject {
     /// Creates a value from its required fields.
-    #[allow(clippy::too_many_arguments)]
-    pub fn new(
-        str: impl Into<String>,
-        bool: impl Into<bool>,
-        integer: impl Into<i64>,
-        int32: impl Into<i32>,
-        num: impl Into<f64>,
-        float32: impl Into<f32>,
-        enum_prop: impl Into<crate::models::shared::Enum>,
-        date: impl Into<String>,
-        date_time: impl Into<String>,
-        anything: impl Into<serde_json::Value>,
-        int_enum: impl Into<crate::models::shared::OneOfWithFactoredOutPropertiesIntEnum>,
-        int32_enum: impl Into<crate::models::shared::OneOfWithFactoredOutPropertiesInt32Enum>,
-        bigint: impl Into<i64>,
-        decimal_str: impl Into<String>,
-        obj: impl Into<crate::models::shared::SimpleObject>,
-        map: impl Into<std::collections::HashMap<String, crate::models::shared::SimpleObject>>,
-        arr: impl Into<Vec<crate::models::shared::SimpleObject>>,
-        any: impl Into<crate::models::shared::OneOfWithFactoredOutPropertiesAny>,
-        r#type: impl Into<String>,
-        nullable_string_enum: impl Into<
-            Option<crate::models::shared::OneOfWithFactoredOutPropertiesNullableStringEnum>,
-        >,
-        color: impl Into<crate::models::shared::Color>,
-        icon: impl Into<crate::models::shared::OneOfWithFactoredOutPropertiesIcon>,
-    ) -> Self {
+    pub fn new(params: OneOfWithFactoredOutPropertiesExhaustiveObjectParams) -> Self {
         Self {
-            str: str.into(),
-            bool: bool.into(),
-            integer: integer.into(),
-            int32: int32.into(),
-            num: num.into(),
-            float32: float32.into(),
-            enum_prop: enum_prop.into(),
-            date: date.into(),
-            date_time: date_time.into(),
-            anything: anything.into(),
+            str: params.str,
+            bool: params.bool,
+            integer: params.integer,
+            int32: params.int32,
+            num: params.num,
+            float32: params.float32,
+            enum_prop: params.enum_prop,
+            date: params.date,
+            date_time: params.date_time,
+            anything: params.anything,
             str_opt: None,
             bool_opt: None,
             int_opt_null: None,
             num_opt_null: None,
-            int_enum: int_enum.into(),
-            int32_enum: int32_enum.into(),
-            bigint: bigint.into(),
+            int_enum: params.int_enum,
+            int32_enum: params.int32_enum,
+            bigint: params.bigint,
             bigint_str: None,
             decimal: None,
-            decimal_str: decimal_str.into(),
-            obj: obj.into(),
-            map: map.into(),
-            arr: arr.into(),
-            any: any.into(),
-            r#type: r#type.into(),
+            decimal_str: params.decimal_str,
+            obj: params.obj,
+            map: params.map,
+            arr: params.arr,
+            any: params.any,
+            r#type: params.r#type,
             some_property_with_dots: None,
-            nullable_int_enum: None,
-            nullable_string_enum: nullable_string_enum.into(),
-            color: color.into(),
-            icon: icon.into(),
+            nullable_int_enum: crate::Nullable::Undefined,
+            nullable_string_enum: params.nullable_string_enum,
+            color: params.color,
+            icon: params.icon,
             hero_width: None,
             an_extra_property: None,
         }
@@ -744,20 +852,20 @@ impl OneOfWithFactoredOutPropertiesExhaustiveObject {
     }
 
     /// Sets `bool_opt`.
-    pub fn with_bool_opt(mut self, value: impl Into<bool>) -> Self {
-        self.bool_opt = Some(value.into());
+    pub fn with_bool_opt(mut self, value: bool) -> Self {
+        self.bool_opt = Some(value);
         self
     }
 
     /// Sets `int_opt_null`.
-    pub fn with_int_opt_null(mut self, value: impl Into<i64>) -> Self {
-        self.int_opt_null = Some(value.into());
+    pub fn with_int_opt_null(mut self, value: i64) -> Self {
+        self.int_opt_null = Some(value);
         self
     }
 
     /// Sets `num_opt_null`.
-    pub fn with_num_opt_null(mut self, value: impl Into<f64>) -> Self {
-        self.num_opt_null = Some(value.into());
+    pub fn with_num_opt_null(mut self, value: f64) -> Self {
+        self.num_opt_null = Some(value);
         self
     }
 
@@ -768,7 +876,7 @@ impl OneOfWithFactoredOutPropertiesExhaustiveObject {
     }
 
     /// Sets `decimal`.
-    pub fn with_decimal(mut self, value: impl Into<f64>) -> Self {
+    pub fn with_decimal(mut self, value: impl Into<crate::types::Decimal>) -> Self {
         self.decimal = Some(value.into());
         self
     }
@@ -782,24 +890,24 @@ impl OneOfWithFactoredOutPropertiesExhaustiveObject {
     /// Sets `nullable_int_enum`.
     pub fn with_nullable_int_enum(
         mut self,
-        value: impl Into<crate::models::shared::OneOfWithFactoredOutPropertiesNullableIntEnum>,
+        value: crate::models::shared::OneOfWithFactoredOutPropertiesNullableIntEnum,
     ) -> Self {
-        self.nullable_int_enum = Some(Some(value.into()));
+        self.nullable_int_enum = crate::Nullable::Value(value);
         self
     }
 
     /// Sends `nullable_int_enum` as an explicit null.
     pub fn with_null_nullable_int_enum(mut self) -> Self {
-        self.nullable_int_enum = Some(None);
+        self.nullable_int_enum = crate::Nullable::Null;
         self
     }
 
     /// Sets `hero_width`.
     pub fn with_hero_width(
         mut self,
-        value: impl Into<crate::models::shared::OneOfWithFactoredOutPropertiesHeroWidth>,
+        value: crate::models::shared::OneOfWithFactoredOutPropertiesHeroWidth,
     ) -> Self {
-        self.hero_width = Some(value.into());
+        self.hero_width = Some(value);
         self
     }
 
@@ -815,12 +923,24 @@ impl OneOfWithFactoredOutPropertiesExhaustiveObject {
 #[serde(untagged)]
 #[non_exhaustive]
 pub enum OneOfWithFactoredOutProperties {
-    OneOfWithFactoredOutPropertiesExhaustiveObject(
-        crate::models::shared::OneOfWithFactoredOutPropertiesExhaustiveObject,
-    ),
-    OneOfWithFactoredOutPropertiesSimpleObject(
-        crate::models::shared::OneOfWithFactoredOutPropertiesSimpleObject,
-    ),
+    ExhaustiveObject(crate::models::shared::OneOfWithFactoredOutPropertiesExhaustiveObject),
+    SimpleObject(crate::models::shared::OneOfWithFactoredOutPropertiesSimpleObject),
+}
+
+impl ::std::convert::From<crate::models::shared::OneOfWithFactoredOutPropertiesExhaustiveObject>
+    for OneOfWithFactoredOutProperties
+{
+    fn from(value: crate::models::shared::OneOfWithFactoredOutPropertiesExhaustiveObject) -> Self {
+        Self::ExhaustiveObject(value)
+    }
+}
+
+impl ::std::convert::From<crate::models::shared::OneOfWithFactoredOutPropertiesSimpleObject>
+    for OneOfWithFactoredOutProperties
+{
+    fn from(value: crate::models::shared::OneOfWithFactoredOutPropertiesSimpleObject) -> Self {
+        Self::SimpleObject(value)
+    }
 }
 
 impl<'de> Deserialize<'de> for OneOfWithFactoredOutProperties {
@@ -833,12 +953,7 @@ impl<'de> Deserialize<'de> for OneOfWithFactoredOutProperties {
         {
             let score = crate::utils::union_score(&value, &v);
             if best.as_ref().is_none_or(|(s, _)| score > *s) {
-                best = Some((
-                    score,
-                    OneOfWithFactoredOutProperties::OneOfWithFactoredOutPropertiesExhaustiveObject(
-                        v,
-                    ),
-                ));
+                best = Some((score, OneOfWithFactoredOutProperties::ExhaustiveObject(v)));
             }
         }
         if let Ok(v) = serde_json::from_value::<
@@ -847,10 +962,7 @@ impl<'de> Deserialize<'de> for OneOfWithFactoredOutProperties {
         {
             let score = crate::utils::union_score(&value, &v);
             if best.as_ref().is_none_or(|(s, _)| score > *s) {
-                best = Some((
-                    score,
-                    OneOfWithFactoredOutProperties::OneOfWithFactoredOutPropertiesSimpleObject(v),
-                ));
+                best = Some((score, OneOfWithFactoredOutProperties::SimpleObject(v)));
             }
         }
         match best {
@@ -1068,6 +1180,18 @@ impl<'de> Deserialize<'de> for Int32Enum {
 pub enum Any {
     SimpleObject(crate::models::shared::SimpleObject),
     Str(String),
+}
+
+impl ::std::convert::From<crate::models::shared::SimpleObject> for Any {
+    fn from(value: crate::models::shared::SimpleObject) -> Self {
+        Self::SimpleObject(value)
+    }
+}
+
+impl ::std::convert::From<String> for Any {
+    fn from(value: String) -> Self {
+        Self::Str(value)
+    }
 }
 
 impl<'de> Deserialize<'de> for Any {
@@ -1288,10 +1412,10 @@ pub struct ExhaustiveObject {
     #[serde(rename = "enumProp")]
     pub enum_prop: crate::models::shared::Enum,
     /// A date property.
-    pub date: String,
+    pub date: crate::types::Date,
     /// A date-time property.
     #[serde(rename = "dateTime")]
-    pub date_time: String,
+    pub date_time: crate::types::DateTime,
     /// An any property.
     pub anything: serde_json::Value,
     /// An optional string property.
@@ -1324,9 +1448,9 @@ pub struct ExhaustiveObject {
     #[serde(rename = "bigintStr", default, skip_serializing_if = "Option::is_none")]
     pub bigint_str: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub decimal: Option<f64>,
+    pub decimal: Option<crate::types::Decimal>,
     #[serde(rename = "decimalStr")]
-    pub decimal_str: String,
+    pub decimal_str: crate::types::DecimalString,
     pub obj: crate::models::shared::SimpleObject,
     pub map: std::collections::HashMap<String, crate::models::shared::SimpleObject>,
     pub arr: Vec<crate::models::shared::SimpleObject>,
@@ -1343,10 +1467,9 @@ pub struct ExhaustiveObject {
     #[serde(
         rename = "nullableIntEnum",
         default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::utils::deserialize_some"
+        skip_serializing_if = "crate::Nullable::is_undefined"
     )]
-    pub nullable_int_enum: Option<Option<crate::models::shared::NullableIntEnum>>,
+    pub nullable_int_enum: crate::Nullable<crate::models::shared::NullableIntEnum>,
     #[serde(
         rename = "nullableStringEnum",
         deserialize_with = "serde::Deserialize::deserialize"
@@ -1358,64 +1481,77 @@ pub struct ExhaustiveObject {
     pub hero_width: Option<crate::models::shared::HeroWidth>,
 }
 
+/// The required fields for [`ExhaustiveObject::new`].
+pub struct ExhaustiveObjectParams {
+    /// A string property.
+    pub str: String,
+    /// A boolean property.
+    pub bool: bool,
+    /// An integer property.
+    pub integer: i64,
+    /// An int32 property.
+    pub int32: i32,
+    /// A number property.
+    pub num: f64,
+    /// A float32 property.
+    pub float32: f32,
+    pub enum_prop: crate::models::shared::Enum,
+    /// A date property.
+    pub date: crate::types::Date,
+    /// A date-time property.
+    pub date_time: crate::types::DateTime,
+    /// An any property.
+    pub anything: serde_json::Value,
+    /// An integer enum property.
+    pub int_enum: crate::models::shared::IntEnum,
+    /// An int32 enum property.
+    pub int32_enum: crate::models::shared::Int32Enum,
+    pub bigint: i64,
+    pub decimal_str: crate::types::DecimalString,
+    pub obj: crate::models::shared::SimpleObject,
+    pub map: std::collections::HashMap<String, crate::models::shared::SimpleObject>,
+    pub arr: Vec<crate::models::shared::SimpleObject>,
+    pub any: crate::models::shared::Any,
+    pub r#type: String,
+    pub nullable_string_enum: Option<crate::models::shared::NullableStringEnum>,
+    pub color: crate::models::shared::Color,
+    pub icon: crate::models::shared::Icon,
+}
+
 impl ExhaustiveObject {
     /// Creates a value from its required fields.
-    #[allow(clippy::too_many_arguments)]
-    pub fn new(
-        str: impl Into<String>,
-        bool: impl Into<bool>,
-        integer: impl Into<i64>,
-        int32: impl Into<i32>,
-        num: impl Into<f64>,
-        float32: impl Into<f32>,
-        enum_prop: impl Into<crate::models::shared::Enum>,
-        date: impl Into<String>,
-        date_time: impl Into<String>,
-        anything: impl Into<serde_json::Value>,
-        int_enum: impl Into<crate::models::shared::IntEnum>,
-        int32_enum: impl Into<crate::models::shared::Int32Enum>,
-        bigint: impl Into<i64>,
-        decimal_str: impl Into<String>,
-        obj: impl Into<crate::models::shared::SimpleObject>,
-        map: impl Into<std::collections::HashMap<String, crate::models::shared::SimpleObject>>,
-        arr: impl Into<Vec<crate::models::shared::SimpleObject>>,
-        any: impl Into<crate::models::shared::Any>,
-        r#type: impl Into<String>,
-        nullable_string_enum: impl Into<Option<crate::models::shared::NullableStringEnum>>,
-        color: impl Into<crate::models::shared::Color>,
-        icon: impl Into<crate::models::shared::Icon>,
-    ) -> Self {
+    pub fn new(params: ExhaustiveObjectParams) -> Self {
         Self {
-            str: str.into(),
-            bool: bool.into(),
-            integer: integer.into(),
-            int32: int32.into(),
-            num: num.into(),
-            float32: float32.into(),
-            enum_prop: enum_prop.into(),
-            date: date.into(),
-            date_time: date_time.into(),
-            anything: anything.into(),
+            str: params.str,
+            bool: params.bool,
+            integer: params.integer,
+            int32: params.int32,
+            num: params.num,
+            float32: params.float32,
+            enum_prop: params.enum_prop,
+            date: params.date,
+            date_time: params.date_time,
+            anything: params.anything,
             str_opt: None,
             bool_opt: None,
             int_opt_null: None,
             num_opt_null: None,
-            int_enum: int_enum.into(),
-            int32_enum: int32_enum.into(),
-            bigint: bigint.into(),
+            int_enum: params.int_enum,
+            int32_enum: params.int32_enum,
+            bigint: params.bigint,
             bigint_str: None,
             decimal: None,
-            decimal_str: decimal_str.into(),
-            obj: obj.into(),
-            map: map.into(),
-            arr: arr.into(),
-            any: any.into(),
-            r#type: r#type.into(),
+            decimal_str: params.decimal_str,
+            obj: params.obj,
+            map: params.map,
+            arr: params.arr,
+            any: params.any,
+            r#type: params.r#type,
             some_property_with_dots: None,
-            nullable_int_enum: None,
-            nullable_string_enum: nullable_string_enum.into(),
-            color: color.into(),
-            icon: icon.into(),
+            nullable_int_enum: crate::Nullable::Undefined,
+            nullable_string_enum: params.nullable_string_enum,
+            color: params.color,
+            icon: params.icon,
             hero_width: None,
         }
     }
@@ -1427,20 +1563,20 @@ impl ExhaustiveObject {
     }
 
     /// Sets `bool_opt`.
-    pub fn with_bool_opt(mut self, value: impl Into<bool>) -> Self {
-        self.bool_opt = Some(value.into());
+    pub fn with_bool_opt(mut self, value: bool) -> Self {
+        self.bool_opt = Some(value);
         self
     }
 
     /// Sets `int_opt_null`.
-    pub fn with_int_opt_null(mut self, value: impl Into<i64>) -> Self {
-        self.int_opt_null = Some(value.into());
+    pub fn with_int_opt_null(mut self, value: i64) -> Self {
+        self.int_opt_null = Some(value);
         self
     }
 
     /// Sets `num_opt_null`.
-    pub fn with_num_opt_null(mut self, value: impl Into<f64>) -> Self {
-        self.num_opt_null = Some(value.into());
+    pub fn with_num_opt_null(mut self, value: f64) -> Self {
+        self.num_opt_null = Some(value);
         self
     }
 
@@ -1451,7 +1587,7 @@ impl ExhaustiveObject {
     }
 
     /// Sets `decimal`.
-    pub fn with_decimal(mut self, value: impl Into<f64>) -> Self {
+    pub fn with_decimal(mut self, value: impl Into<crate::types::Decimal>) -> Self {
         self.decimal = Some(value.into());
         self
     }
@@ -1463,23 +1599,20 @@ impl ExhaustiveObject {
     }
 
     /// Sets `nullable_int_enum`.
-    pub fn with_nullable_int_enum(
-        mut self,
-        value: impl Into<crate::models::shared::NullableIntEnum>,
-    ) -> Self {
-        self.nullable_int_enum = Some(Some(value.into()));
+    pub fn with_nullable_int_enum(mut self, value: crate::models::shared::NullableIntEnum) -> Self {
+        self.nullable_int_enum = crate::Nullable::Value(value);
         self
     }
 
     /// Sends `nullable_int_enum` as an explicit null.
     pub fn with_null_nullable_int_enum(mut self) -> Self {
-        self.nullable_int_enum = Some(None);
+        self.nullable_int_enum = crate::Nullable::Null;
         self
     }
 
     /// Sets `hero_width`.
-    pub fn with_hero_width(mut self, value: impl Into<crate::models::shared::HeroWidth>) -> Self {
-        self.hero_width = Some(value.into());
+    pub fn with_hero_width(mut self, value: crate::models::shared::HeroWidth) -> Self {
+        self.hero_width = Some(value);
         self
     }
 }
@@ -1495,13 +1628,22 @@ pub struct ErrorType1 {
     pub message: i64,
 }
 
+/// The required fields for [`ErrorType1::new`].
+pub struct ErrorType1Params {
+    /// Error code
+    pub code: String,
+    pub error: String,
+    /// Error message
+    pub message: i64,
+}
+
 impl ErrorType1 {
     /// Creates a value from its required fields.
-    pub fn new(code: impl Into<String>, error: impl Into<String>, message: impl Into<i64>) -> Self {
+    pub fn new(params: ErrorType1Params) -> Self {
         Self {
-            code: code.into(),
-            error: error.into(),
-            message: message.into(),
+            code: params.code,
+            error: params.error,
+            message: params.message,
         }
     }
 }
@@ -1529,10 +1671,8 @@ pub struct ErrorType2 {
 
 impl ErrorType2 {
     /// Creates a value from its required fields.
-    pub fn new(error: impl Into<crate::models::shared::ErrorType2Error>) -> Self {
-        Self {
-            error: error.into(),
-        }
+    pub fn new(error: crate::models::shared::ErrorType2Error) -> Self {
+        Self { error }
     }
 }
 
@@ -1583,17 +1723,20 @@ pub struct TaggedError1 {
     pub message: String,
 }
 
+/// The required fields for [`TaggedError1::new`].
+pub struct TaggedError1Params {
+    pub tag: crate::models::shared::Tag,
+    pub error: String,
+    pub message: String,
+}
+
 impl TaggedError1 {
     /// Creates a value from its required fields.
-    pub fn new(
-        tag: impl Into<crate::models::shared::Tag>,
-        error: impl Into<String>,
-        message: impl Into<String>,
-    ) -> Self {
+    pub fn new(params: TaggedError1Params) -> Self {
         Self {
-            tag: tag.into(),
-            error: error.into(),
-            message: message.into(),
+            tag: params.tag,
+            error: params.error,
+            message: params.message,
         }
     }
 }
@@ -1622,14 +1765,13 @@ pub struct TaggedError2 {
 
 impl TaggedError2 {
     /// Creates a value from its required fields.
-    pub fn new(
-        tag: impl Into<String>,
-        error: impl Into<crate::models::shared::TaggedError2Error>,
-    ) -> Self {
-        Self {
-            tag: tag.into(),
-            error: error.into(),
-        }
+    #[inline]
+    pub fn new(tag: impl Into<String>, error: crate::models::shared::TaggedError2Error) -> Self {
+        Self::new_inner(tag.into(), error)
+    }
+
+    fn new_inner(tag: String, error: crate::models::shared::TaggedError2Error) -> Self {
+        Self { tag, error }
     }
 }
 
@@ -1640,6 +1782,18 @@ impl TaggedError2 {
 pub enum Shape {
     Circle(crate::models::shared::Circle),
     Rectangle(crate::models::shared::Rectangle),
+}
+
+impl ::std::convert::From<crate::models::shared::Circle> for Shape {
+    fn from(value: crate::models::shared::Circle) -> Self {
+        Self::Circle(value)
+    }
+}
+
+impl ::std::convert::From<crate::models::shared::Rectangle> for Shape {
+    fn from(value: crate::models::shared::Rectangle) -> Self {
+        Self::Rectangle(value)
+    }
 }
 
 impl<'de> Deserialize<'de> for Shape {
@@ -1681,10 +1835,15 @@ pub struct Circle {
 
 impl Circle {
     /// Creates a value from its required fields.
-    pub fn new(r#type: impl Into<String>, radius: impl Into<f64>) -> Self {
+    #[inline]
+    pub fn new(r#type: impl Into<String>, radius: f64) -> Self {
+        Self::new_inner(r#type.into(), radius)
+    }
+
+    fn new_inner(r#type: String, radius: f64) -> Self {
         Self {
-            r#type: r#type.into(),
-            radius: radius.into(),
+            r#type,
+            radius,
             color: None,
         }
     }
@@ -1714,11 +1873,16 @@ pub struct Rectangle {
 
 impl Rectangle {
     /// Creates a value from its required fields.
-    pub fn new(r#type: impl Into<String>, width: impl Into<f64>, height: impl Into<f64>) -> Self {
+    #[inline]
+    pub fn new(r#type: impl Into<String>, width: f64, height: f64) -> Self {
+        Self::new_inner(r#type.into(), width, height)
+    }
+
+    fn new_inner(r#type: String, width: f64, height: f64) -> Self {
         Self {
-            r#type: r#type.into(),
-            width: width.into(),
-            height: height.into(),
+            r#type,
+            width,
+            height,
             color: None,
         }
     }
@@ -1745,10 +1909,15 @@ pub struct ShapeRequest {
 
 impl ShapeRequest {
     /// Creates a value from its required fields.
+    #[inline]
     pub fn new(name: impl Into<String>, shape: impl Into<crate::models::shared::Shape>) -> Self {
+        Self::new_inner(name.into(), shape.into())
+    }
+
+    fn new_inner(name: String, shape: crate::models::shared::Shape) -> Self {
         Self {
-            name: name.into(),
-            shape: shape.into(),
+            name,
+            shape,
             description: None,
         }
     }
@@ -1792,12 +1961,18 @@ pub struct User {
     pub metadata_any: Option<crate::models::shared::MetadataAny>,
 }
 
+/// The required fields for [`User::new`].
+pub struct UserParams {
+    pub id: String,
+    pub email: String,
+}
+
 impl User {
     /// Creates a value from its required fields.
-    pub fn new(id: impl Into<String>, email: impl Into<String>) -> Self {
+    pub fn new(params: UserParams) -> Self {
         Self {
-            id: id.into(),
-            email: email.into(),
+            id: params.id,
+            email: params.email,
             first_name: None,
             last_name: None,
             age: None,
@@ -1822,8 +1997,8 @@ impl User {
     }
 
     /// Sets `age`.
-    pub fn with_age(mut self, value: impl Into<f64>) -> Self {
-        self.age = Some(value.into());
+    pub fn with_age(mut self, value: f64) -> Self {
+        self.age = Some(value);
         self
     }
 
@@ -1834,29 +2009,26 @@ impl User {
     }
 
     /// Sets `gender`.
-    pub fn with_gender(mut self, value: impl Into<crate::models::shared::Gender>) -> Self {
-        self.gender = Some(value.into());
+    pub fn with_gender(mut self, value: crate::models::shared::Gender) -> Self {
+        self.gender = Some(value);
         self
     }
 
     /// Sets `associated_ids`.
-    pub fn with_associated_ids(mut self, value: impl Into<Vec<String>>) -> Self {
-        self.associated_ids = Some(value.into());
+    pub fn with_associated_ids(mut self, value: Vec<String>) -> Self {
+        self.associated_ids = Some(value);
         self
     }
 
     /// Sets `metadata`.
-    pub fn with_metadata(mut self, value: impl Into<crate::models::shared::Metadata>) -> Self {
-        self.metadata = Some(value.into());
+    pub fn with_metadata(mut self, value: crate::models::shared::Metadata) -> Self {
+        self.metadata = Some(value);
         self
     }
 
     /// Sets `metadata_any`.
-    pub fn with_metadata_any(
-        mut self,
-        value: impl Into<crate::models::shared::MetadataAny>,
-    ) -> Self {
-        self.metadata_any = Some(value.into());
+    pub fn with_metadata_any(mut self, value: crate::models::shared::MetadataAny) -> Self {
+        self.metadata_any = Some(value);
         self
     }
 }
@@ -2028,8 +2200,8 @@ impl BaseUser {
     }
 
     /// Sets `age`.
-    pub fn with_age(mut self, value: impl Into<f64>) -> Self {
-        self.age = Some(value.into());
+    pub fn with_age(mut self, value: f64) -> Self {
+        self.age = Some(value);
         self
     }
 
@@ -2040,29 +2212,26 @@ impl BaseUser {
     }
 
     /// Sets `gender`.
-    pub fn with_gender(mut self, value: impl Into<crate::models::shared::Gender>) -> Self {
-        self.gender = Some(value.into());
+    pub fn with_gender(mut self, value: crate::models::shared::Gender) -> Self {
+        self.gender = Some(value);
         self
     }
 
     /// Sets `associated_ids`.
-    pub fn with_associated_ids(mut self, value: impl Into<Vec<String>>) -> Self {
-        self.associated_ids = Some(value.into());
+    pub fn with_associated_ids(mut self, value: Vec<String>) -> Self {
+        self.associated_ids = Some(value);
         self
     }
 
     /// Sets `metadata`.
-    pub fn with_metadata(mut self, value: impl Into<crate::models::shared::Metadata>) -> Self {
-        self.metadata = Some(value.into());
+    pub fn with_metadata(mut self, value: crate::models::shared::Metadata) -> Self {
+        self.metadata = Some(value);
         self
     }
 
     /// Sets `metadata_any`.
-    pub fn with_metadata_any(
-        mut self,
-        value: impl Into<crate::models::shared::MetadataAny>,
-    ) -> Self {
-        self.metadata_any = Some(value.into());
+    pub fn with_metadata_any(mut self, value: crate::models::shared::MetadataAny) -> Self {
+        self.metadata_any = Some(value);
         self
     }
 }
@@ -2104,20 +2273,20 @@ impl ChatModelRequest {
     }
 
     /// Sets `stream`.
-    pub fn with_stream(mut self, value: impl Into<bool>) -> Self {
-        self.stream = Some(value.into());
+    pub fn with_stream(mut self, value: bool) -> Self {
+        self.stream = Some(value);
         self
     }
 
     /// Sets `max_tokens`.
-    pub fn with_max_tokens(mut self, value: impl Into<i64>) -> Self {
-        self.max_tokens = Some(value.into());
+    pub fn with_max_tokens(mut self, value: i64) -> Self {
+        self.max_tokens = Some(value);
         self
     }
 
     /// Sets `temperature`.
-    pub fn with_temperature(mut self, value: impl Into<f64>) -> Self {
-        self.temperature = Some(value.into());
+    pub fn with_temperature(mut self, value: f64) -> Self {
+        self.temperature = Some(value);
         self
     }
 }
@@ -2138,12 +2307,18 @@ pub struct ChatAgentRequest {
     pub temperature: Option<f64>,
 }
 
+/// The required fields for [`ChatAgentRequest::new`].
+pub struct ChatAgentRequestParams {
+    pub agent: String,
+    pub prompt: String,
+}
+
 impl ChatAgentRequest {
     /// Creates a value from its required fields.
-    pub fn new(agent: impl Into<String>, prompt: impl Into<String>) -> Self {
+    pub fn new(params: ChatAgentRequestParams) -> Self {
         Self {
-            agent: agent.into(),
-            prompt: prompt.into(),
+            agent: params.agent,
+            prompt: params.prompt,
             stream: None,
             max_tokens: None,
             temperature: None,
@@ -2151,20 +2326,20 @@ impl ChatAgentRequest {
     }
 
     /// Sets `stream`.
-    pub fn with_stream(mut self, value: impl Into<bool>) -> Self {
-        self.stream = Some(value.into());
+    pub fn with_stream(mut self, value: bool) -> Self {
+        self.stream = Some(value);
         self
     }
 
     /// Sets `max_tokens`.
-    pub fn with_max_tokens(mut self, value: impl Into<i64>) -> Self {
-        self.max_tokens = Some(value.into());
+    pub fn with_max_tokens(mut self, value: i64) -> Self {
+        self.max_tokens = Some(value);
         self
     }
 
     /// Sets `temperature`.
-    pub fn with_temperature(mut self, value: impl Into<f64>) -> Self {
-        self.temperature = Some(value.into());
+    pub fn with_temperature(mut self, value: f64) -> Self {
+        self.temperature = Some(value);
         self
     }
 }
@@ -2193,6 +2368,24 @@ pub enum SomeUnion {
     Str(String),
     MyObject(crate::models::shared::MyObject),
     Boolean(bool),
+}
+
+impl ::std::convert::From<String> for SomeUnion {
+    fn from(value: String) -> Self {
+        Self::Str(value)
+    }
+}
+
+impl ::std::convert::From<crate::models::shared::MyObject> for SomeUnion {
+    fn from(value: crate::models::shared::MyObject) -> Self {
+        Self::MyObject(value)
+    }
+}
+
+impl ::std::convert::From<bool> for SomeUnion {
+    fn from(value: bool) -> Self {
+        Self::Boolean(value)
+    }
 }
 
 impl<'de> Deserialize<'de> for SomeUnion {
@@ -2341,8 +2534,8 @@ pub struct TaskResponse {
 
 impl TaskResponse {
     /// Creates a value from its required fields.
-    pub fn new(task: impl Into<crate::models::shared::ReviewTask>) -> Self {
-        Self { task: task.into() }
+    pub fn new(task: crate::models::shared::ReviewTask) -> Self {
+        Self { task }
     }
 }
 
@@ -2356,17 +2549,21 @@ pub struct ReviewTask {
     pub policy: crate::models::shared::McpPolicy,
 }
 
+/// The required fields for [`ReviewTask::new`].
+pub struct ReviewTaskParams {
+    pub id: String,
+    pub name: String,
+    /// A policy object with steps
+    pub policy: crate::models::shared::McpPolicy,
+}
+
 impl ReviewTask {
     /// Creates a value from its required fields.
-    pub fn new(
-        id: impl Into<String>,
-        name: impl Into<String>,
-        policy: impl Into<crate::models::shared::McpPolicy>,
-    ) -> Self {
+    pub fn new(params: ReviewTaskParams) -> Self {
         Self {
-            id: id.into(),
-            name: name.into(),
-            policy: policy.into(),
+            id: params.id,
+            name: params.name,
+            policy: params.policy,
         }
     }
 }
@@ -2382,14 +2579,16 @@ pub struct McpPolicy {
 
 impl McpPolicy {
     /// Creates a value from its required fields.
+    #[inline]
     pub fn new(
         policy_id: impl Into<String>,
-        steps: impl Into<Vec<crate::models::shared::PolicyStep>>,
+        steps: Vec<crate::models::shared::PolicyStep>,
     ) -> Self {
-        Self {
-            policy_id: policy_id.into(),
-            steps: steps.into(),
-        }
+        Self::new_inner(policy_id.into(), steps)
+    }
+
+    fn new_inner(policy_id: String, steps: Vec<crate::models::shared::PolicyStep>) -> Self {
+        Self { policy_id, steps }
     }
 }
 
@@ -2405,14 +2604,16 @@ pub struct PolicyStep {
 
 impl PolicyStep {
     /// Creates a value from its required fields.
+    #[inline]
     pub fn new(
         step_id: impl Into<String>,
-        approval: impl Into<crate::models::shared::ApprovalConfig>,
+        approval: crate::models::shared::ApprovalConfig,
     ) -> Self {
-        Self {
-            step_id: step_id.into(),
-            approval: approval.into(),
-        }
+        Self::new_inner(step_id.into(), approval)
+    }
+
+    fn new_inner(step_id: String, approval: crate::models::shared::ApprovalConfig) -> Self {
+        Self { step_id, approval }
     }
 }
 
@@ -2427,13 +2628,10 @@ pub struct ApprovalConfig {
 
 impl ApprovalConfig {
     /// Creates a value from its required fields.
-    pub fn new(
-        approvers: impl Into<Vec<String>>,
-        escalation: impl Into<crate::models::shared::Escalation>,
-    ) -> Self {
+    pub fn new(approvers: Vec<String>, escalation: crate::models::shared::Escalation) -> Self {
         Self {
-            approvers: approvers.into(),
-            escalation: escalation.into(),
+            approvers,
+            escalation,
         }
     }
 }
@@ -2451,15 +2649,20 @@ pub struct Escalation {
 
 impl Escalation {
     /// Creates a value from its required fields.
+    #[inline]
     pub fn new(
-        enabled: impl Into<bool>,
+        enabled: bool,
         expiration: impl Into<String>,
-        fallback_approvers: impl Into<Vec<String>>,
+        fallback_approvers: Vec<String>,
     ) -> Self {
+        Self::new_inner(enabled, expiration.into(), fallback_approvers)
+    }
+
+    fn new_inner(enabled: bool, expiration: String, fallback_approvers: Vec<String>) -> Self {
         Self {
-            enabled: enabled.into(),
-            expiration: expiration.into(),
-            fallback_approvers: fallback_approvers.into(),
+            enabled,
+            expiration,
+            fallback_approvers,
         }
     }
 }
@@ -2523,6 +2726,18 @@ pub enum Step {
     AssetOutputStep(crate::models::shared::AssetOutputStep),
 }
 
+impl ::std::convert::From<crate::models::shared::AssetNoteStep> for Step {
+    fn from(value: crate::models::shared::AssetNoteStep) -> Self {
+        Self::AssetNoteStep(value)
+    }
+}
+
+impl ::std::convert::From<crate::models::shared::AssetOutputStep> for Step {
+    fn from(value: crate::models::shared::AssetOutputStep) -> Self {
+        Self::AssetOutputStep(value)
+    }
+}
+
 impl<'de> Deserialize<'de> for Step {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let value = serde_json::Value::deserialize(deserializer)?;
@@ -2580,14 +2795,14 @@ impl AssetResult {
     }
 
     /// Sets `status`.
-    pub fn with_status(mut self, value: impl Into<crate::models::shared::Status>) -> Self {
-        self.status = Some(value.into());
+    pub fn with_status(mut self, value: crate::models::shared::Status) -> Self {
+        self.status = Some(value);
         self
     }
 
     /// Sets `steps`.
-    pub fn with_steps(mut self, value: impl Into<Vec<crate::models::shared::Step>>) -> Self {
-        self.steps = Some(value.into());
+    pub fn with_steps(mut self, value: Vec<crate::models::shared::Step>) -> Self {
+        self.steps = Some(value);
         self
     }
 }
@@ -2623,6 +2838,18 @@ impl AssetNoteStep {
 pub enum Content {
     AssetTextBlock(crate::models::shared::AssetTextBlock),
     AssetImageBlock(crate::models::shared::AssetImageBlock),
+}
+
+impl ::std::convert::From<crate::models::shared::AssetTextBlock> for Content {
+    fn from(value: crate::models::shared::AssetTextBlock) -> Self {
+        Self::AssetTextBlock(value)
+    }
+}
+
+impl ::std::convert::From<crate::models::shared::AssetImageBlock> for Content {
+    fn from(value: crate::models::shared::AssetImageBlock) -> Self {
+        Self::AssetImageBlock(value)
+    }
 }
 
 impl<'de> Deserialize<'de> for Content {
@@ -2673,8 +2900,8 @@ impl AssetOutputStep {
     }
 
     /// Sets `content`.
-    pub fn with_content(mut self, value: impl Into<Vec<crate::models::shared::Content>>) -> Self {
-        self.content = Some(value.into());
+    pub fn with_content(mut self, value: Vec<crate::models::shared::Content>) -> Self {
+        self.content = Some(value);
         self
     }
 }
@@ -2710,7 +2937,7 @@ pub struct AssetImageBlock {
     #[serde(rename = "type")]
     pub r#type: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub data: Option<String>,
+    pub data: Option<crate::types::Base64Bytes>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mime_type: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2729,7 +2956,7 @@ impl AssetImageBlock {
     }
 
     /// Sets `data`.
-    pub fn with_data(mut self, value: impl Into<String>) -> Self {
+    pub fn with_data(mut self, value: impl Into<crate::types::Base64Bytes>) -> Self {
         self.data = Some(value.into());
         self
     }
@@ -2785,6 +3012,28 @@ impl Detail {
 pub enum DetailUnion {
     Str(String),
     Detail(crate::models::shared::Detail),
+}
+
+#[cfg(any(
+    feature = "tag1",
+    feature = "test-group-tag2",
+    feature = "test-group-tag3"
+))]
+impl ::std::convert::From<String> for DetailUnion {
+    fn from(value: String) -> Self {
+        Self::Str(value)
+    }
+}
+
+#[cfg(any(
+    feature = "tag1",
+    feature = "test-group-tag2",
+    feature = "test-group-tag3"
+))]
+impl ::std::convert::From<crate::models::shared::Detail> for DetailUnion {
+    fn from(value: crate::models::shared::Detail) -> Self {
+        Self::Detail(value)
+    }
 }
 
 #[cfg(any(
@@ -2865,8 +3114,8 @@ impl BadRequestResponse {
     }
 
     /// Sets `status_code`.
-    pub fn with_status_code(mut self, value: impl Into<f64>) -> Self {
-        self.status_code = Some(value.into());
+    pub fn with_status_code(mut self, value: f64) -> Self {
+        self.status_code = Some(value);
         self
     }
 
@@ -2905,12 +3154,8 @@ impl BadRequestResponse {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct Test2Response {
-    #[serde(
-        default,
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "crate::utils::deserialize_some"
-    )]
-    pub test2: Option<Option<String>>,
+    #[serde(default, skip_serializing_if = "crate::Nullable::is_undefined")]
+    pub test2: crate::Nullable<String>,
     #[serde(rename = "someConst", default, skip_serializing_if = "Option::is_none")]
     pub some_const: Option<String>,
     /// A required but nullable field to verify error accessor type matching for nullable-only fields
@@ -2926,7 +3171,7 @@ impl Test2Response {
     /// Creates a value from its required fields.
     pub fn new(required_nullable_field: impl Into<Option<String>>) -> Self {
         Self {
-            test2: None,
+            test2: crate::Nullable::Undefined,
             some_const: None,
             required_nullable_field: required_nullable_field.into(),
         }
@@ -2934,13 +3179,13 @@ impl Test2Response {
 
     /// Sets `test2`.
     pub fn with_test2(mut self, value: impl Into<String>) -> Self {
-        self.test2 = Some(Some(value.into()));
+        self.test2 = crate::Nullable::Value(value.into());
         self
     }
 
     /// Sends `test2` as an explicit null.
     pub fn with_null_test2(mut self) -> Self {
-        self.test2 = Some(None);
+        self.test2 = crate::Nullable::Null;
         self
     }
 
@@ -3012,16 +3257,13 @@ pub struct Test2Request {
 #[cfg(any(feature = "test-group-tag2", feature = "test-group-tag3"))]
 impl Test2Request {
     /// Creates a value from its required fields.
-    pub fn new(obj: impl Into<crate::models::shared::ExhaustiveObject>) -> Self {
-        Self {
-            obj: obj.into(),
-            r#type: None,
-        }
+    pub fn new(obj: crate::models::shared::ExhaustiveObject) -> Self {
+        Self { obj, r#type: None }
     }
 
     /// Sets `r#type`.
-    pub fn with_type(mut self, value: impl Into<crate::models::shared::Type>) -> Self {
-        self.r#type = Some(value.into());
+    pub fn with_type(mut self, value: crate::models::shared::Type) -> Self {
+        self.r#type = Some(value);
         self
     }
 }
@@ -3042,14 +3284,8 @@ pub struct NamespaceConflictTest {
 #[cfg(feature = "namespace-tests-conflicts")]
 impl NamespaceConflictTest {
     /// Creates a value from its required fields.
-    pub fn new(
-        foo_pet: impl Into<crate::models::shared::Pet>,
-        bar_pet: impl Into<crate::models::shared::Pet>,
-    ) -> Self {
-        Self {
-            foo_pet: foo_pet.into(),
-            bar_pet: bar_pet.into(),
-        }
+    pub fn new(foo_pet: crate::models::shared::Pet, bar_pet: crate::models::shared::Pet) -> Self {
+        Self { foo_pet, bar_pet }
     }
 }
 
@@ -3080,26 +3316,26 @@ impl ObjWithRenamedProperties {
     }
 
     /// Sets `direct`.
-    pub fn with_direct(mut self, value: impl Into<crate::models::shared::Boole>) -> Self {
-        self.direct = Some(value.into());
+    pub fn with_direct(mut self, value: crate::models::shared::Boole) -> Self {
+        self.direct = Some(value);
         self
     }
 
     /// Sets `namespaced`.
-    pub fn with_namespaced(mut self, value: impl Into<crate::models::shared::Namespaced>) -> Self {
-        self.namespaced = Some(value.into());
+    pub fn with_namespaced(mut self, value: crate::models::shared::Namespaced) -> Self {
+        self.namespaced = Some(value);
         self
     }
 
     /// Sets `overridden`.
-    pub fn with_overridden(mut self, value: impl Into<crate::models::shared::Boole>) -> Self {
-        self.overridden = Some(value.into());
+    pub fn with_overridden(mut self, value: crate::models::shared::Boole) -> Self {
+        self.overridden = Some(value);
         self
     }
 
     /// Sets `allof`.
-    pub fn with_allof(mut self, value: impl Into<crate::models::shared::Aloof>) -> Self {
-        self.allof = Some(value.into());
+    pub fn with_allof(mut self, value: crate::models::shared::Aloof) -> Self {
+        self.allof = Some(value);
         self
     }
 }
@@ -3125,14 +3361,14 @@ impl Aloof {
     }
 
     /// Sets `bool`.
-    pub fn with_bool(mut self, value: impl Into<bool>) -> Self {
-        self.bool = Some(value.into());
+    pub fn with_bool(mut self, value: bool) -> Self {
+        self.bool = Some(value);
         self
     }
 
     /// Sets `int`.
-    pub fn with_int(mut self, value: impl Into<i64>) -> Self {
-        self.int = Some(value.into());
+    pub fn with_int(mut self, value: i64) -> Self {
+        self.int = Some(value);
         self
     }
 }
@@ -3153,8 +3389,8 @@ impl Boole {
     }
 
     /// Sets `bool`.
-    pub fn with_bool(mut self, value: impl Into<bool>) -> Self {
-        self.bool = Some(value.into());
+    pub fn with_bool(mut self, value: bool) -> Self {
+        self.bool = Some(value);
         self
     }
 }
@@ -3179,14 +3415,14 @@ pub struct TripleNamespaceConflictTest {
 impl TripleNamespaceConflictTest {
     /// Creates a value from its required fields.
     pub fn new(
-        foo_pet: impl Into<crate::models::shared::Pet>,
-        bar_pet: impl Into<crate::models::shared::Pet>,
-        baz_pet: impl Into<crate::models::shared::Pet>,
+        foo_pet: crate::models::shared::Pet,
+        bar_pet: crate::models::shared::Pet,
+        baz_pet: crate::models::shared::Pet,
     ) -> Self {
         Self {
-            foo_pet: foo_pet.into(),
-            bar_pet: bar_pet.into(),
-            baz_pet: baz_pet.into(),
+            foo_pet,
+            bar_pet,
+            baz_pet,
         }
     }
 }
@@ -3214,21 +3450,30 @@ pub struct NamespaceTypesTest {
 }
 
 #[cfg(feature = "namespace-tests-types")]
+/// The required fields for [`NamespaceTypesTest::new`].
+pub struct NamespaceTypesTestParams {
+    /// Species of a pet in the foo namespace
+    pub foo_species: crate::models::shared::PetSpecies,
+    /// Status of a pet in the bar namespace
+    pub bar_status: crate::models::shared::PetStatus,
+    /// A discriminated union of animal types in the foo namespace
+    pub foo_animal: crate::models::shared::Animal,
+    /// A non-discriminated union of vehicle types in the bar namespace
+    pub bar_vehicle: crate::models::shared::Vehicle,
+    /// An organization with nested inline schemas in the foo namespace
+    pub foo_org: crate::models::shared::Organization,
+}
+
+#[cfg(feature = "namespace-tests-types")]
 impl NamespaceTypesTest {
     /// Creates a value from its required fields.
-    pub fn new(
-        foo_species: impl Into<crate::models::shared::PetSpecies>,
-        bar_status: impl Into<crate::models::shared::PetStatus>,
-        foo_animal: impl Into<crate::models::shared::Animal>,
-        bar_vehicle: impl Into<crate::models::shared::Vehicle>,
-        foo_org: impl Into<crate::models::shared::Organization>,
-    ) -> Self {
+    pub fn new(params: NamespaceTypesTestParams) -> Self {
         Self {
-            foo_species: foo_species.into(),
-            bar_status: bar_status.into(),
-            foo_animal: foo_animal.into(),
-            bar_vehicle: bar_vehicle.into(),
-            foo_org: foo_org.into(),
+            foo_species: params.foo_species,
+            bar_status: params.bar_status,
+            foo_animal: params.foo_animal,
+            bar_vehicle: params.bar_vehicle,
+            foo_org: params.foo_org,
         }
     }
 }
@@ -3240,12 +3485,18 @@ pub struct UserPassAuth {
     pub password: String,
 }
 
+/// The required fields for [`UserPassAuth::new`].
+pub struct UserPassAuthParams {
+    pub username: String,
+    pub password: String,
+}
+
 impl UserPassAuth {
     /// Creates a value from its required fields.
-    pub fn new(username: impl Into<String>, password: impl Into<String>) -> Self {
+    pub fn new(params: UserPassAuthParams) -> Self {
         Self {
-            username: username.into(),
-            password: password.into(),
+            username: params.username,
+            password: params.password,
         }
     }
 }
@@ -3265,12 +3516,18 @@ pub struct SecurityOption2 {
     pub my_api_key: String,
 }
 
+/// The required fields for [`SecurityOption2::new`].
+pub struct SecurityOption2Params {
+    pub bearer_auth: String,
+    pub my_api_key: String,
+}
+
 impl SecurityOption2 {
     /// Creates a value from its required fields.
-    pub fn new(bearer_auth: impl Into<String>, my_api_key: impl Into<String>) -> Self {
+    pub fn new(params: SecurityOption2Params) -> Self {
         Self {
-            bearer_auth: bearer_auth.into(),
-            my_api_key: my_api_key.into(),
+            bearer_auth: params.bearer_auth,
+            my_api_key: params.my_api_key,
         }
     }
 }
@@ -3309,12 +3566,18 @@ pub struct SecurityOption4 {
     pub password: String,
 }
 
+/// The required fields for [`SecurityOption4::new`].
+pub struct SecurityOption4Params {
+    pub username: String,
+    pub password: String,
+}
+
 impl SecurityOption4 {
     /// Creates a value from its required fields.
-    pub fn new(username: impl Into<String>, password: impl Into<String>) -> Self {
+    pub fn new(params: SecurityOption4Params) -> Self {
         Self {
-            username: username.into(),
-            password: password.into(),
+            username: params.username,
+            password: params.password,
         }
     }
 }
@@ -3429,62 +3692,44 @@ impl Security {
     }
 
     /// Sets `user_pass_auth`.
-    pub fn with_user_pass_auth(
-        mut self,
-        value: impl Into<crate::models::shared::UserPassAuth>,
-    ) -> Self {
-        self.user_pass_auth = Some(value.into());
+    pub fn with_user_pass_auth(mut self, value: crate::models::shared::UserPassAuth) -> Self {
+        self.user_pass_auth = Some(value);
         self
     }
 
     /// Sets `option2`.
-    pub fn with_option2(
-        mut self,
-        value: impl Into<crate::models::shared::SecurityOption2>,
-    ) -> Self {
-        self.option2 = Some(value.into());
+    pub fn with_option2(mut self, value: crate::models::shared::SecurityOption2) -> Self {
+        self.option2 = Some(value);
         self
     }
 
     /// Sets `option3`.
-    pub fn with_option3(
-        mut self,
-        value: impl Into<crate::models::shared::SecurityOption3>,
-    ) -> Self {
-        self.option3 = Some(value.into());
+    pub fn with_option3(mut self, value: crate::models::shared::SecurityOption3) -> Self {
+        self.option3 = Some(value);
         self
     }
 
     /// Sets `option4`.
-    pub fn with_option4(
-        mut self,
-        value: impl Into<crate::models::shared::SecurityOption4>,
-    ) -> Self {
-        self.option4 = Some(value.into());
+    pub fn with_option4(mut self, value: crate::models::shared::SecurityOption4) -> Self {
+        self.option4 = Some(value);
         self
     }
 
     /// Sets `option5`.
-    pub fn with_option5(
-        mut self,
-        value: impl Into<crate::models::shared::SecurityOption5>,
-    ) -> Self {
-        self.option5 = Some(value.into());
+    pub fn with_option5(mut self, value: crate::models::shared::SecurityOption5) -> Self {
+        self.option5 = Some(value);
         self
     }
 
     /// Sets `option6`.
-    pub fn with_option6(
-        mut self,
-        value: impl Into<crate::models::shared::SecurityOption6>,
-    ) -> Self {
-        self.option6 = Some(value.into());
+    pub fn with_option6(mut self, value: crate::models::shared::SecurityOption6) -> Self {
+        self.option6 = Some(value);
         self
     }
 
     /// Sets `my_api_key`.
-    pub fn with_my_api_key(mut self, value: impl Into<crate::models::shared::MyApiKey>) -> Self {
-        self.my_api_key = Some(value.into());
+    pub fn with_my_api_key(mut self, value: crate::models::shared::MyApiKey) -> Self {
+        self.my_api_key = Some(value);
         self
     }
 }
@@ -3500,6 +3745,14 @@ impl std::fmt::Debug for Security {
 #[non_exhaustive]
 pub enum DisriminatedUnionWithOneMember {
     ExhaustiveObject(crate::models::shared::ExhaustiveObject),
+}
+
+impl ::std::convert::From<crate::models::shared::ExhaustiveObject>
+    for DisriminatedUnionWithOneMember
+{
+    fn from(value: crate::models::shared::ExhaustiveObject) -> Self {
+        Self::ExhaustiveObject(value)
+    }
 }
 
 impl<'de> Deserialize<'de> for DisriminatedUnionWithOneMember {
@@ -3535,12 +3788,19 @@ pub struct ImageRecord {
     pub caption: Option<String>,
 }
 
+/// The required fields for [`ImageRecord::new`].
+pub struct ImageRecordParams {
+    /// Record type discriminator
+    pub r#type: String,
+    pub image_id: String,
+}
+
 impl ImageRecord {
     /// Creates a value from its required fields.
-    pub fn new(r#type: impl Into<String>, image_id: impl Into<String>) -> Self {
+    pub fn new(params: ImageRecordParams) -> Self {
         Self {
-            r#type: r#type.into(),
-            image_id: image_id.into(),
+            r#type: params.r#type,
+            image_id: params.image_id,
             caption: None,
         }
     }
@@ -3564,12 +3824,19 @@ pub struct TextRecord {
     pub note: Option<String>,
 }
 
+/// The required fields for [`TextRecord::new`].
+pub struct TextRecordParams {
+    /// Record type discriminator
+    pub r#type: String,
+    pub text: String,
+}
+
 impl TextRecord {
     /// Creates a value from its required fields.
-    pub fn new(r#type: impl Into<String>, text: impl Into<String>) -> Self {
+    pub fn new(params: TextRecordParams) -> Self {
         Self {
-            r#type: r#type.into(),
-            text: text.into(),
+            r#type: params.r#type,
+            text: params.text,
             note: None,
         }
     }
@@ -3588,6 +3855,18 @@ impl TextRecord {
 pub enum VariantRecord {
     TextRecord(crate::models::shared::TextRecord),
     ImageRecord(crate::models::shared::ImageRecord),
+}
+
+impl ::std::convert::From<crate::models::shared::TextRecord> for VariantRecord {
+    fn from(value: crate::models::shared::TextRecord) -> Self {
+        Self::TextRecord(value)
+    }
+}
+
+impl ::std::convert::From<crate::models::shared::ImageRecord> for VariantRecord {
+    fn from(value: crate::models::shared::ImageRecord) -> Self {
+        Self::ImageRecord(value)
+    }
 }
 
 impl<'de> Deserialize<'de> for VariantRecord {
@@ -3633,13 +3912,26 @@ pub struct Pet {
     feature = "namespace-tests-single-bar",
     feature = "namespace-tests-single-foo"
 ))]
+/// The required fields for [`Pet::new`].
+pub struct PetParams {
+    pub id: String,
+    pub name: String,
+    /// The owner of the pet
+    pub owner: String,
+}
+
+#[cfg(any(
+    feature = "namespace-tests-conflicts",
+    feature = "namespace-tests-single-bar",
+    feature = "namespace-tests-single-foo"
+))]
 impl Pet {
     /// Creates a value from its required fields.
-    pub fn new(id: impl Into<String>, name: impl Into<String>, owner: impl Into<String>) -> Self {
+    pub fn new(params: PetParams) -> Self {
         Self {
-            id: id.into(),
-            name: name.into(),
-            owner: owner.into(),
+            id: params.id,
+            name: params.name,
+            owner: params.owner,
         }
     }
 }
@@ -3661,17 +3953,22 @@ pub struct PetOwner {
 #[cfg(feature = "namespace-tests-conflicts")]
 impl PetOwner {
     /// Creates a value from its required fields.
-    pub fn new(owner_id: impl Into<i64>, full_name: impl Into<String>) -> Self {
+    #[inline]
+    pub fn new(owner_id: i64, full_name: impl Into<String>) -> Self {
+        Self::new_inner(owner_id, full_name.into())
+    }
+
+    fn new_inner(owner_id: i64, full_name: String) -> Self {
         Self {
-            owner_id: owner_id.into(),
-            full_name: full_name.into(),
+            owner_id,
+            full_name,
             pet: None,
         }
     }
 
     /// Sets `pet`.
-    pub fn with_pet(mut self, value: impl Into<crate::models::shared::Pet>) -> Self {
-        self.pet = Some(value.into());
+    pub fn with_pet(mut self, value: crate::models::shared::Pet) -> Self {
+        self.pet = Some(value);
         self
     }
 }
@@ -3684,6 +3981,20 @@ impl PetOwner {
 pub enum Vehicle {
     Car(crate::models::shared::Car),
     Bike(crate::models::shared::Bike),
+}
+
+#[cfg(feature = "namespace-tests-types")]
+impl ::std::convert::From<crate::models::shared::Car> for Vehicle {
+    fn from(value: crate::models::shared::Car) -> Self {
+        Self::Car(value)
+    }
+}
+
+#[cfg(feature = "namespace-tests-types")]
+impl ::std::convert::From<crate::models::shared::Bike> for Vehicle {
+    fn from(value: crate::models::shared::Bike) -> Self {
+        Self::Bike(value)
+    }
 }
 
 #[cfg(feature = "namespace-tests-types")]
@@ -3725,10 +4036,15 @@ pub struct Car {
 #[cfg(feature = "namespace-tests-types")]
 impl Car {
     /// Creates a value from its required fields.
-    pub fn new(wheels: impl Into<i64>, engine_type: impl Into<String>) -> Self {
+    #[inline]
+    pub fn new(wheels: i64, engine_type: impl Into<String>) -> Self {
+        Self::new_inner(wheels, engine_type.into())
+    }
+
+    fn new_inner(wheels: i64, engine_type: String) -> Self {
         Self {
-            wheels: wheels.into(),
-            engine_type: engine_type.into(),
+            wheels,
+            engine_type,
         }
     }
 }
@@ -3746,11 +4062,8 @@ pub struct Bike {
 #[cfg(feature = "namespace-tests-types")]
 impl Bike {
     /// Creates a value from its required fields.
-    pub fn new(wheels: impl Into<i64>, has_pedals: impl Into<bool>) -> Self {
-        Self {
-            wheels: wheels.into(),
-            has_pedals: has_pedals.into(),
-        }
+    pub fn new(wheels: i64, has_pedals: bool) -> Self {
+        Self { wheels, has_pedals }
     }
 }
 
@@ -3823,10 +4136,10 @@ pub struct Location {
 #[cfg(feature = "namespace-tests-types")]
 impl Location {
     /// Creates a value from its required fields.
-    pub fn new(latitude: impl Into<f64>, longitude: impl Into<f64>) -> Self {
+    pub fn new(latitude: f64, longitude: f64) -> Self {
         Self {
-            latitude: latitude.into(),
-            longitude: longitude.into(),
+            latitude,
+            longitude,
         }
     }
 }
@@ -3844,19 +4157,26 @@ pub struct Address {
 }
 
 #[cfg(feature = "namespace-tests-types")]
+/// The required fields for [`Address::new`].
+pub struct AddressParams {
+    pub street: String,
+    pub city: String,
+}
+
+#[cfg(feature = "namespace-tests-types")]
 impl Address {
     /// Creates a value from its required fields.
-    pub fn new(street: impl Into<String>, city: impl Into<String>) -> Self {
+    pub fn new(params: AddressParams) -> Self {
         Self {
-            street: street.into(),
-            city: city.into(),
+            street: params.street,
+            city: params.city,
             location: None,
         }
     }
 
     /// Sets `location`.
-    pub fn with_location(mut self, value: impl Into<crate::models::shared::Location>) -> Self {
-        self.location = Some(value.into());
+    pub fn with_location(mut self, value: crate::models::shared::Location) -> Self {
+        self.location = Some(value);
         self
     }
 }
@@ -3875,10 +4195,15 @@ pub struct Department {
 #[cfg(feature = "namespace-tests-types")]
 impl Department {
     /// Creates a value from its required fields.
-    pub fn new(dept_name: impl Into<String>, head_count: impl Into<i64>) -> Self {
+    #[inline]
+    pub fn new(dept_name: impl Into<String>, head_count: i64) -> Self {
+        Self::new_inner(dept_name.into(), head_count)
+    }
+
+    fn new_inner(dept_name: String, head_count: i64) -> Self {
         Self {
-            dept_name: dept_name.into(),
-            head_count: head_count.into(),
+            dept_name,
+            head_count,
         }
     }
 }
@@ -3898,23 +4223,22 @@ pub struct Organization {
 #[cfg(feature = "namespace-tests-types")]
 impl Organization {
     /// Creates a value from its required fields.
-    pub fn new(
-        name: impl Into<String>,
-        address: impl Into<crate::models::shared::Address>,
-    ) -> Self {
+    #[inline]
+    pub fn new(name: impl Into<String>, address: crate::models::shared::Address) -> Self {
+        Self::new_inner(name.into(), address)
+    }
+
+    fn new_inner(name: String, address: crate::models::shared::Address) -> Self {
         Self {
-            name: name.into(),
-            address: address.into(),
+            name,
+            address,
             departments: None,
         }
     }
 
     /// Sets `departments`.
-    pub fn with_departments(
-        mut self,
-        value: impl Into<Vec<crate::models::shared::Department>>,
-    ) -> Self {
-        self.departments = Some(value.into());
+    pub fn with_departments(mut self, value: Vec<crate::models::shared::Department>) -> Self {
+        self.departments = Some(value);
         self
     }
 }
@@ -3927,6 +4251,20 @@ impl Organization {
 pub enum Animal {
     Dog(crate::models::shared::Dog),
     Cat(crate::models::shared::Cat),
+}
+
+#[cfg(feature = "namespace-tests-types")]
+impl ::std::convert::From<crate::models::shared::Dog> for Animal {
+    fn from(value: crate::models::shared::Dog) -> Self {
+        Self::Dog(value)
+    }
+}
+
+#[cfg(feature = "namespace-tests-types")]
+impl ::std::convert::From<crate::models::shared::Cat> for Animal {
+    fn from(value: crate::models::shared::Cat) -> Self {
+        Self::Cat(value)
+    }
 }
 
 #[cfg(feature = "namespace-tests-types")]
@@ -4016,20 +4354,25 @@ pub struct Dog {
 #[cfg(feature = "namespace-tests-types")]
 impl Dog {
     /// Creates a value from its required fields.
+    #[inline]
     pub fn new(
-        animal_type: impl Into<crate::models::shared::DogAnimalType>,
+        animal_type: crate::models::shared::DogAnimalType,
         breed: impl Into<String>,
     ) -> Self {
+        Self::new_inner(animal_type, breed.into())
+    }
+
+    fn new_inner(animal_type: crate::models::shared::DogAnimalType, breed: String) -> Self {
         Self {
-            animal_type: animal_type.into(),
-            breed: breed.into(),
+            animal_type,
+            breed,
             bark_volume: None,
         }
     }
 
     /// Sets `bark_volume`.
-    pub fn with_bark_volume(mut self, value: impl Into<i64>) -> Self {
-        self.bark_volume = Some(value.into());
+    pub fn with_bark_volume(mut self, value: i64) -> Self {
+        self.bark_volume = Some(value);
         self
     }
 }
@@ -4098,20 +4441,25 @@ pub struct Cat {
 #[cfg(feature = "namespace-tests-types")]
 impl Cat {
     /// Creates a value from its required fields.
+    #[inline]
     pub fn new(
-        animal_type: impl Into<crate::models::shared::CatAnimalType>,
+        animal_type: crate::models::shared::CatAnimalType,
         fur_length: impl Into<String>,
     ) -> Self {
+        Self::new_inner(animal_type, fur_length.into())
+    }
+
+    fn new_inner(animal_type: crate::models::shared::CatAnimalType, fur_length: String) -> Self {
         Self {
-            animal_type: animal_type.into(),
-            fur_length: fur_length.into(),
+            animal_type,
+            fur_length,
             meow_frequency: None,
         }
     }
 
     /// Sets `meow_frequency`.
-    pub fn with_meow_frequency(mut self, value: impl Into<i64>) -> Self {
-        self.meow_frequency = Some(value.into());
+    pub fn with_meow_frequency(mut self, value: i64) -> Self {
+        self.meow_frequency = Some(value);
         self
     }
 }

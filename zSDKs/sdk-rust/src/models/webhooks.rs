@@ -57,14 +57,16 @@ pub struct PaymentCreatedRequest {
 
 impl PaymentCreatedRequest {
     /// Creates a value from its required fields.
+    #[inline]
     pub fn new(
         amount: impl Into<String>,
-        r#type: impl Into<crate::models::webhooks::PaymentCreatedType>,
+        r#type: crate::models::webhooks::PaymentCreatedType,
     ) -> Self {
-        Self {
-            amount: amount.into(),
-            r#type: r#type.into(),
-        }
+        Self::new_inner(amount.into(), r#type)
+    }
+
+    fn new_inner(amount: String, r#type: crate::models::webhooks::PaymentCreatedType) -> Self {
+        Self { amount, r#type }
     }
 }
 
@@ -118,13 +120,15 @@ pub struct PaymentUpdatedRequest {
 
 impl PaymentUpdatedRequest {
     /// Creates a value from its required fields.
+    #[inline]
     pub fn new(
         amount: impl Into<String>,
-        r#type: impl Into<crate::models::webhooks::PaymentUpdatedType>,
+        r#type: crate::models::webhooks::PaymentUpdatedType,
     ) -> Self {
-        Self {
-            amount: amount.into(),
-            r#type: r#type.into(),
-        }
+        Self::new_inner(amount.into(), r#type)
+    }
+
+    fn new_inner(amount: String, r#type: crate::models::webhooks::PaymentUpdatedType) -> Self {
+        Self { amount, r#type }
     }
 }

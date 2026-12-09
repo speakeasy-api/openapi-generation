@@ -70,7 +70,7 @@ impl TestGroupTag2 {
     pub fn post_test(
         &self,
         request: crate::models::operations::PostTest2Request,
-    ) -> Call<Option<Vec<u8>>> {
+    ) -> Call<Option<crate::types::Binary>> {
         let this = std::clone::Clone::clone(self);
         Call::new(
             self.config.clone(),

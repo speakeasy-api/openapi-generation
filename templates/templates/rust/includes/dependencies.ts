@@ -7,6 +7,13 @@ function cargoDependencyVersions(): Record<string, string> {
   // @ts-ignore
   const deps = getTemplateDependencies();
   return {
+    base64: deps.base64.version,
+    bytes: deps.bytes.version,
+    chrono: deps.chrono.version,
+    futuresCore: deps["futures-core"].version,
+    jiff: deps.jiff.version,
+    rustDecimal: deps.rust_decimal.version,
+    time: deps.time.version,
     httpdate: deps.httpdate.version,
     reqwest: deps.reqwest.version,
     serde: deps.serde.version,

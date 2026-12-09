@@ -101,26 +101,25 @@ impl ApiError {
 /// The documented error models an [`ApiError`] can carry.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
-#[allow(clippy::large_enum_variant)]
 pub enum ErrorData {
     #[cfg(any(
         feature = "tag1",
         feature = "test-group-tag2",
         feature = "test-group-tag3"
     ))]
-    BadRequestResponse(crate::models::shared::BadRequestResponse),
-    Error(crate::models::shared::Error),
+    BadRequestResponse(Box<crate::models::shared::BadRequestResponse>),
+    Error(Box<crate::models::shared::Error>),
     #[cfg(any(feature = "test-group-tag2", feature = "test-group-tag3"))]
-    Test2Response(crate::models::shared::Test2Response),
+    Test2Response(Box<crate::models::shared::Test2Response>),
     GetUnionErrorsInternalServerErrorResponseBody(
-        crate::models::operations::GetUnionErrorsInternalServerErrorResponseBody,
+        Box<crate::models::operations::GetUnionErrorsInternalServerErrorResponseBody>,
     ),
     GetUnionErrorsClientErrorResponseBody(
-        crate::models::operations::GetUnionErrorsClientErrorResponseBody,
+        Box<crate::models::operations::GetUnionErrorsClientErrorResponseBody>,
     ),
-    GetErrorInUnionResponseBody(crate::models::operations::GetErrorInUnionResponseBody),
-    RequestTimeoutError(crate::models::errors::RequestTimeoutError),
-    FailedResponse(crate::models::shared::FailedResponse),
+    GetErrorInUnionResponseBody(Box<crate::models::operations::GetErrorInUnionResponseBody>),
+    RequestTimeoutError(Box<crate::models::errors::RequestTimeoutError>),
+    FailedResponse(Box<crate::models::shared::FailedResponse>),
 }
 
 pub(crate) type ErrorDecoder = fn(&[u8]) -> Option<ErrorData>;
@@ -136,17 +135,22 @@ pub(crate) type ErrorMapping = (&'static [&'static str], ErrorDecoder);
 pub(crate) fn decode_bad_request_response(body: &[u8]) -> Option<ErrorData> {
     serde_json::from_slice(body)
         .ok()
+        .map(Box::new)
         .map(ErrorData::BadRequestResponse)
 }
 
 pub(crate) fn decode_error(body: &[u8]) -> Option<ErrorData> {
-    serde_json::from_slice(body).ok().map(ErrorData::Error)
+    serde_json::from_slice(body)
+        .ok()
+        .map(Box::new)
+        .map(ErrorData::Error)
 }
 
 #[cfg(any(feature = "test-group-tag2", feature = "test-group-tag3"))]
 pub(crate) fn decode_test2_response(body: &[u8]) -> Option<ErrorData> {
     serde_json::from_slice(body)
         .ok()
+        .map(Box::new)
         .map(ErrorData::Test2Response)
 }
 
@@ -155,30 +159,35 @@ pub(crate) fn decode_get_union_errors_internal_server_error_response_body(
 ) -> Option<ErrorData> {
     serde_json::from_slice(body)
         .ok()
+        .map(Box::new)
         .map(ErrorData::GetUnionErrorsInternalServerErrorResponseBody)
 }
 
 pub(crate) fn decode_get_union_errors_client_error_response_body(body: &[u8]) -> Option<ErrorData> {
     serde_json::from_slice(body)
         .ok()
+        .map(Box::new)
         .map(ErrorData::GetUnionErrorsClientErrorResponseBody)
 }
 
 pub(crate) fn decode_get_error_in_union_response_body(body: &[u8]) -> Option<ErrorData> {
     serde_json::from_slice(body)
         .ok()
+        .map(Box::new)
         .map(ErrorData::GetErrorInUnionResponseBody)
 }
 
 pub(crate) fn decode_request_timeout_error(body: &[u8]) -> Option<ErrorData> {
     serde_json::from_slice(body)
         .ok()
+        .map(Box::new)
         .map(ErrorData::RequestTimeoutError)
 }
 
 pub(crate) fn decode_failed_response(body: &[u8]) -> Option<ErrorData> {
     serde_json::from_slice(body)
         .ok()
+        .map(Box::new)
         .map(ErrorData::FailedResponse)
 }
 
@@ -237,6 +246,28 @@ impl std::error::Error for Error {
 }
 
 impl Error {
+    /// The HTTP status of a server response, including responses that failed to decode.
+    pub fn status(&self) -> Option<u16> {
+        match self {
+            Self::Api(err) => Some(err.status),
+            Self::UnexpectedResponse { status, .. } | Self::Decode { status, .. } => Some(*status),
+            _ => None,
+        }
+    }
+
+    /// The API error returned by the server, if present.
+    pub fn api(&self) -> Option<&ApiError> {
+        match self {
+            Self::Api(err) => Some(err),
+            _ => None,
+        }
+    }
+
+    /// Whether the HTTP transport timed out.
+    pub fn is_timeout(&self) -> bool {
+        matches!(self, Self::Transport(err) if err.is_timeout())
+    }
+
     pub(crate) fn transport(err: reqwest::Error) -> Self {
         let kind = if err.is_timeout() {
             TransportErrorKind::Timeout

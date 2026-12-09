@@ -13,11 +13,15 @@ type RustModelItem = {
 
 const rustReservedFeatureNames = new Set([
   "blocking",
+  "bytes",
+  "chrono",
   "default",
   "full",
+  "jiff",
   "native-tls",
   "rustls",
   "stream",
+  "time",
 ]);
 
 const rustMaxFeatures = 250;

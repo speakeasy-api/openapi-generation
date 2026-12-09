@@ -13,8 +13,11 @@ pub mod retries;
 mod sdk;
 /// Responses that are read as a stream of items.
 pub mod stream;
+/// Domain types and nullable fields used in generated models.
+pub mod types;
 mod utils;
 
 pub use errors::{ApiError, Error, ErrorData, TransportError};
 pub use reqwest;
 pub use sdk::*;
+pub use types::Nullable;

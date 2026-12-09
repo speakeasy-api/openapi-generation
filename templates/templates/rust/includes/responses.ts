@@ -2,7 +2,12 @@
 // Rust enum only when more than one non-empty payload type is returned.
 const rustSuccessEnums = new Map<string, RustModelItem>();
 
-type RustResponseReader = { type: string; read: string; json: boolean };
+type RustResponseReader = {
+  type: string;
+  nullableType?: string;
+  read: string;
+  json: boolean;
+};
 
 function rustResponseReader(content?: ResponseBodyContent): RustResponseReader {
   if (!content?.Content) {
@@ -15,6 +20,7 @@ function rustResponseReader(content?: ResponseBodyContent): RustResponseReader {
         type: content.Content.Nullable
           ? `Option<${rustType(type)}>`
           : rustType(type),
+        nullableType: content.Content.Nullable ? rustType(type) : undefined,
         read: "crate::utils::read_json(res, page)",
         json: true,
       };
@@ -26,7 +32,7 @@ function rustResponseReader(content?: ResponseBodyContent): RustResponseReader {
       };
     case "raw":
       return {
-        type: "Vec<u8>",
+        type: "crate::types::Binary",
         read: "crate::utils::read_bytes(res)",
         json: false,
       };
@@ -87,9 +93,13 @@ function rustSuccessResponse(operation: Operation) {
   const types = new Set(nonempty.map((c) => c.type));
   const hasEmpty = choices.length !== nonempty.length;
   const hasEnum = types.size > 1;
+  const nullableType =
+    hasEmpty && !hasEnum ? nonempty[0]?.nullableType : undefined;
   const type = operation.Response.Type;
   const returnType = hasEnum
     ? rustTypePath(type)
+    : nullableType
+    ? `crate::Nullable<${nullableType}>`
     : hasEmpty
     ? `Option<${nonempty[0].type}>`
     : nonempty[0].type;
@@ -123,6 +133,8 @@ function rustSuccessResponse(operation: Operation) {
         read = c.media
           ? `${read}.map(${returnType}::${variant})`
           : `Ok(${returnType}::${variant})`;
+      } else if (nullableType) {
+        if (!c.media) read = "Ok(crate::Nullable::Undefined)";
       } else if (hasEmpty) {
         read = c.media ? `${read}.map(Some)` : "Ok(None)";
       }

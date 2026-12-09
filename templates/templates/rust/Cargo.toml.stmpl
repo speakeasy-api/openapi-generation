@@ -18,6 +18,12 @@ default = [
     "{{ . }}",
 {{- end }}
 ]
+bytes = ["dep:bytes", "dep:base64"]
+chrono = ["dep:chrono"]
+jiff = ["dep:jiff"]
+rust_decimal = ["dep:rust_decimal"]
+stream = ["dep:futures-core"]
+time = ["dep:time"]
 rustls = ["reqwest/rustls"]
 native-tls = ["reqwest/native-tls"]
 {{- range .Local.Features }}
@@ -25,10 +31,17 @@ native-tls = ["reqwest/native-tls"]
 {{- end }}
 
 [dependencies]
+base64 = { version = "{{ .Local.Versions.base64 }}", optional = true }
+bytes = { version = "{{ .Local.Versions.bytes }}", features = ["serde"], optional = true }
+chrono = { version = "{{ .Local.Versions.chrono }}", default-features = false, features = ["std"], optional = true }
+futures-core = { version = "{{ .Local.Versions.futuresCore }}", optional = true }
+jiff = { version = "{{ .Local.Versions.jiff }}", default-features = false, features = ["std"], optional = true }
+rust_decimal = { version = "{{ .Local.Versions.rustDecimal }}", default-features = false, features = ["std"], optional = true }
+time = { version = "{{ .Local.Versions.time }}", default-features = false, features = ["std", "parsing", "formatting", "macros"], optional = true }
 httpdate = "{{ .Local.Versions.httpdate }}"
 reqwest = { version = "{{ .Local.Versions.reqwest }}", default-features = false, features = ["charset", "http2", "json", "query", "system-proxy"] }
 serde = { version = "{{ .Local.Versions.serde }}", features = ["derive"] }
-serde_json = "{{ .Local.Versions.serdeJson }}"
+serde_json = { version = "{{ .Local.Versions.serdeJson }}", features = ["arbitrary_precision"] }
 tokio = { version = "{{ .Local.Versions.tokio }}", features = ["time"] }
 
 [dev-dependencies]

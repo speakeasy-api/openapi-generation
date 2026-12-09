@@ -33,6 +33,8 @@ type RustStructField = {
   Type: string;
   Inner: string;
   Kind: "required" | "optional" | "nullable" | "additional";
+  Definition: TypeDef;
+  Docs: string;
   Rendered: string;
 };
 
@@ -64,11 +66,11 @@ function rustStructField(field: FieldDef, wire: boolean): RustStructField {
       attrs.push(`rename = ${rustStringLiteral(wireName)}`);
     }
     if (field.Optional) {
-      attrs.push("default", `skip_serializing_if = "Option::is_none"`);
-    }
-    if (triState) {
-      attrs.push(`deserialize_with = "crate::utils::deserialize_some"`);
-    } else if (field.Nullable && !field.Optional) {
+      const skip = triState
+        ? "crate::Nullable::is_undefined"
+        : "Option::is_none";
+      attrs.push("default", `skip_serializing_if = "${skip}"`);
+    } else if (field.Nullable) {
       // A custom deserializer makes Serde require the key even for Option<T>.
       attrs.push(`deserialize_with = "serde::Deserialize::deserialize"`);
     }
@@ -78,6 +80,8 @@ function rustStructField(field: FieldDef, wire: boolean): RustStructField {
 
   return {
     Name: name,
+    Definition: field.Type,
+    Docs: rustDocComment(field.Comments, "    "),
     Type: type,
     Inner: inner,
     Kind: kind,
@@ -88,29 +92,81 @@ function rustStructField(field: FieldDef, wire: boolean): RustStructField {
   };
 }
 
+function rustAcceptsInto(field: RustStructField, type: string): boolean {
+  return (
+    type === "String" ||
+    type === "serde_json::Value" ||
+    type.startsWith("Option<") ||
+    type.startsWith("Box<") ||
+    type.startsWith("crate::types::") ||
+    `${field.Definition.Type}` === "union" ||
+    (isRustStringEnum(field.Definition) && field.Definition.Enum.Open)
+  );
+}
+
 function templateRustStructImpl(
   name: string,
   fields: RustStructField[],
   extra: string,
-): string {
+  paramsName: string,
+): string[] {
   const required = fields.filter((field) => field.Kind === "required");
-  const args = required
-    .map((field) => `${field.Name}: impl Into<${field.Type}>`)
-    .join(", ");
+  const named =
+    required.length > 3 ||
+    required.filter((field) => field.Type === "String").length > 1;
+  const params = named
+    ? [
+        `/// The required fields for [\`${name}::new\`].\npub struct ${paramsName} {\n${required
+          .map(
+            (field) => `${field.Docs}    pub ${field.Name}: ${field.Type},\n`,
+          )
+          .join("")}}\n`,
+      ]
+    : [];
+  const generic =
+    !named && required.some((field) => rustAcceptsInto(field, field.Type));
+  const forward = generic && required.length > 1;
+  const args = named
+    ? `params: ${paramsName}`
+    : required
+        .map((field) => {
+          const type = rustAcceptsInto(field, field.Type)
+            ? `impl Into<${field.Type}>`
+            : field.Type;
+          return `${field.Name}: ${type}`;
+        })
+        .join(", ");
+  const converted = (field: RustStructField) =>
+    rustAcceptsInto(field, field.Type) ? `${field.Name}.into()` : field.Name;
+  const forwarding = forward
+    ? `        Self::new_inner(${required
+        .map(converted)
+        .join(", ")})\n    }\n\n    fn new_inner(${required
+        .map((field) => `${field.Name}: ${field.Type}`)
+        .join(", ")}) -> Self {\n`
+    : "";
   const inits = fields
     .map((field) => {
       switch (field.Kind) {
-        case "required":
-          return `            ${field.Name}: ${field.Name}.into(),\n`;
+        case "required": {
+          const value = named
+            ? `params.${field.Name}`
+            : forward
+            ? field.Name
+            : converted(field);
+          return value === field.Name
+            ? `            ${field.Name},\n`
+            : `            ${field.Name}: ${value},\n`;
+        }
         case "additional":
           return `            ${field.Name}: Default::default(),\n`;
+        case "nullable":
+          return `            ${field.Name}: crate::Nullable::Undefined,\n`;
         default:
           return `            ${field.Name}: None,\n`;
       }
     })
     .join("");
-  const allow =
-    required.length > 7 ? "    #[allow(clippy::too_many_arguments)]\n" : "";
 
   const taken = new Set<string>(["new"]);
   const setters = fields
@@ -123,30 +179,44 @@ function templateRustStructImpl(
       taken.add(setter);
 
       const doc = `    /// Sets \`${field.Name}\`.\n`;
-      if (field.Kind !== "nullable") {
-        return `\n${doc}    pub fn ${setter}(mut self, value: impl Into<${field.Inner}>) -> Self {\n        self.${field.Name} = Some(value.into());\n        self\n    }\n`;
-      }
+      const into = rustAcceptsInto(field, field.Inner);
+      const argType = into ? `impl Into<${field.Inner}>` : field.Inner;
+      const value = into ? "value.into()" : "value";
+      const wrap =
+        field.Kind === "nullable" ? "crate::Nullable::Value" : "Some";
+      const withValue = `\n${doc}    pub fn ${setter}(mut self, value: ${argType}) -> Self {\n        self.${field.Name} = ${wrap}(${value});\n        self\n    }\n`;
+      if (field.Kind !== "nullable") return withValue;
 
       const nullSetter = `with_null_${field.Name.replace(/^r#/, "")}`;
-      const explicitNull = taken.has(nullSetter)
-        ? ""
-        : `\n    /// Sends \`${field.Name}\` as an explicit null.\n    pub fn ${nullSetter}(mut self) -> Self {\n        self.${field.Name} = Some(None);\n        self\n    }\n`;
+      if (taken.has(nullSetter)) return withValue;
       taken.add(nullSetter);
-
-      return `\n${doc}    pub fn ${setter}(mut self, value: impl Into<${field.Inner}>) -> Self {\n        self.${field.Name} = Some(Some(value.into()));\n        self\n    }\n${explicitNull}`;
+      return `${withValue}\n    /// Sends \`${field.Name}\` as an explicit null.\n    pub fn ${nullSetter}(mut self) -> Self {\n        self.${field.Name} = crate::Nullable::Null;\n        self\n    }\n`;
     })
     .join("");
 
-  return `impl ${name} {\n    /// Creates a value from its required fields.\n${allow}    pub fn new(${args}) -> Self {\n        Self {\n${inits}${extra}        }\n    }\n${setters}}\n`;
+  return [
+    ...params,
+    `impl ${name} {\n    /// Creates a value from its required fields.\n${
+      forward ? "    #[inline]\n" : ""
+    }    pub fn new(${args}) -> Self {\n${forwarding}        Self {\n${inits}${extra}        }\n    }\n${setters}}\n`,
+  ];
 }
 
-function templateRustStruct(typeDef: TypeDef): string[] {
+function templateRustStruct(
+  typeDef: TypeDef,
+  modelPaths: Set<string>,
+): string[] {
   const wire = !isRustRequestWrapper(typeDef);
   const derives = ["Debug", "Clone", "PartialEq"];
   const fields = typeDef.Fields.filter(
     (field) => `${field.Type?.Type}` !== "response",
   ).map((field) => rustStructField(field, wire));
   const name = rustTypeName(typeDef);
+  let paramsSuffix = "Params";
+  for (let i = 2; modelPaths.has(rustTypePath(typeDef) + paramsSuffix); i++) {
+    paramsSuffix = `Params${i}`;
+  }
+  const paramsName = name + paramsSuffix;
   const secret = typeDef.Fields.some(
     (field) => field.Annotations?.Get("security"),
   );
@@ -174,10 +244,11 @@ function templateRustStruct(typeDef: TypeDef): string[] {
   if (fields.length === 0 && wire) {
     return [
       `${header}pub struct ${name} {\n    #[serde(flatten)]\n    pub additional_properties: std::collections::HashMap<String, serde_json::Value>,\n}\n`,
-      templateRustStructImpl(
+      ...templateRustStructImpl(
         name,
         fields,
         "            additional_properties: Default::default(),\n",
+        paramsName,
       ),
       ...debug,
     ];
@@ -187,7 +258,7 @@ function templateRustStruct(typeDef: TypeDef): string[] {
     `${header}pub struct ${name} {\n${fields
       .map((field) => field.Rendered)
       .join("")}}\n`,
-    templateRustStructImpl(name, fields, ""),
+    ...templateRustStructImpl(name, fields, "", paramsName),
     ...debug,
   ];
 }
@@ -309,6 +380,8 @@ function rustUnionVariantName(typeDef: TypeDef): string {
         : rustUnionVariantName(typeDef.Enum.Type);
     case "string":
       return "Str";
+    case "decimal":
+      return typeDef.Format === "string" ? "DecimalString" : "Decimal";
     case "date":
       return "Date";
     case "date-time":
@@ -337,17 +410,31 @@ function rustUnionVariantName(typeDef: TypeDef): string {
 
 function templateRustUnion(typeDef: TypeDef): string[] {
   const name = rustTypeName(typeDef);
-  const seen = new Map<string, number>();
-  const variants = (typeDef.AssociatedTypes ?? []).map((member) => {
-    let variant = rustUnionVariantName(member);
-    if (variant === "Unknown" || variant === "Self") {
-      variant = `${variant}Value`;
+  const members = typeDef.AssociatedTypes ?? [];
+  const fullNames = new Set(members.map(rustUnionVariantName));
+  const seen = new Set<string>(["Self", "Unknown"]);
+  const variants = members.map((member) => {
+    const full = rustUnionVariantName(member);
+    const suffix = full.startsWith(name) ? full.slice(name.length) : "";
+    let stem = full;
+    if (
+      ["class", "error", "union", "enum"].includes(`${member.Type}`) &&
+      /^[A-Z][A-Za-z0-9]*$/.test(suffix) &&
+      !fullNames.has(suffix) &&
+      suffix !== "Self" &&
+      suffix !== "Unknown"
+    ) {
+      stem = suffix;
     }
-    const count = seen.get(variant) ?? 0;
-    seen.set(variant, count + 1);
-    if (count > 0) {
-      variant = `${variant}${count + 1}`;
+    if (stem === "Unknown" || stem === "Self") stem += "Value";
+    let variant = stem;
+    if (seen.has(variant) || (stem !== full && fullNames.has(stem))) {
+      let index = 2;
+      do {
+        variant = `${stem}${index++}`;
+      } while (seen.has(variant) || fullNames.has(variant));
     }
+    seen.add(variant);
 
     const inner = rustType(member);
     return {
@@ -386,6 +473,30 @@ function templateRustUnion(typeDef: TypeDef): string[] {
       "",
     )}#[derive(${derives})]\n#[serde(untagged)]\n#[non_exhaustive]\npub enum ${name} {\n${body}}\n`,
   ];
+
+  const conversions = new Map<string, string | null>();
+  const addConversion = (source: string, variant: string, value: string) => {
+    if (conversions.has(source) || source === rustTypePath(typeDef)) {
+      conversions.set(source, null);
+    } else {
+      conversions.set(
+        source,
+        `impl ::std::convert::From<${source}> for ${name} {\n    fn from(value: ${source}) -> Self {\n        Self::${variant}(${value})\n    }\n}\n`,
+      );
+    }
+  };
+  for (const { member, variant, type } of variants) {
+    addConversion(type, variant, "value");
+    if (needsRustBox(member)) {
+      addConversion(rustType(member), variant, "Box::new(value)");
+    }
+  }
+  if (typeDef.IsUnionOpen) {
+    addConversion("serde_json::Value", "Unknown", "value");
+  }
+  for (const conversion of conversions.values()) {
+    if (conversion) out.push(conversion);
+  }
 
   if (discriminated) {
     const property = rustStringLiteral(typeDef.Discriminator.TypePropertyName);
@@ -445,11 +556,14 @@ function templateRustUnion(typeDef: TypeDef): string[] {
   return out;
 }
 
-function templateRustModel(typeDef: TypeDef): string[] {
+function templateRustModel(
+  typeDef: TypeDef,
+  modelPaths: Set<string>,
+): string[] {
   switch (`${typeDef.Type}`) {
     case "class":
     case "error":
-      return templateRustStruct(typeDef);
+      return templateRustStruct(typeDef, modelPaths);
     case "enum":
       return templateRustEnum(typeDef);
     case "union":
@@ -463,40 +577,40 @@ function collectRustModels(): RustModelItem[] {
   const models: RustModelItem[] = [];
   const seenBody = new Map<string, string>();
 
-  for (const [, bucket] of sequencedMapEntries(
+  const definitions = sequencedMapEntries(
     context.Global.AST.BucketedTypes,
-  )) {
-    for (const [, types] of sequencedMapEntries(bucket)) {
-      for (const typeDef of types) {
-        if (isRustResponseEnvelope(typeDef)) {
-          continue;
-        }
-
-        const path = rustTypePath(typeDef);
-        const items = templateRustModel(typeDef);
-        const rendered = items.join("\n");
-        if (seenBody.has(path)) {
-          if (rendered && rendered !== seenBody.get(path)) {
-            logger().Warn(
-              `type "${rustTypeName(
-                typeDef,
-              )}" is defined more than once with different shapes; the rust target keeps the first definition`,
-            );
-          }
-          continue;
-        }
-        if (!rendered) {
-          continue;
-        }
-        seenBody.set(path, rendered);
-
-        models.push({
-          Path: path,
-          Module: rustScopeModule(typeDef.Scope),
-          Items: items,
-        });
-      }
+  ).flatMap(([, bucket]) =>
+    sequencedMapEntries(bucket).flatMap(([, types]) => types),
+  );
+  const modelPaths = new Set(definitions.map(rustTypePath));
+  for (const typeDef of definitions) {
+    if (isRustResponseEnvelope(typeDef)) {
+      continue;
     }
+
+    const path = rustTypePath(typeDef);
+    const items = templateRustModel(typeDef, modelPaths);
+    const rendered = items.join("\n");
+    if (seenBody.has(path)) {
+      if (rendered && rendered !== seenBody.get(path)) {
+        logger().Warn(
+          `type "${rustTypeName(
+            typeDef,
+          )}" is defined more than once with different shapes; the rust target keeps the first definition`,
+        );
+      }
+      continue;
+    }
+    if (!rendered) {
+      continue;
+    }
+    seenBody.set(path, rendered);
+
+    models.push({
+      Path: path,
+      Module: rustScopeModule(typeDef.Scope),
+      Items: items,
+    });
   }
 
   return models.concat(Array.from(rustSuccessEnums.values()));

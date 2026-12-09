@@ -325,14 +325,6 @@ pub(crate) async fn check_status(
     })))
 }
 
-pub(crate) fn deserialize_some<'de, T, D>(deserializer: D) -> Result<Option<T>, D::Error>
-where
-    T: serde::Deserialize<'de>,
-    D: serde::Deserializer<'de>,
-{
-    T::deserialize(deserializer).map(Some)
-}
-
 fn json_overlap(original: &serde_json::Value, candidate: &serde_json::Value) -> usize {
     use serde_json::Value;
 
@@ -379,8 +371,11 @@ pub(crate) async fn read_text(res: reqwest::Response) -> Result<String, Error> {
     res.text().await.map_err(Error::transport)
 }
 
-pub(crate) async fn read_bytes(res: reqwest::Response) -> Result<Vec<u8>, Error> {
-    Ok(res.bytes().await.map_err(Error::transport)?.to_vec())
+pub(crate) async fn read_bytes(res: reqwest::Response) -> Result<crate::types::Binary, Error> {
+    let bytes = res.bytes().await.map_err(Error::transport)?;
+    #[cfg(not(feature = "bytes"))]
+    let bytes = bytes.to_vec();
+    Ok(bytes)
 }
 
 pub(crate) async fn read_json<T: DeserializeOwned>(

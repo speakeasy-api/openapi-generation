@@ -1,18 +1,18 @@
 use crate::support::{httpbin_url, record_test, unique_id};
 use openapi::models::operations;
 use openapi::retries::RetryConfig;
-use openapi::{Error, SDK};
+use openapi::{Error, Sdk};
 use std::time::Duration;
 
 #[tokio::test]
 async fn retry_after_date_respects_the_retry_budget() {
-    use crate::support::{serve, Canned};
+    use crate::support::{Canned, serve};
     let (url, requests) = serve(vec![
         Canned::json(503, "{}").header("retry-after", "Fri, 31 Dec 9999 23:59:59 GMT"),
         Canned::json(200, r#"{"retries":1}"#),
     ])
     .await;
-    let sdk = SDK::builder().build().unwrap();
+    let sdk = Sdk::builder().build().unwrap();
     let result = sdk
         .retries()
         .retries_get(operations::RetriesGetRequest::new(unique_id()))
@@ -25,20 +25,19 @@ async fn retry_after_date_respects_the_retry_budget() {
 }
 
 fn retry_config(initial_ms: u64, max_ms: u64, max_elapsed_ms: u64) -> RetryConfig {
-    let mut config = RetryConfig::default();
-    config.initial_interval = Duration::from_millis(initial_ms);
-    config.max_interval = Duration::from_millis(max_ms);
-    config.exponent = 1.1;
-    config.max_elapsed_time = Duration::from_millis(max_elapsed_ms);
-    config.retry_connection_errors = false;
-    config
+    RetryConfig::default()
+        .with_initial_interval(Duration::from_millis(initial_ms))
+        .with_max_interval(Duration::from_millis(max_ms))
+        .with_exponent(1.1)
+        .with_max_elapsed_time(Duration::from_millis(max_elapsed_ms))
+        .with_retry_connection_errors(false)
 }
 
 #[tokio::test]
 async fn retries_succeeds() {
     record_test("retries-succeeds");
 
-    let sdk = SDK::builder().server_url(httpbin_url()).build().unwrap();
+    let sdk = Sdk::builder().server_url(httpbin_url()).build().unwrap();
 
     let res = sdk
         .retries()
@@ -53,7 +52,7 @@ async fn retries_succeeds() {
 async fn retries_succeeds_with_body() {
     record_test("retries-succeeds-with-body");
 
-    let sdk = SDK::builder().server_url(httpbin_url()).build().unwrap();
+    let sdk = Sdk::builder().server_url(httpbin_url()).build().unwrap();
 
     let res = sdk
         .retries()
@@ -71,7 +70,7 @@ async fn retries_succeeds_with_body() {
 async fn retries_request_timeout() {
     record_test("retries-request-timeout");
 
-    let sdk = SDK::builder()
+    let sdk = Sdk::builder()
         .server_url(httpbin_url())
         .timeout(Duration::from_millis(1))
         .build()
@@ -94,7 +93,7 @@ async fn retries_request_timeout() {
 async fn retries_timeout() {
     record_test("retries-timeout");
 
-    let sdk = SDK::builder().server_url(httpbin_url()).build().unwrap();
+    let sdk = Sdk::builder().server_url(httpbin_url()).build().unwrap();
 
     let err = sdk
         .retries()
@@ -112,7 +111,7 @@ async fn retries_timeout() {
 async fn retries_global_config_disable() {
     record_test("retries-global-config-disable");
 
-    let sdk = SDK::builder()
+    let sdk = Sdk::builder()
         .server_url(httpbin_url())
         .disable_retries()
         .build()
@@ -131,7 +130,7 @@ async fn retries_global_config_disable() {
 async fn retries_global_config_success() {
     record_test("retries-global-config-success");
 
-    let sdk = SDK::builder()
+    let sdk = Sdk::builder()
         .server_url(httpbin_url())
         .retry_config(retry_config(1, 50, 1000))
         .build()
@@ -150,7 +149,7 @@ async fn retries_global_config_success() {
 async fn retries_global_config_timeout() {
     record_test("retries-global-config-timeout");
 
-    let sdk = SDK::builder()
+    let sdk = Sdk::builder()
         .server_url(httpbin_url())
         .retry_config(retry_config(1, 50, 100))
         .build()
@@ -169,7 +168,7 @@ async fn retries_global_config_timeout() {
 async fn retries_header() {
     record_test("retries-header");
 
-    let sdk = SDK::builder()
+    let sdk = Sdk::builder()
         .server_url(httpbin_url())
         .retry_config(retry_config(5000, 10000, 10000))
         .build()
@@ -186,4 +185,26 @@ async fn retries_header() {
         .await
         .unwrap();
     assert_eq!(res.retries, 3);
+}
+
+#[tokio::test]
+async fn retries_only_the_statuses_selected_by_the_builder() {
+    use crate::support::{Canned, serve};
+    let (url, requests) = serve(vec![
+        Canned::json(429, "{}"),
+        Canned::json(200, r#"{"retries":1}"#),
+        Canned::json(503, "{}"),
+    ])
+    .await;
+    let sdk = Sdk::builder().build().unwrap();
+    let config = retry_config(0, 0, 1000).with_status_codes(vec!["429".into()]);
+    let call = || {
+        sdk.retries()
+            .retries_get(operations::RetriesGetRequest::new(unique_id()))
+            .server_url(&url)
+            .retry_config(config.clone())
+    };
+    assert_eq!(call().send().await.unwrap().retries, 1);
+    assert_eq!(call().send().await.unwrap_err().status(), Some(503));
+    assert_eq!(requests.lock().unwrap().len(), 3);
 }

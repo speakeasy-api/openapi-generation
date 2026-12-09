@@ -2,6 +2,8 @@
 mod support;
 
 mod auth;
+mod construction;
+mod domains;
 mod errors;
 mod globals;
 mod hooks;
