@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.970.2] - 2026-12-09
+### :bug: Bug Fixes
+- [`3e300c5`](https://github.com/speakeasy-api/openapi-generation/commit/3e300c5f13cbde96ee3c3e39fc0e2e100925b4ad) - **php**: preserve JSON objects in object and array unions ([#274](https://github.com/speakeasy-api/openapi-generation/pull/274)) *(commit by [@AshGodfrey](https://github.com/AshGodfrey))*
+- [`f33231c`](https://github.com/speakeasy-api/openapi-generation/commit/f33231c503133d2c4dc168d8f5001b9d5cd5758d) - **php**: accept case-insensitive bearer token types ([#271](https://github.com/speakeasy-api/openapi-generation/pull/271)) *(commit by [@AshGodfrey](https://github.com/AshGodfrey))*
+
+
 ## [v2.970.1] - 2026-12-09
 ### :bug: Bug Fixes
 - [`c4cf783`](https://github.com/speakeasy-api/openapi-generation/commit/c4cf783d94ded24ff9b5abe698a4603cb509439c) - **csharp**: escape JsonProperty names for enum values and OAuth2 scopes ([#270](https://github.com/speakeasy-api/openapi-generation/pull/270)) *(commit by [@2ynn](https://github.com/2ynn))*
@@ -21301,3 +21307,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [v2.969.14]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.13...v2.969.14
 [v2.970.0]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.14...v2.970.0
 [v2.970.1]: https://github.com/speakeasy-api/openapi-generation/compare/v2.970.0...v2.970.1
+[v2.970.2]: https://github.com/speakeasy-api/openapi-generation/compare/v2.970.1...v2.970.2

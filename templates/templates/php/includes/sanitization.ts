@@ -352,6 +352,17 @@ function sanitizeUnionType(
   ) {
     return "mixed";
   }
+  // The wire annotation already distinguishes array<string, mixed> from a list.
+  if (
+    qualification !== Qualification.ANNOTATION &&
+    typeDef.AssociatedTypes.some((t) => t.Type.toString() === "array") &&
+    typeDef.AssociatedTypes.some(
+      (t) =>
+        t.Type.toString() === "map" && t.ItemType.Type.toString() === "any",
+    )
+  ) {
+    associatedTypes.add("\\stdClass");
+  }
   return Array.from(associatedTypes).join("|");
 }
 registerTemplateFunc("sanitizeUnionType", sanitizeUnionType);

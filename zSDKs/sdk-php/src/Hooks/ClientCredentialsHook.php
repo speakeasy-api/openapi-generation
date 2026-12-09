@@ -194,7 +194,7 @@ class ClientCredentialsHook implements AfterErrorHook, BeforeRequestHook, SDKIni
             throw new \Exception("Failed to decode token response: {$ex->getMessage()}", $ex->getCode(), $ex);
         }
 
-        if ($tokenResponse->tokenType !== 'Bearer') {
+        if (strcasecmp($tokenResponse->tokenType ?? '', 'Bearer') !== 0) {
             throw new \Exception("Unexpected token type {$tokenResponse->tokenType}");
         }
 
