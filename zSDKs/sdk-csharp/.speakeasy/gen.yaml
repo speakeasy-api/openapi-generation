@@ -56,6 +56,7 @@ csharp:
   enableSourceLink: true
   fixFlags:
     parseDecimalStringsInvariant: true
+    skipAfterSuccessHookOnError: true
     spreadAdditionalProperties: true
   flattenGlobalSecurity: true
   flatteningOrder: parameters-first

@@ -15,6 +15,7 @@ csharp:
   fixFlags:
     spreadAdditionalProperties: true
     parseDecimalStringsInvariant: true
+    skipAfterSuccessHookOnError: true
   inferUnionDiscriminators: true
   version: 0.0.1
   clientServerStatusCodesAsErrors: true

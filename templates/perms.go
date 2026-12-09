@@ -524,6 +524,7 @@ var fileMode = map[string]fs.FileMode{
 	"templates/csharp/tests/quaternary/BodyReadCancellationShould.cs":                                                   0o644,
 	"templates/csharp/tests/quaternary/EventStreamAdditionalShould.cs":                                                  0o644,
 	"templates/csharp/tests/quaternary/Helpers.cs":                                                                      0o644,
+	"templates/csharp/tests/quaternary/HooksAdditionalShould.cs":                                                        0o644,
 	"templates/csharp/tests/quaternary/OpenEnumsShould.cs":                                                              0o644,
 	"templates/csharp/tests/quaternary/OptionalNullableFieldsShould.cs":                                                 0o644,
 	"templates/csharp/tests/quaternary/ParametersShould.cs":                                                             0o644,

@@ -327,13 +327,13 @@ func TestCsharpFixFlagsDefault(t *testing.T) {
 	}{
 		{
 			name:     "new SDK",
-			expected: map[string]bool{"spreadAdditionalProperties": true, "parseDecimalStringsInvariant": true},
+			expected: map[string]bool{"spreadAdditionalProperties": true, "parseDecimalStringsInvariant": true, "skipAfterSuccessHookOnError": true},
 		},
 		{
 			name:     "existing SDK without fixFlags",
 			config:   true,
 			lock:     true,
-			expected: map[string]bool{"spreadAdditionalProperties": false, "parseDecimalStringsInvariant": false},
+			expected: map[string]bool{"spreadAdditionalProperties": false, "parseDecimalStringsInvariant": false, "skipAfterSuccessHookOnError": false},
 		},
 		{
 			name:     "existing SDK with only spreadAdditionalProperties",

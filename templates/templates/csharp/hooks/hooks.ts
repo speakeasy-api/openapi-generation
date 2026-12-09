@@ -71,6 +71,15 @@ function templateOAuth2Scopes(op: Operation): string {
 
 registerTemplateFunc("templateOAuth2Scopes", templateOAuth2Scopes);
 
+// @ts-ignore
+function skipAfterSuccessHookOnError(): boolean {
+  return !!context.Global.Config.FixFlags?.["skipAfterSuccessHookOnError"];
+}
+registerTemplateFunc(
+  "skipAfterSuccessHookOnError",
+  skipAfterSuccessHookOnError,
+);
+
 function templateClientCredentialsMethodName(id: string): string {
   if (id === "") {
     id = "global";
