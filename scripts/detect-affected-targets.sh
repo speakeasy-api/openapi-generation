@@ -18,6 +18,7 @@ ALL_TARGETS=(
   "csharp"
   "php"
   "ruby"
+  "rust"
   "terraform"
   "unity"
   "postman"

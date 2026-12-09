@@ -1,3 +1,13 @@
+function templateJsonPropertyAttribute(name: string): string {
+  const escapedName = name.replaceAll(`\\`, `\\\\`).replaceAll(`"`, `\\"`);
+  return `[JsonProperty("${escapedName}")]`;
+}
+
+registerTemplateFunc(
+  "templateJsonPropertyAttribute",
+  templateJsonPropertyAttribute,
+);
+
 // @ts-ignore
 function templateFieldAnnotations(
   fieldDef: FieldDef,

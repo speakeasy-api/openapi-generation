@@ -26,6 +26,9 @@ on:
       run-ruby:
         description: "Whether to run Ruby tests"
         value: ${{ jobs.detect.outputs.run-ruby }}
+      run-rust:
+        description: "Whether to run Rust tests"
+        value: ${{ jobs.detect.outputs.run-rust }}
       run-terraform:
         description: "Whether to run Terraform tests"
         value: ${{ jobs.detect.outputs.run-terraform }}
@@ -56,6 +59,7 @@ jobs:
       run-php: ${{ steps.detect.outputs.run-php }}
       run-pythonv2: ${{ steps.detect.outputs.run-pythonv2 }}
       run-ruby: ${{ steps.detect.outputs.run-ruby }}
+      run-rust: ${{ steps.detect.outputs.run-rust }}
       run-terraform: ${{ steps.detect.outputs.run-terraform }}
       run-typescriptv2: ${{ steps.detect.outputs.run-typescriptv2 }}
       run-postman: ${{ steps.detect.outputs.run-postman }}
@@ -85,6 +89,7 @@ jobs:
             echo "run-php=false" >> $GITHUB_OUTPUT
             echo "run-pythonv2=false" >> $GITHUB_OUTPUT
             echo "run-ruby=false" >> $GITHUB_OUTPUT
+            echo "run-rust=false" >> $GITHUB_OUTPUT
             echo "run-terraform=false" >> $GITHUB_OUTPUT
             echo "run-typescriptv2=false" >> $GITHUB_OUTPUT
             echo "run-postman=false" >> $GITHUB_OUTPUT
@@ -96,7 +101,7 @@ jobs:
           IFS=',' read -ra TARGETS <<< "$AFFECTED_TARGETS"
 
           # Check each target and set output
-          for target in cli csharp go javav2 mcp-typescript php pythonv2 ruby terraform typescriptv2 postman unity; do
+          for target in cli csharp go javav2 mcp-typescript php pythonv2 ruby rust terraform typescriptv2 postman unity; do
             found=false
             for affected in "${TARGETS[@]}"; do
               if [ "$affected" = "$target" ]; then

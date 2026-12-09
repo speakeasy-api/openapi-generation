@@ -1,0 +1,22 @@
+{{ .Local.Docs -}}
+/// The error type operations return and the typed error bodies of the API.
+pub mod errors;
+/// Hooks that observe or change requests and responses.
+pub mod hooks;
+/// The request and response models of the API.
+pub mod models;
+/// Retry configuration.
+pub mod retries;
+mod sdk;
+{{- if .Local.HasStreams }}
+/// Responses that are read as a stream of items.
+pub mod stream;
+{{- end }}
+/// Domain types and nullable fields used in generated models.
+pub mod types;
+mod utils;
+
+pub use errors::{ApiError, Error, ErrorData, TransportError};
+pub use reqwest;
+pub use sdk::*;
+pub use types::Nullable;

@@ -48,7 +48,7 @@ jobs:
               `- chore: <description>\n` +
               `- fix(<scope>): <description>\n` +
               `- feat(<scope>): <description>\n\n` +
-              `Valid scopes: typescript, python, go, java, csharp, php, ruby, unity, terraform, postman, mcp, mockserver, cli, all\n` +
+              `Valid scopes: typescript, python, go, java, csharp, php, ruby, rust, unity, terraform, postman, mcp, mockserver, cli, all\n` +
               `Multiple scopes can be comma-separated (except "all" that must be standalone).\n\n` +
               `Examples:\n` +
               `- chore: update dependencies\n` +
@@ -115,6 +115,7 @@ jobs:
               'csharp',
               'php',
               'ruby',
+              'rust',
               'unity',
               'terraform',
               'postman',

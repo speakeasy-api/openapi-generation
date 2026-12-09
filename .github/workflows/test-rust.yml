@@ -1,0 +1,63 @@
+name: Test Rust
+on:
+  workflow_call:
+    inputs:
+      test-group:
+        required: true
+        type: string
+env:
+  SPEAKEASY_DEBUG: "true"
+  CARGO_INCREMENTAL: "0"
+  CARGO_TERM_COLOR: never
+jobs:
+  test-rust:
+    timeout-minutes: 20
+    name: Test Rust - ${{ inputs.test-group }}
+    runs-on: ubicloud-standard-4-ubuntu-2404
+    permissions:
+      contents: "read"
+      actions: "read"
+    steps:
+      - name: Check out code into the Go module directory
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt
+          rustup default stable
+          cargo --version
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            cmd/**/go.sum
+            services/**/go.sum
+      - name: Test
+        env:
+          SPEAKEASY_GENERATED_LICENSE: agpl-3.0-only
+        run: TARGET=${{ inputs.test-group }} make test-rust
+      - name: Test optional Rust SDK features
+        if: inputs.test-group == 'primary'
+        run: |
+          source ./.test-ports
+          cargo test --manifest-path testSDKs/sdk-rust-primary/Cargo.toml --features stream,chrono,jiff,time,rust_decimal,bytes
+      - name: Check the minimum Rust version and a fresh SDK without hooks access
+        if: inputs.test-group == 'review'
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/rust-msrv-target
+          RUSTUP_TOOLCHAIN: "1.88.0"
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt
+          cargo check --manifest-path zSDKs/sdk-rust/Cargo.toml --all-features
+          go test ./tests -run '^TestRustFreeAccountBuild$' -count=1
+      - name: git diff
+        run: ./scripts/check-generated-diff.sh
+      - name: Upload test report
+        if: inputs.test-group != 'review'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: sdk-rust-${{ inputs.test-group }}-test-report
+          path: ./testSDKs/sdk-rust-${{ inputs.test-group }}/test-rust-record.txt
+          if-no-files-found: error

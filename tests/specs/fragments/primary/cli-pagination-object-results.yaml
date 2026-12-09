@@ -10,7 +10,7 @@ security:
 paths:
   /pagination/objectresults/page:
     get:
-      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, terraform, typescriptv2, unity]
+      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, rust, terraform, typescriptv2, unity]
       operationId: paginationObjectResultsPageParams
       summary: Page-based pagination whose results array holds objects
       description: >-

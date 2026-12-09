@@ -1,0 +1,13 @@
+{{- if .Local.Modules -}}
+{{- range .Local.Modules }}
+/// Models in the `{{ . }}` namespace.
+pub mod {{ . }};
+{{- end }}
+{{- else -}}
+#![allow(unused_imports)]
+#![allow(clippy::doc_lazy_continuation, clippy::large_enum_variant, clippy::disallowed_names)]
+
+use serde::{Deserialize, Serialize};
+
+{{ .Local.Content }}
+{{- end }}
