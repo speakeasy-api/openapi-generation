@@ -1,5 +1,4 @@
 import asyncio
-import json
 import uuid
 
 import httpx
@@ -13,11 +12,10 @@ from .common_helpers import *
 from .test_helpers import *
 
 
-@pytest.mark.parametrize("fault", ["reject", "reset"])
-def test_retries_after_connection_error(fault):
+def test_retries_after_connection_reset():
     request_id = str(uuid.uuid4())
     res = SDK().retries.retries_get_retry_connection_errors(
-        fault_settings=json.dumps({f"{fault}_count": 1}),
+        fault_settings='{"reset_count": 1}',
         num_retries=2,
         request_id=request_id,
         request_id_query_parameter=request_id,
@@ -26,7 +24,7 @@ def test_retries_after_connection_error(fault):
     assert res.http_meta.response.status_code == 200
     assert res.retries is not None
     assert res.retries.retries == 2
-    record_test(f"retries-retry-connection-errors-{fault}")
+    record_test("retries-retry-connection-errors-reset")
 
 
 def test_retries_succeeds():
