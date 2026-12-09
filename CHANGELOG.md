@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.970.0] - 2026-12-09
+### :bee: New Features
+- [`237c887`](https://github.com/speakeasy-api/openapi-generation/commit/237c887dd4e4b54551e56753ec2e9766e08b60b3) - **rust**: add alpha Rust SDK target ([#267](https://github.com/speakeasy-api/openapi-generation/pull/267)) *(commit by [@AshGodfrey](https://github.com/AshGodfrey))*
+
+
 ## [v2.969.14] - 2026-12-08
 ### :wrench: Chores
 - [`89dc8b2`](https://github.com/speakeasy-api/openapi-generation/commit/89dc8b28d0e4c7a586b63c9e19ef28f4a14b3a5e) - **terraform**: pin the CLI version in provider tests ([#269](https://github.com/speakeasy-api/openapi-generation/pull/269)) *(commit by [@ThomasRooney](https://github.com/ThomasRooney))*
@@ -21289,3 +21294,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [v2.969.12]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.11...v2.969.12
 [v2.969.13]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.12...v2.969.13
 [v2.969.14]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.13...v2.969.14
+[v2.970.0]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.14...v2.970.0
