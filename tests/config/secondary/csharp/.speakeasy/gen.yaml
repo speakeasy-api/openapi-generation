@@ -19,6 +19,7 @@ csharp:
     spreadAdditionalProperties: false
     parseDecimalStringsInvariant: false
     skipAfterSuccessHookOnError: false
+    errorOnStreamEndBeforeSentinel: false
   inferUnionDiscriminators: true
   forwardCompatibleUnionsByDefault: tagged-only
   enableFormatting: false

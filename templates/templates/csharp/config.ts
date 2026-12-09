@@ -532,6 +532,7 @@ function getConfigFields(
         spreadAdditionalProperties: newSDK,
         parseDecimalStringsInvariant: newSDK,
         skipAfterSuccessHookOnError: newSDK,
+        errorOnStreamEndBeforeSentinel: newSDK,
       },
       Description:
         "Fixes to apply to the generated SDK, generally should be set to true but may be false for backwards compatibility",

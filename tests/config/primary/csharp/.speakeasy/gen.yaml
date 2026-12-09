@@ -20,6 +20,7 @@ csharp:
     spreadAdditionalProperties: true
     parseDecimalStringsInvariant: true
     skipAfterSuccessHookOnError: true
+    errorOnStreamEndBeforeSentinel: true
   additionalDependencies:
     - package: FluentAssertions
       version: 6.12.0

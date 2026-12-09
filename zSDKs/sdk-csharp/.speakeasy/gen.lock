@@ -6,7 +6,7 @@ management:
   speakeasyVersion: internal
   generationVersion: internal
   releaseVersion: 0.0.1
-  configChecksum: 93e6107dcf30fe86a4bea073f4a1e4b5
+  configChecksum: c70d91090472ce3b4aa340dfa4a1cd04
   repoURL: https://github.com/speakeasy-sdks/test-sdk
   installationURL: https://github.com/speakeasy-sdks/test-sdk
 features:
@@ -1502,7 +1502,7 @@ trackedFiles:
   src/Speakeasy/OpenAPI/Utils/SpeakeasyMetadata.cs:
     last_write_checksum: sha1:e85a1be39ab88a6265476bd9d690cc2cc183f7cb
   src/Speakeasy/OpenAPI/Utils/Sse/EventStream.cs:
-    last_write_checksum: sha1:3503a6ad3f5907e989f3a4fa713757764d2e3b8f
+    last_write_checksum: sha1:1faf49120773394da515c6ed8c23ebb876fee104
   src/Speakeasy/OpenAPI/Utils/Sse/SseEvent.cs:
     last_write_checksum: sha1:6d9d3631df01cd198293ae132607e9632e6d9880
   src/Speakeasy/OpenAPI/Utils/Sse/SseParseException.cs:
