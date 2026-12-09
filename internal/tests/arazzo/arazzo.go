@@ -216,7 +216,7 @@ func findTestArazzoDoc(_ context.Context, outDir string, fileSystem workspace.FS
 
 func createArazzoDoc(summary, openAPIDocPath string) *arazzo.Arazzo {
 	return &arazzo.Arazzo{
-		Arazzo: arazzo.Version,
+		Arazzo: "1.0.1",
 		Info: arazzo.Info{
 			Title:   "Test Suite",
 			Version: "0.0.1",

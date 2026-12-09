@@ -361,6 +361,9 @@ func cliAnalyzeProjection(ctx context.Context, owner, kind, jqExpr string, query
 	if mistake := cliStringBuiltinMismatch(jqExpr, walk); mistake != "" {
 		return errorDiag("%s", mistake)
 	}
+	if walk.Authoritative && walk.TypeWarning != "" {
+		return warnDiag("can fail on valid responses — %s", walk.TypeWarning)
+	}
 
 	return nil
 }
@@ -415,7 +418,8 @@ type cliJQPathSegment struct {
 type cliProjectionWalk struct {
 	// Mistake is a precise, human-phrased reason when the walk itself
 	// located the problem ("" when the walked prefix resolves).
-	Mistake string
+	Mistake     string
+	TypeWarning string
 	// Authoritative reports that the WHOLE expression was a simple path, so
 	// a mistake needs no engine confirmation (later jq stages could not
 	// rescue it, and there is no `?` or `//` to absorb it).
@@ -438,6 +442,9 @@ type cliProjectionWalk struct {
 func cliLeadingJQPath(expr string) ([]cliJQPathSegment, string) {
 	var segments []cliJQPathSegment
 	rest := strings.TrimSpace(expr)
+	if strings.HasPrefix(rest, ".[]") {
+		rest = rest[1:]
+	}
 	for rest != "" {
 		switch {
 		case strings.HasPrefix(rest, "."):
@@ -519,6 +526,9 @@ func cliWalkProjectionPath(expr string, response *oas3.Schema) cliProjectionWalk
 				}
 				return walk
 			}
+			if invalid := cliIncompatibleType(types, oas3.SchemaTypeObject, oas3.SchemaTypeNull); invalid != "" {
+				walk.TypeWarning = fmt.Sprintf("cannot read field %q when %s is %s", segment.Field, cliOrResponse(walked), cliTypeWithArticle(invalid))
+			}
 			property, ok := cliProjectionProperty(current, segment.Field, nil)
 			if !ok {
 				if cliProjectionPropertyDefinitelyMissing(current, segment.Field, nil) {
@@ -536,6 +546,11 @@ func cliWalkProjectionPath(expr string, response *oas3.Schema) cliProjectionWalk
 			if len(types) > 0 && !admitsArray && !admitsObject {
 				walk.Mistake = fmt.Sprintf("%s is %s; [] iterates arrays and objects", cliOrResponse(walked), cliTypeWithArticle(types[0]))
 				return walk
+			}
+			if segment.Iterate {
+				if invalid := cliIncompatibleType(types, oas3.SchemaTypeArray, oas3.SchemaTypeObject); invalid != "" {
+					walk.TypeWarning = fmt.Sprintf("cannot iterate when %s is %s", cliOrResponse(walked), cliTypeWithArticle(invalid))
+				}
 			}
 			if len(types) == 1 && admitsArray {
 				if current.Items == nil {
@@ -800,6 +815,15 @@ func cliSchemaIsType(types []oas3.SchemaType, want oas3.SchemaType) bool {
 		}
 	}
 	return false
+}
+
+func cliIncompatibleType(types []oas3.SchemaType, allowed ...oas3.SchemaType) oas3.SchemaType {
+	for _, typ := range types {
+		if !cliSchemaIsType(allowed, typ) {
+			return typ
+		}
+	}
+	return ""
 }
 
 // cliSchemaIsNullOnly reports whether a schema admits null and nothing else.

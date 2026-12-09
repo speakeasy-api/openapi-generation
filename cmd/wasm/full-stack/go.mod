@@ -63,7 +63,7 @@ require (
 	github.com/sourcegraph/jsonrpc2 v0.2.2 // indirect
 	github.com/speakeasy-api/easytemplate v0.12.6 // indirect
 	github.com/speakeasy-api/git-diff-parser v0.2.0 // indirect
-	github.com/speakeasy-api/jq v0.13.1-0.20261202102010-5ddc7f2b8353 // indirect
+	github.com/speakeasy-api/jq v0.13.1-0.20261202102047-c5545becaa87 // indirect
 	github.com/speakeasy-api/jsonpath v0.7.1 // indirect
 	github.com/speakeasy-api/openapi v1.28.1 // indirect
 	github.com/speakeasy-api/openapi/openapi/linter/customrules v0.0.0-20261127070750-038521073aee // indirect
