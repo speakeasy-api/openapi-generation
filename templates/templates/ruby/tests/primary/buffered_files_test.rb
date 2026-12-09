@@ -33,7 +33,7 @@ module OpenApiSDK
       res = @sdk.request_bodies.request_body_put_multipart_file(request: req)
 
       assert_equal(200, res.http_meta.response.status)
-      assert_equal(@data, res.res.files.fetch(:file))
+      assert_equal({ "file" => @data }, res.res.files)
       record_test("request-bodies-put-multipart-file")
     end
 
@@ -43,7 +43,7 @@ module OpenApiSDK
       res = @sdk.request_bodies.request_body_put_multipart_file_ref(request: req)
 
       assert_equal(200, res.http_meta.response.status)
-      assert_equal(@data, res.res.files.fetch(:file))
+      assert_equal({ "file" => @data }, res.res.files)
       record_test("request-bodies-put-multipart-file-ref")
     end
 
