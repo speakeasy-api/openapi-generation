@@ -73,6 +73,7 @@ class PhpDocTypeParser implements ParserInterface
             $className = $type->__toString();
             if (enum_exists($className)) {
                 $enum = new \ReflectionEnum($className);
+
                 return [
                     'name' => 'enum',
                     'params' => [['name' => $enum->getName(), 'params' => []]],

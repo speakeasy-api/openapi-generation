@@ -230,6 +230,7 @@ final class UnionHandler implements SubscribingHandlerInterface
             if ($context instanceof UnionMatchContext) {
                 $context->unknownEnums += $fewestUnknown;
             }
+
             return $bestMatch;
         }
         $unionName = implode('|', array_column($type['params'], 'name'));
@@ -373,6 +374,7 @@ final class UnionHandler implements SubscribingHandlerInterface
                     return true;
                 }
             }
+
             return false;
         }
         if ($type['name'] === 'enum') {
@@ -381,6 +383,7 @@ final class UnionHandler implements SubscribingHandlerInterface
         }
 
         $actualType = is_object($value) ? $value::class : gettype($value);
+
         return $type['name'] === 'mixed' || $type['name'] === $actualType;
     }
 
@@ -433,6 +436,7 @@ final class UnionHandler implements SubscribingHandlerInterface
                     if ($a['name'] == '\Brick\Math\BigInteger' && $b['name'] == '\Brick\Math\BigDecimal') {
                         return -1;
                     }
+
                     return $this->requiredPropertyCount($b['name']) <=> $this->requiredPropertyCount($a['name']);
                 }
 
@@ -460,7 +464,7 @@ final class UnionHandler implements SubscribingHandlerInterface
         $count = 0;
         foreach ((new \ReflectionClass($class))->getProperties() as $property) {
             if ($property->getType()?->allowsNull() === false) {
-                ++$count;
+                $count++;
             }
         }
 

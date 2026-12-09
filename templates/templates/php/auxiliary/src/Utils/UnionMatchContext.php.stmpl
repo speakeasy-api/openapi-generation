@@ -12,7 +12,7 @@ final class UnionMatchContext extends DeserializationContext
     public static function unrecognized(string|int $value, Context $context): string|int
     {
         if ($context instanceof self) {
-            ++$context->unknownEnums;
+            $context->unknownEnums++;
         }
 
         return $value;

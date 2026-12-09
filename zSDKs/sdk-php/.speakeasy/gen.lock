@@ -982,7 +982,7 @@ trackedFiles:
   src/Utils/PathParameters.php:
     last_write_checksum: sha1:73e7ae0e7cbf721c0a58d6eed09e61c07235b990
   src/Utils/PhpDocTypeParser.php:
-    last_write_checksum: sha1:7821be92b7693152ac95f3e9bd8fafc7237a4fb0
+    last_write_checksum: sha1:fc389c81335b39fa22d4efb11ea9f5302d2ff72b
   src/Utils/QueryParameters.php:
     last_write_checksum: sha1:84d48bcb58ed424bb4c92f4974228619280fd894
   src/Utils/RequestBodies.php:
@@ -1014,9 +1014,9 @@ trackedFiles:
   src/Utils/SpeakeasyMetadata.php:
     last_write_checksum: sha1:2589987f8d12f35ddd430503c0803806c1e639e0
   src/Utils/UnionHandler.php:
-    last_write_checksum: sha1:cf5bae5f9b8d40366e7002d5cb06f9476308767e
+    last_write_checksum: sha1:cd9d90b7fdefd4722e74a74e35f6e700448b989e
   src/Utils/UnionMatchContext.php:
-    last_write_checksum: sha1:40468432eefcdf3684d92d9576df8709f1414ae8
+    last_write_checksum: sha1:0c5376211d8a7e0492b4fca8b5968f46147e0637
   src/Utils/Utils.php:
     last_write_checksum: sha1:460a0c69cdb5b14e6ce5647338c2a099ba6e63cb
   src/ValidateResponse.php:
