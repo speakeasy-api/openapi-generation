@@ -1,0 +1,10 @@
+id: 1796853407-4d7dafbd
+features:
+    - core
+targets:
+    - csharp
+type: fix
+bump: patch
+description: create the SDK builder's default HTTP client only when no client is supplied
+author: 2ynn
+date: "2026-12-09"

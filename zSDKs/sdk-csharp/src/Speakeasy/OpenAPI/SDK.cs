@@ -4263,7 +4263,7 @@ namespace Speakeasy.OpenAPI
         /// </summary>
         public class SDKBuilder
         {
-            private SDKConfig _sdkConfig = new SDKConfig(client: new SpeakeasyHttpClient());
+            private SDKConfig _sdkConfig = new SDKConfig(client: null, createDefaultClient: false);
 
             public SDKBuilder()
             {
@@ -4404,6 +4404,7 @@ namespace Speakeasy.OpenAPI
             /// </summary>
             public SDK Build()
             {
+                _sdkConfig.Client ??= new SpeakeasyHttpClient();
                 return new SDK(_sdkConfig);
             }
         }
