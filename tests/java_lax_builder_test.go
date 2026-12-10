@@ -43,6 +43,8 @@ components:
 	}
 	for _, nullFriendly := range []bool{true, false} {
 		t.Run(fmt.Sprintf("nullFriendlyParameters=%t", nullFriendly), func(t *testing.T) {
+			t.Parallel()
+
 			outDir := t.TempDir()
 			configDir := filepath.Join(outDir, ".speakeasy")
 			require.NoError(t, os.MkdirAll(configDir, 0o755))
