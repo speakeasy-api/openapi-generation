@@ -49,7 +49,7 @@ const supportedFeatures = {
   operationPolling: "0.3.1",
   modelNamespaces: "0.1.0",
   openEnums: "0.1.1",
-  formatBinary: "0.2.0",
+  formatBinary: "0.2.1",
   contentMediaTypeApplicationJSON: "0.1.1",
   allowReserved: "0.2.0",
 };
