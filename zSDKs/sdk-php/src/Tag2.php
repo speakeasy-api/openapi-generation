@@ -74,13 +74,8 @@ class Tag2
      */
     public function postTest(Test2Request $test2Request, ?string $deprecatedQueryParam1 = null, ?string $deprecatedQueryParam2 = null, ?string $serverURL = null, ?Options $options = null): PostTest2Response
     {
-        $retryConfig = null;
-        if ($options) {
-            $retryConfig = $options->retryConfig;
-        }
-        if ($retryConfig === null && $this->sdkConfiguration->retryConfig) {
-            $retryConfig = $this->sdkConfiguration->retryConfig;
-        } else {
+        $retryConfig = $options->retryConfig ?? $this->sdkConfiguration->retryConfig;
+        if ($retryConfig === null) {
             $retryConfig = new Retry\RetryConfigBackoff(
                 initialIntervalMs: 10,
                 maxIntervalMs: 200,
