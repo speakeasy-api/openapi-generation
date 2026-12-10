@@ -7,10 +7,42 @@ use OpenAPI\OpenAPI\Tests\Helpers\Helpers;
 use OpenAPI\OpenAPI\Utils\JSON;
 use OpenAPI\OpenAPI\Models\Shared;
 use OpenAPI\OpenAPI\Models\Operations;
+use OpenAPI\OpenAPI\SDK;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 final class PaginationTest extends TestCase
 {
+    #[TestWith(['page', 'paginationLimitOffsetOptionalPageParams'])]
+    #[TestWith(['offset', 'paginationLimitOffsetOffsetParams'])]
+    public function testPaginationWithOmittedParameter(string $parameter, string $operation): void
+    {
+        $sdk = SDK::builder()->setServerUrl(Helpers::getApiTestServiceUrl())->build();
+        $pages = $sdk->pagination->$operation();
+
+        foreach ([range(0, 19), []] as $expectedItems) {
+            $this->assertTrue($pages->valid());
+            $response = $pages->current();
+            $this->assertSame(200, $response->httpMeta->response->getStatusCode());
+            $this->assertSame($expectedItems, $response->res->resultArray);
+            $pages->next();
+        }
+        $this->assertFalse($pages->valid());
+        CommonHelpers::recordTest('pagination-limit-offset-nil-'.$parameter.'-params');
+    }
+
+    public function testPaginationDefaultOffsetBody(): void
+    {
+        $log = [];
+        $sdk = SDK::builder()->setClient(createRequestRecorderClient($log))->build();
+        $pages = $sdk->pagination->paginationLimitOffsetDefaultOffsetBody(new Shared\LimitOffsetConfigWithDefaults());
+
+        $this->assertSame(200, $pages->current()->httpMeta->response->getStatusCode());
+        $this->assertCount(1, $log);
+        $this->assertJsonStringEqualsJsonString('{"limit":15,"offset":10}', $log[0]->requestBody);
+        CommonHelpers::recordTest('pagination-limit-offset-default-offset-body');
+    }
+
     public function testPaginationLimitOffsetPageParams(): void
     {
         CommonHelpers::recordTest('pagination-limit-offset-page-params');

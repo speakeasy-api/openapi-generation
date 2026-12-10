@@ -19,9 +19,9 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
+import java.util.stream.LongStream;
 import java.util.stream.Stream;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.openapis.openapi.models.operations.PaginationCursorBodyRequestBody;
@@ -361,7 +361,6 @@ public class PaginationAdditionalTest {
         recordTest("pagination-limit-offset-nil-page-params");
 
         SDK s = SDK.builder().serverURL(Helpers.HTTPBIN_URL).build();
-        long serverLimit = 20L;
 
         Iterator<PaginationLimitOffsetOptionalPageParamsResponse> iterator = s.pagination()
                 .paginationLimitOffsetOptionalPageParams()
@@ -371,7 +370,7 @@ public class PaginationAdditionalTest {
 
         assertNotNull(res);
         assertEquals(200, res.statusCode());
-        assertEquals(serverLimit, res.res().get().resultArray().size());
+        assertEquals(LongStream.range(0, 20).boxed().collect(Collectors.toList()), res.res().get().resultArray());
 
         assertTrue(iterator.hasNext());
         PaginationLimitOffsetOptionalPageParamsResponse nextRes = iterator.next();
@@ -575,10 +574,8 @@ public class PaginationAdditionalTest {
         assertFalse(iterator.hasNext());
     }
 
-    @Disabled
     @Test
     void paginationCursorNonNumericNullable() throws Exception {
-        // recordTest("pagination-cursor-non-numeric-nullable");
         SDK s = SDK.builder().serverURL(Helpers.HTTPBIN_URL).build();
 
         Iterator<PaginationCursorNonNumericNullableResponse> iterator = s.pagination()
@@ -598,9 +595,10 @@ public class PaginationAdditionalTest {
         assertNotNull(nextRes);
         assertEquals(200, nextRes.statusCode());
         assertEquals(2, nextRes.res().get().resultArray().size());
-        assertNull(nextRes.res().get().cursor());
-
+        assertTrue(nextRes.res().get().cursor().isPresent());
+        assertNull(nextRes.res().get().cursor().get());
         assertFalse(iterator.hasNext());
+        recordTest("pagination-cursor-non-numeric-nullable");
     }
 
     @Test

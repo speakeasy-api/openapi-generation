@@ -91,14 +91,16 @@ func TestPaginationLimitOffsetNilPageParams(t *testing.T) {
 
 	s := sdk.New(sdk.WithServerURL(getHTTPBinURL()))
 
-	serverLimit := 20
 	res, err := s.Pagination.PaginationLimitOffsetOptionalPageParams(context.Background(), nil)
 
 	require.NoError(t, err)
 	require.NotNil(t, res)
 	assert.Equal(t, http.StatusOK, res.HTTPMeta.Response.StatusCode)
-	assert.NotNil(t, res.Res)
-	assert.Equal(t, serverLimit, len(res.Res.ResultArray))
+	require.NotNil(t, res.Res)
+	require.Len(t, res.Res.ResultArray, 20)
+	for i, item := range res.Res.ResultArray {
+		assert.Equal(t, int64(i), item)
+	}
 
 	nextRes, err := res.Next()
 	require.NoError(t, err)
