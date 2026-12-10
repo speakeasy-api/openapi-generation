@@ -14,6 +14,41 @@ import { RetriesPostResponse } from "../sdk/models/operations/retriespost.js";
 
 import { HTTPBIN_URL, recordTest } from "./common_helpers.js";
 
+test.each(["reject", "reset"])(
+  "recovers after a connection %s",
+  async (fault) => {
+    const sdk = new SDK();
+    const id = pseudoUUID();
+    const res = await sdk.retries.retriesGetRetryConnectionErrors(
+      JSON.stringify({ [fault + "_count"]: 1 }),
+      2,
+      id,
+      id,
+    );
+
+    expect(res.httpMeta.response.status).toBe(200);
+    expect(res.retries?.retries).toBe(2);
+    recordTest("retries-retry-connection-errors-" + fault);
+  },
+);
+
+test("per-request timeout expires before the response", async () => {
+  const sdk = new SDK({ timeoutMs: 5000 });
+  await expect(
+    sdk.cancellation.cancelledRequest(3, { timeoutMs: 1000 }),
+  ).rejects.toBeInstanceOf(RequestTimeoutError);
+  recordTest("timeout-ms-override-is-respected");
+});
+
+test("per-request timeout extends the SDK default", async () => {
+  const sdk = new SDK({ timeoutMs: 100 });
+  const res = await sdk.cancellation.cancelledRequest(1, { timeoutMs: 5000 });
+
+  expect(res.httpMeta.response.status).toBe(200);
+  expect(res.object?.delaySeconds).toBe(1);
+  recordTest("timeout-ms-override-allows-completion");
+});
+
 test("Test Retries Succeeds", async () => {
   recordTest("retries-succeeds");
 

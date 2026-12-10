@@ -35,9 +35,35 @@ jobs:
         env:
           update: true
           COMPOSER_PROCESS_TIMEOUT: 300
+      - name: Check PHP setup
+        id: php-check
+        run: |
+          if php -r 'exit(extension_loaded("phar") ? 0 : 1);'; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Setup PHP again after a failed update
+        if: steps.php-check.outputs.ok != 'true'
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2.37.2
+        with:
+          php-version: "8.3"
+          extensions: mbstring, xml, curl
+        env:
+          update: true
+          COMPOSER_PROCESS_TIMEOUT: 300
 
       - name: Configure Composer
-        run: composer config --global preferred-install auto
+        run: |
+          composer config --global preferred-install auto
+          config="$(composer config --global home)/config.json"
+          reason="The affected range published for this advisory matches every laravel/framework release."
+          jq --arg reason "$reason" '.config.policy.advisories["ignore-id"] = {
+            "PKSA-4hy6-m98j-dz9f": $reason,
+            "PKSA-8qx3-n5y5-vvnd": $reason
+          }' "$config" > "$config.tmp"
+          mv "$config.tmp" "$config"
+          cat "$config"
 
       - name: Get Composer cache dir
         id: composer-cache

@@ -8,10 +8,29 @@ use OpenAPI\OpenAPI\Models\Operations;
 use OpenAPI\OpenAPI\Models\Shared;
 use OpenAPI\OpenAPI\Utils;
 use OpenAPI\OpenAPI\Utils\JSON;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 final class RequestBodiesTest extends TestCase
 {
+    #[TestWith(['String', 'test'])]
+    #[TestWith(['Boolean', true])]
+    #[TestWith(['Integer', 1])]
+    #[TestWith(['Int32', 1])]
+    #[TestWith(['Number', 1.1])]
+    #[TestWith(['Float32', 1.1])]
+    public function testJsonScalarBody(string $type, string|bool|int|float $value): void
+    {
+        $sdk = \OpenAPI\OpenAPI\SDK::builder()->setServerUrl(Helpers::getHttpBinUrl())->build();
+        $operation = 'requestBodyPostJsonDataTypes'.$type;
+        $response = $sdk->requestBodies->$operation($value);
+
+        $this->assertSame(200, $response->httpMeta->response->getStatusCode());
+        $this->assertSame('application/json', explode(';', $response->httpMeta->response->getHeaderLine('Content-Type'))[0]);
+        $this->assertSame($value, $response->object->json);
+        CommonHelpers::recordTest('request-bodies-post-json-data-types-'.strtolower($type));
+    }
+
     public function testRequestBodyPostApplicationJsonSimple(): void
     {
         CommonHelpers::recordTest('request-bodies-post-application-json-simple');
@@ -1144,6 +1163,7 @@ final class RequestBodiesTest extends TestCase
 
         $response = $sdk->methods->methodGet(Helpers::getApiTestServiceUrl());
 
+        $this->assertSame('GET', $response->httpMeta->request->getMethod());
         $this->assertEquals(0, $response->httpMeta->request->getBody()->getSize());
         $this->assertEmpty($response->httpMeta->request->getHeader("Content-Type"));
 
@@ -1152,6 +1172,8 @@ final class RequestBodiesTest extends TestCase
         $this->assertEquals(200, $response->httpMeta->response->getStatusCode());
         $this->assertNotNull($response->object);
         $this->assertEquals("OK", $response->object->status);
+        $this->assertSame('application/json', $response->httpMeta->response->getHeaderLine('Content-Type'));
+        CommonHelpers::recordTest('method-get');
     }
 
     public function testPostApplicationJsonArrayCamelCase(): void

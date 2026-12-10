@@ -111,12 +111,11 @@ public class PaginationShould
         CommonHelpers.RecordTest("pagination-limit-offset-nil-page-params");
 
         var sdk = new SDK(serverUrl: Helpers.HttpBinUrl);
-        var available = 20;
         var res = await sdk.Pagination.PaginationLimitOffsetOptionalPageParamsAsync();
 
         Assert.Equal(HttpStatusCode.OK, res.HttpMeta.Response.StatusCode);
         Assert.NotNull(res.Res);
-        Assert.Equal(available, res.Res.ResultArray.Count());
+        Assert.Equal(Enumerable.Range(0, 20).Select(i => (long)i), res.Res.ResultArray);
 
         res = await res.Next!();
         Assert.NotNull(res);

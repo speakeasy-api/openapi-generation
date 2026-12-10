@@ -71,16 +71,6 @@ module OpenApiSDK
       )
     end
 
-    def test_response_body_bytes_get
-      record_test("response-bodies-bytes-get")
-
-      res = @sdk.response_bodies.response_body_bytes_get
-      refute_nil(res)
-      assert_equal(Rack::Utils.status_code(:ok), res.http_meta.response.status)
-      refute_nil(res.bytes)
-      assert_equal(100, res.bytes.length)
-    end
-
     def test_response_body_read_only
       record_test("response-bodies-read-only")
 

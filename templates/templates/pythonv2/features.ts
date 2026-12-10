@@ -162,7 +162,6 @@ function isTestSkipped(test: string): boolean {
     "servers-select-global-server-by-name-valid-using-builder",
     "request-bodies-file-upload-extract-content-type",
     "retries-retry-connection-errors-reject",
-    "retries-retry-connection-errors-reset",
     "pagination-body-wrapped-request",
     "pagination-body-flattened-with-security",
     "pagination-body-flattened-optional-security",

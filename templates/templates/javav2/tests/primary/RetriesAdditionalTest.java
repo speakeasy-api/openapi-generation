@@ -4,6 +4,7 @@ import java.io.UncheckedIOException;
 import java.net.ConnectException;
 import java.net.http.HttpConnectTimeoutException;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -13,6 +14,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import org.openapis.openapi.models.errors.APIException;
 import org.openapis.openapi.models.operations.RetriesAfterResponse;
@@ -27,6 +30,23 @@ import org.openapis.openapi.utils.RetryConfig;
 
 public class RetriesAdditionalTest {
     
+    @ParameterizedTest
+    @ValueSource(strings = {"reject", "reset"})
+    void retriesAfterConnectionError(String fault) throws Exception {
+        SDK sdk = SDK.builder().build();
+        String id = UUID.randomUUID().toString();
+        var res = sdk.retries().retriesGetRetryConnectionErrors()
+                .faultSettings("{\"" + fault + "_count\":1}")
+                .numRetries(2L)
+                .requestId(id)
+                .requestIdQueryParameter(id)
+                .call();
+
+        assertEquals(200, res.statusCode());
+        assertEquals(2, res.retries().orElseThrow().retries());
+        CommonHelpers.recordTest("retries-retry-connection-errors-" + fault);
+    }
+
     @Test
     public void testRetriesSucceeds() throws Exception {
         CommonHelpers.recordTest("retries-succeeds");
@@ -248,6 +268,27 @@ public class RetriesAdditionalTest {
 
         assertEquals("API error occurred", error.message());
         assertEquals(503, error.code());
+    }
+
+    @Test
+    public void testRetriesConnectException() throws Exception {
+        AtomicInteger attempts = new AtomicInteger();
+        Retries retries = Retries.builder()
+                .action(attempt -> {
+                    if (attempts.incrementAndGet() == 1) {
+                        throw new ConnectException("Connection refused");
+                    }
+                    return new Helpers.StubHttpResponse<>(null, 200, Map.of());
+                })
+                .retryConfig(RetryConfig.builder().backoff(BackoffStrategy.builder()
+                        .initialInterval(1, TimeUnit.MILLISECONDS)
+                        .retryConnectError(true)
+                        .build()).build())
+                .statusCodes(List.of("5XX"))
+                .build();
+
+        assertEquals(200, retries.run().statusCode());
+        assertEquals(2, attempts.get());
     }
 
     @Test

@@ -17,6 +17,39 @@ module OpenApiSDK
       @sdk = OpenApiSDK::SDK.new(server_url: CommonHelpers.httpbin_url)
     end
 
+    %w[reject reset].each do |fault|
+      define_method("test_retries_after_connection_#{fault}") do
+        id = SecureRandom.uuid
+        res = @sdk.retries.retries_get_retry_connection_errors(
+          fault_settings: { "#{fault}_count" => 1 }.to_json,
+          num_retries: 2,
+          request_id: id,
+          request_id_query_parameter: id
+        )
+
+        assert_equal(200, res.http_meta.response.status)
+        assert_equal(2, res.retries.retries)
+        record_test("retries-retry-connection-errors-#{fault}")
+      end
+    end
+
+    def test_per_request_timeout_expires
+      sdk = OpenApiSDK::SDK.new(timeout_ms: 5000)
+      assert_raises(Faraday::TimeoutError) do
+        sdk.cancellation.cancelled_request(seconds: 3, timeout_ms: 1000)
+      end
+      record_test("timeout-ms-override-is-respected")
+    end
+
+    def test_per_request_timeout_extends_sdk_default
+      sdk = OpenApiSDK::SDK.new(timeout_ms: 100)
+      res = sdk.cancellation.cancelled_request(seconds: 1, timeout_ms: 5000)
+
+      assert_equal(200, res.http_meta.response.status)
+      assert_equal(1, res.object.delay_seconds)
+      record_test("timeout-ms-override-allows-completion")
+    end
+
     def test_retries_succeeds
       record_test("retries-succeeds")
 
