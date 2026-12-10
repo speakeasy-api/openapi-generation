@@ -4,6 +4,7 @@ import java.io.UncheckedIOException;
 import java.net.ConnectException;
 import java.net.http.HttpConnectTimeoutException;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -267,6 +268,27 @@ public class RetriesAdditionalTest {
 
         assertEquals("API error occurred", error.message());
         assertEquals(503, error.code());
+    }
+
+    @Test
+    public void testRetriesConnectException() throws Exception {
+        AtomicInteger attempts = new AtomicInteger();
+        Retries retries = Retries.builder()
+                .action(attempt -> {
+                    if (attempts.incrementAndGet() == 1) {
+                        throw new ConnectException("Connection refused");
+                    }
+                    return new Helpers.StubHttpResponse<>(null, 200, Map.of());
+                })
+                .retryConfig(RetryConfig.builder().backoff(BackoffStrategy.builder()
+                        .initialInterval(1, TimeUnit.MILLISECONDS)
+                        .retryConnectError(true)
+                        .build()).build())
+                .statusCodes(List.of("5XX"))
+                .build();
+
+        assertEquals(200, retries.run().statusCode());
+        assertEquals(2, attempts.get());
     }
 
     @Test

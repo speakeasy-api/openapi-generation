@@ -54,12 +54,11 @@ test("Test Pagination LimitOffset Nil Page Params", async () => {
   recordTest("pagination-limit-offset-nil-page-params");
 
   const sdk = new SDK({ serverURL: HTTPBIN_URL });
-  const serverLimit = 20;
 
   const res = await sdk.pagination.paginationLimitOffsetOptionalPageParams();
   expect(res.httpMeta.response.status).toBe(200);
   expect(res.res).toBeDefined();
-  expect(res.res!.resultArray.length).toBe(serverLimit);
+  expect(res.res!.resultArray).toEqual(Array.from({ length: 20 }, (_, i) => i));
 
   const nextRes = await res.next();
   expect(nextRes).not.toBeNull();

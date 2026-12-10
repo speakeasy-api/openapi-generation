@@ -20,11 +20,11 @@ final class PaginationTest extends TestCase
         $sdk = SDK::builder()->setServerUrl(Helpers::getApiTestServiceUrl())->build();
         $pages = $sdk->pagination->$operation();
 
-        foreach ([20, 0] as $size) {
+        foreach ([range(0, 19), []] as $expectedItems) {
             $this->assertTrue($pages->valid());
             $response = $pages->current();
             $this->assertSame(200, $response->httpMeta->response->getStatusCode());
-            $this->assertCount($size, $response->res->resultArray);
+            $this->assertSame($expectedItems, $response->res->resultArray);
             $pages->next();
         }
         $this->assertFalse($pages->valid());

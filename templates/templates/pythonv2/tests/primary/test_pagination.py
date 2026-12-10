@@ -106,7 +106,6 @@ def test_pagination_limit_offset_nil_page_params():
 
     s = SDK(server_url=HTTPBIN_URL)
     assert s is not None
-    server_limit = 20
 
     res = s.pagination.pagination_limit_offset_optional_page_params()
 
@@ -115,7 +114,7 @@ def test_pagination_limit_offset_nil_page_params():
     assert res.http_meta.response is not None
     assert res.http_meta.response.status_code == 200
     assert res.res is not None
-    assert len(res.res.result_array) == server_limit
+    assert res.res.result_array == list(range(20))
 
     next_res = res.next()
     assert next_res is not None

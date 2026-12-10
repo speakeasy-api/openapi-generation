@@ -19,6 +19,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
+import java.util.stream.LongStream;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -360,7 +361,6 @@ public class PaginationAdditionalTest {
         recordTest("pagination-limit-offset-nil-page-params");
 
         SDK s = SDK.builder().serverURL(Helpers.HTTPBIN_URL).build();
-        long serverLimit = 20L;
 
         Iterator<PaginationLimitOffsetOptionalPageParamsResponse> iterator = s.pagination()
                 .paginationLimitOffsetOptionalPageParams()
@@ -370,7 +370,7 @@ public class PaginationAdditionalTest {
 
         assertNotNull(res);
         assertEquals(200, res.statusCode());
-        assertEquals(serverLimit, res.res().get().resultArray().size());
+        assertEquals(LongStream.range(0, 20).boxed().collect(Collectors.toList()), res.res().get().resultArray());
 
         assertTrue(iterator.hasNext());
         PaginationLimitOffsetOptionalPageParamsResponse nextRes = iterator.next();
