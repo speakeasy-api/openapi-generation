@@ -22,13 +22,15 @@ public class ParametersShould
             Username = "YOUR_USERNAME",
         });
 
-        await sdk.Parameters.FlatParametersOrderingAsync(
+        await Compat.FlatParametersOrderingAsync(
+            sdk.Parameters,
             "requiredHeaderParam",
             true,
             new FlatParametersOrderingRequestBody() {}
         );
 
-        await sdk.Parameters.FlatParametersOrderingAsync(
+        await Compat.FlatParametersOrderingAsync(
+            sdk.Parameters,
             "requiredHeaderParam",
             true,
             new FlatParametersOrderingRequestBody() {},
@@ -49,12 +51,14 @@ public class ParametersShould
             Username = "YOUR_USERNAME",
         });
 
-        await sdk.Parameters.FlatParametersOrderingUsingOptionalRequestBodyAsync(
+        await Compat.FlatParametersOrderingUsingOptionalRequestBodyAsync(
+            sdk.Parameters,
             "requiredHeaderParam",
             true
         );
 
-        await sdk.Parameters.FlatParametersOrderingUsingOptionalRequestBodyAsync(
+        await Compat.FlatParametersOrderingUsingOptionalRequestBodyAsync(
+            sdk.Parameters,
             "requiredHeaderParam",
             true,
             "requiredPathParam",

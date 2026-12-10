@@ -1,0 +1,530 @@
+# Operations exercising methodSignature: params-object (required arguments positional, optional ones in an options object)
+overlay: 1.0.0
+info:
+  title: Overlay ./tests/specs/uber.yaml => method signature operations
+  version: 0.0.0
+actions:
+  - target: $["components"]["schemas"]
+    update:
+      JsonSerializer:
+        x-speakeasy-include: true
+        description: A model named like the serializer the SDK's operations use.
+        type: object
+        properties:
+          format:
+            type: string
+      JsonException:
+        x-speakeasy-include: true
+        description: A model named like the exception the SDK's operations throw.
+        type: object
+        properties:
+          reason:
+            type: string
+      SignatureWidget:
+        type: object
+        properties:
+          shared:
+            type: string
+      SignatureShade:
+        type: string
+        enum:
+          - blue
+          - red
+        default: blue
+  - target: $["components"]["securitySchemes"]
+    update:
+      signatureApiKey:
+        type: apiKey
+        in: header
+        name: x-inject-header-signature
+  - target: $["paths"]
+    update:
+      /signature/widgets/{id}:
+        put:
+          operationId: updateSignatureWidget
+          tags:
+            - methodSignature
+          security: []
+          parameters:
+            - name: id
+              in: path
+              required: true
+              schema:
+                type: string
+            - name: mode
+              in: query
+              required: true
+              schema:
+                type: string
+            - name: revision
+              in: query
+              required: true
+              schema:
+                type: [string, "null"]
+            - name: tag
+              in: query
+              schema:
+                type: string
+          requestBody:
+            content:
+              application/json:
+                schema:
+                  oneOf:
+                    - $ref: "#/components/schemas/SignatureWidget"
+                    - type: "null"
+          responses:
+            "200":
+              description: OK
+        patch:
+          operationId: patchSignatureWidget
+          tags:
+            - methodSignature
+          security: []
+          parameters:
+            - name: id
+              in: path
+              required: true
+              schema:
+                type: string
+          requestBody:
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/SignatureWidget"
+          responses:
+            "200":
+              description: OK
+      /signature/widgets:
+        get:
+          operationId: listSignatureWidgets
+          tags:
+            - methodSignature
+          security: []
+          parameters:
+            - name: shade
+              in: query
+              schema:
+                type: [string, "null"]
+                default: blue
+            - name: limit
+              in: query
+              schema:
+                type: integer
+                default: 10
+            - name: since
+              in: query
+              schema:
+                type: string
+                format: date-time
+                default: "2024-01-02T03:04:05Z"
+            - name: count
+              in: query
+              required: true
+              schema:
+                type: integer
+                default: 7
+            - name: asOf
+              in: query
+              required: true
+              schema:
+                type: string
+                format: date
+                default: "2024-01-02"
+            - name: label
+              in: query
+              required: true
+              schema:
+                type: string
+                default: plain
+          responses:
+            "200":
+              description: OK
+      /signature/widget-create:
+        post:
+          operationId: createSignatureWidget
+          tags:
+            - methodSignature
+          security: []
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/SignatureWidget"
+          responses:
+            "200":
+              description: OK
+      /signature/widget-body:
+        put:
+          operationId: putSignatureWidgetBody
+          tags:
+            - methodSignature
+          security: []
+          requestBody:
+            content:
+              application/json:
+                schema:
+                  oneOf:
+                    - $ref: "#/components/schemas/SignatureWidget"
+                    - type: "null"
+          responses:
+            "200":
+              description: OK
+      /signature/plain-default/{id}:
+        put:
+          operationId: putSignaturePlainDefault
+          tags:
+            - methodSignature
+          security: []
+          parameters:
+            - name: id
+              in: path
+              required: true
+              schema:
+                type: string
+          requestBody:
+            content:
+              text/plain:
+                schema:
+                  type: [string, "null"]
+                  default: hello
+          responses:
+            "200":
+              description: OK
+        patch:
+          operationId: patchSignaturePlainDefault
+          tags:
+            - methodSignature
+          security: []
+          parameters:
+            - name: id
+              in: path
+              required: true
+              schema:
+                type: string
+          requestBody:
+            content:
+              text/plain:
+                schema:
+                  type: string
+                  default: hello
+          responses:
+            "200":
+              description: OK
+      /signature/json-default/{id}:
+        put:
+          operationId: putSignatureJsonDefault
+          tags:
+            - methodSignature
+          security: []
+          parameters:
+            - name: id
+              in: path
+              required: true
+              schema:
+                type: string
+          requestBody:
+            content:
+              application/json:
+                schema:
+                  type: [string, "null"]
+                  default: hello
+          responses:
+            "200":
+              description: OK
+      /signature/order-body/{id}:
+        put:
+          operationId: putSignatureOrderBodyLast
+          tags:
+            - methodSignature
+          security: []
+          parameters:
+            - name: id
+              in: path
+              required: true
+              schema:
+                type: string
+            - name: mode
+              in: query
+              required: true
+              schema:
+                type: string
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/SignatureWidget"
+          responses:
+            "200":
+              description: OK
+      /signature/order-query/{id}:
+        get:
+          operationId: getSignatureOrderQueryFirst
+          tags:
+            - methodSignature
+          security: []
+          parameters:
+            - name: mode
+              in: query
+              required: true
+              schema:
+                type: string
+            - name: id
+              in: path
+              required: true
+              schema:
+                type: string
+          responses:
+            "200":
+              description: OK
+      /signature/order-mixed:
+        parameters:
+          - name: zeta
+            in: query
+            required: true
+            schema:
+              type: string
+        get:
+          operationId: getSignatureOrderMixed
+          tags:
+            - methodSignature
+          security: []
+          parameters:
+            - name: beta
+              in: query
+              required: true
+              schema:
+                type: string
+            - name: x-signature-middle
+              in: header
+              required: true
+              schema:
+                type: string
+            - name: alpha
+              in: query
+              required: true
+              schema:
+                type: string
+          responses:
+            "200":
+              description: OK
+      /signature/union:
+        post:
+          operationId: sendSignatureUnion
+          tags:
+            - methodSignature
+          security: []
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  oneOf:
+                    - type: string
+                    - $ref: "#/components/schemas/SignatureWidget"
+          responses:
+            "200":
+              description: OK
+      /signature/union-optional:
+        post:
+          operationId: sendSignatureUnionOptional
+          tags:
+            - methodSignature
+          security: []
+          requestBody:
+            content:
+              application/json:
+                schema:
+                  oneOf:
+                    - type: string
+                    - $ref: "#/components/schemas/SignatureWidget"
+                    - type: "null"
+          responses:
+            "200":
+              description: OK
+      /signature/globals:
+        get:
+          operationId: getSignatureGlobals
+          tags:
+            - methodSignature
+          security: []
+          parameters:
+            - name: globalQueryParam
+              in: query
+              required: true
+              schema:
+                type: string
+          responses:
+            "200":
+              description: OK
+      /signature/global-defaults:
+        get:
+          operationId: getSignatureGlobalDefaults
+          description: >-
+            Optional string, integer and closed enum query parameters that are
+            also global parameters with schema defaults; a non-null option
+            wins over the configured global value, which wins over the schema
+            default.
+          tags:
+            - methodSignature
+          security: []
+          parameters:
+            - name: signatureLabel
+              in: query
+              schema:
+                type: string
+                default: plain
+            - name: signatureCount
+              in: query
+              schema:
+                type: integer
+                default: 7
+            - name: signatureShade
+              in: query
+              schema:
+                $ref: "#/components/schemas/SignatureShade"
+          responses:
+            "200":
+              description: OK
+      /retries#signatureRetries:
+        get:
+          operationId: getSignatureRetries
+          tags:
+            - methodSignature
+          security: []
+          servers:
+            - url: http://localhost:35456
+          parameters:
+            - name: request-id
+              in: query
+              required: true
+              schema:
+                type: string
+            - name: num-retries
+              in: query
+              schema:
+                type: integer
+          x-speakeasy-retries:
+            strategy: backoff
+            backoff:
+              initialInterval: 10
+              maxInterval: 200
+              maxElapsedTime: 1000
+              exponent: 1.5
+            statusCodes:
+              - 503
+            retryConnectionErrors: false
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      retries:
+                        type: integer
+                    required:
+                      - retries
+      /method/get#signatureSecuredRequired:
+        get:
+          operationId: getSignatureSecuredRequired
+          tags:
+            - methodSignature
+          security:
+            - signatureApiKey: []
+          servers:
+            - url: http://localhost:35456
+          responses:
+            "200":
+              description: OK
+      /method/get#signatureSecuredOptional:
+        get:
+          operationId: getSignatureSecuredOptional
+          tags:
+            - methodSignature
+          security:
+            - signatureApiKey: []
+            - {}
+          servers:
+            - url: http://localhost:35456
+          responses:
+            "200":
+              description: OK
+      /pagination/limitoffset/offset#signatureBodyPagination:
+        put:
+          operationId: paginateSignatureBody
+          tags:
+            - methodSignature
+          security:
+            - signatureApiKey: []
+          servers:
+            - url: http://localhost:35456
+          x-speakeasy-retries:
+            strategy: backoff
+            backoff:
+              initialInterval: 10
+              maxInterval: 200
+              maxElapsedTime: 1000
+              exponent: 1.5
+            statusCodes:
+              - 503
+            retryConnectionErrors: false
+          requestBody:
+            content:
+              application/json:
+                schema:
+                  $ref: "components.yaml#/components/schemas/limitOffsetConfig"
+          responses:
+            "200":
+              $ref: "components.yaml#/components/responses/paginationResponse"
+          x-speakeasy-pagination:
+            type: offsetLimit
+            inputs:
+              - name: limit
+                in: requestBody
+                type: limit
+              - name: offset
+                in: requestBody
+                type: offset
+            outputs:
+              results: $.resultArray
+      /signature/stream:
+        post:
+          operationId: signatureStayOpen
+          tags:
+            - methodSignature
+          security: []
+          parameters:
+            - name: label
+              in: query
+              schema:
+                type: string
+          responses:
+            "200":
+              description: OK
+              content:
+                text/event-stream:
+                  x-speakeasy-sse-sentinel: "[SENTINEL]"
+                  schema:
+                    $ref: "components.yaml#/components/schemas/textEvent"
+  - target: $['x-speakeasy-globals'].parameters
+    update:
+      - name: signatureLabel
+        description: A global string parameter with a schema default.
+        in: query
+        schema:
+          type: string
+          default: plain
+      - name: signatureCount
+        description: A global integer parameter with a schema default.
+        in: query
+        schema:
+          type: integer
+          default: 7
+      - name: signatureShade
+        description: A global closed enum parameter with a schema default.
+        in: query
+        schema:
+          $ref: "#/components/schemas/SignatureShade"

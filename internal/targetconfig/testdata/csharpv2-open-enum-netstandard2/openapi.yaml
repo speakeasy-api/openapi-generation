@@ -1,0 +1,24 @@
+openapi: 3.0.3
+info:
+  title: Widgets
+  version: 1.0.0
+servers:
+  - url: https://api.example.com
+paths:
+  /status:
+    get:
+      operationId: getStatus
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Status"
+components:
+  schemas:
+    Status:
+      description: An open string enum in a spec without unions.
+      type: string
+      enum: [ready, done]
+      x-speakeasy-unknown-values: allow

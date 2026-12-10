@@ -73,7 +73,11 @@ func Format(ctx context.Context, target types.Target, fileName string, data []by
 		}
 	case "csharp", "unity":
 		if strings.HasSuffix(fileName, ".cs") && isFormattingEnabled(target.Target) {
-			return formatCSharp(ctx, fileName, data)
+			style := clangFormatStyle
+			if target.Template == "csharpv2" {
+				style = csharpV2ClangFormatStyle
+			}
+			return formatCSharp(ctx, style, fileName, data)
 		}
 	case "terraform":
 		if tfFormatter.MatchesSuffix(fileName) {

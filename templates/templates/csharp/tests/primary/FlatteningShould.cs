@@ -33,8 +33,8 @@ public class FlatteningShould
         var sdk = new SDK(serverUrl: Helpers.HttpBinUrl);
 
         var res = await sdk.Flattening.ComponentBodyAndParamConflictAsync(
-            Helpers.CreateSimpleObject(),
-            "param test"
+            simpleObject: Helpers.CreateSimpleObject(),
+            str: "param test"
         );
 
         Assert.NotNull(res);
@@ -51,8 +51,8 @@ public class FlatteningShould
         var sdk = new SDK(serverUrl: Helpers.HttpBinUrl);
 
         var res = await sdk.Flattening.InlineBodyAndParamConflictAsync(
-            new InlineBodyAndParamConflictRequestBody() { Str = "body test" },
-            "param test"
+            requestBody: new InlineBodyAndParamConflictRequestBody() { Str = "body test" },
+            str: "param test"
         );
 
         Assert.Equal(HttpStatusCode.OK, res.HttpMeta.Response.StatusCode);
@@ -68,8 +68,8 @@ public class FlatteningShould
         var sdk = new SDK(serverUrl: Helpers.HttpBinUrl);
 
         var res = await sdk.Flattening.InlineBodyAndParamNoConflictAsync(
-            new InlineBodyAndParamNoConflictRequestBody() { BodyStr = "body test" },
-            "param test"
+            requestBody: new InlineBodyAndParamNoConflictRequestBody() { BodyStr = "body test" },
+            paramStr: "param test"
         );
 
         Assert.Equal(HttpStatusCode.OK, res.HttpMeta.Response.StatusCode);

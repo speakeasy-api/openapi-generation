@@ -1,0 +1,418 @@
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+using System.Net.Http;
+using System.Numerics;
+using System.Runtime.CompilerServices;
+{{- if requiresNodatime}}
+using NodaTime;
+{{- end}}
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
+
+namespace {{.Local.Namespace}};
+
+internal static class JsonOptions
+{
+    private static readonly ObjectJsonConverter _objectConverter = new ObjectJsonConverter();
+
+    // `object` properties use ObjectJsonConverter.
+    private static readonly IJsonTypeInfoResolver _combinedResolver =
+        JsonTypeInfoResolver.Combine(
+{{- if .Local.AdditionalPropertiesTypes}}
+            global::{{getScopeNamespace "utils" true}}.AdditionalProperties.Resolver,
+{{- end}}
+            {{.Local.Resolvers}});
+
+    private static readonly IJsonTypeInfoResolver _baseResolverChain =
+        _combinedResolver.WithAddedModifier(MarkSdkContract).WithAddedModifier(UseObjectConverter){{if .Local.AdditionalPropertiesTypes}}.WithAddedModifier(InstallAdditionalProperties){{end}};
+
+    private static readonly ConditionalWeakTable<JsonTypeInfo, object> _sdkContracts = new ConditionalWeakTable<JsonTypeInfo, object>();
+
+    private static void MarkSdkContract(JsonTypeInfo typeInfo) => _sdkContracts.GetValue(typeInfo, static _ => _sdkContracts);
+{{- /* A default-mode application JsonSerializerContext writes union properties through its own options, which resolve the member types to no contract or to the application's. */}}
+
+    internal static JsonSerializerOptions UnionMemberOptions(JsonSerializerOptions options, params Type[] memberTypes)
+    {
+        foreach (var memberType in memberTypes)
+        {
+            if (!options.TryGetTypeInfo(memberType, out var typeInfo) || !_sdkContracts.TryGetValue(typeInfo, out _))
+            {
+                return {{if schemaValidationLenient}}StrictSerializerOptions{{else}}SerializerOptions{{end}};
+            }
+        }
+        return options;
+    }
+
+    private static void UseObjectConverter(JsonTypeInfo typeInfo)
+    {
+        foreach (var prop in typeInfo.Properties)
+        {
+            if (prop.PropertyType == typeof(object) && prop.CustomConverter is null)
+            {
+                prop.CustomConverter = _objectConverter;
+            }
+        }
+    }
+
+    private static readonly IJsonTypeInfoResolver _resolverChain =
+        _baseResolverChain.WithAddedModifier(RejectExplicitNull);
+
+    internal static readonly JsonSerializerOptions SerializerOptions = new JsonSerializerOptions
+    {
+        TypeInfoResolver = StrictResolver(),
+        NumberHandling = JsonNumberHandling.{{.Local.NumberHandling}},
+        Encoder = global::System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        Converters =
+        {
+{{- range .Local.Converters}}
+            {{.}},
+{{- end}}
+        }
+    };
+{{- if schemaValidationLenient}}
+
+    internal static readonly JsonSerializerOptions LenientSerializerOptions =
+        new JsonSerializerOptions(SerializerOptions)
+        {
+            TypeInfoResolver = _baseResolverChain.WithAddedModifier(ClearRequired).WithAddedModifier(IgnoreExplicitNull),
+        };
+
+    private static void ClearRequired(JsonTypeInfo typeInfo)
+    {
+        foreach (var prop in typeInfo.Properties)
+        {
+            prop.IsRequired = false;
+        }
+    }
+{{- /* Options that compare equal share one metadata cache, built by whichever was frozen first: a distinct resolver keeps strict contracts apart. */}}
+
+    internal static readonly JsonSerializerOptions StrictSerializerOptions =
+        new JsonSerializerOptions(SerializerOptions)
+        {
+            TypeInfoResolver = StrictResolver(),
+        };
+
+    internal static JsonTypeInfo<T> GetStrictTypeInfo<T>() => (JsonTypeInfo<T>)StrictSerializerOptions.GetTypeInfo(typeof(T));
+{{- /* Responses are read with SerializerOptions: a mapped union variant whose payload fails validation is still constructed. */}}
+
+    internal static bool ReadsUnionsLeniently(JsonSerializerOptions options) =>
+        ReferenceEquals(options, SerializerOptions) || ReferenceEquals(options, LenientSerializerOptions);
+{{- end}}
+
+    private static readonly Dictionary<Type, (string JsonName, bool Required)[]> _nullCheckedFields =
+        new Dictionary<Type, (string JsonName, bool Required)[]>
+        {
+{{- range .Local.NullCheckedTypes}}
+{{- if jsonTypeReferencesDeprecated .Type}}
+#pragma warning disable 0618
+{{- end}}
+            [typeof({{globalJsonContextType .Type}})] = new[]
+            {
+  {{- range .Fields}}
+                ("{{.JsonName}}", {{.Required}}),
+  {{- end}}
+            },
+{{- if jsonTypeReferencesDeprecated .Type}}
+#pragma warning restore 0618
+{{- end}}
+{{- end}}
+        };
+
+    internal static Dictionary<Type, (string JsonName, JsonElement Value, string? IntegralToken, bool Required, bool Nullable)[]> ConstFields =>
+        ConstFieldsHolder.Fields;
+
+    private static class ConstFieldsHolder
+    {
+        internal static readonly Dictionary<Type, (string JsonName, JsonElement Value, string? IntegralToken, bool Required, bool Nullable)[]> Fields =
+            new Dictionary<Type, (string JsonName, JsonElement Value, string? IntegralToken, bool Required, bool Nullable)[]>
+            {
+{{- range .Local.ConstFieldsTypes}}
+{{- if jsonTypeReferencesDeprecated .Type}}
+#pragma warning disable 0618
+{{- end}}
+                [typeof({{globalJsonContextType .Type}})] = new (string, JsonElement, string?, bool, bool)[]
+                {
+  {{- range .Fields}}
+                    ("{{.JsonName}}", ConstValue("{{.Value}}"), {{.IntegralToken}}, {{.Required}}, {{.Nullable}}),
+  {{- end}}
+                },
+{{- if jsonTypeReferencesDeprecated .Type}}
+#pragma warning restore 0618
+{{- end}}
+{{- end}}
+            };
+{{- /* Without beforefieldinit the table is built on first use, not when JsonOptions initializes. */}}
+
+        static ConstFieldsHolder() { }
+
+        private static JsonElement ConstValue(string json)
+        {
+            using var document = JsonDocument.Parse(json);
+            return document.RootElement.Clone();
+        }
+    }
+
+    private static readonly Dictionary<Type, Action<JsonTypeInfo>> _constGuards =
+        new Dictionary<Type, Action<JsonTypeInfo>>
+        {
+{{- range .Local.ConstFieldsTypes}}
+{{- $type := globalJsonContextType .Type}}
+{{- if .Deprecated}}
+#pragma warning disable 0618
+{{- end}}
+            [typeof({{$type}})] = static typeInfo =>
+            {
+  {{- range .Fields}}
+                GuardConstant(typeInfo, "{{.JsonName}}", static ({{$type}} model) => model.{{.Member}}, writeLiteral: {{.WriteLiteral}});
+  {{- end}}
+            },
+{{- if .Deprecated}}
+#pragma warning restore 0618
+{{- end}}
+{{- end}}
+        };
+
+    private static void GuardConstants(JsonTypeInfo typeInfo)
+    {
+        if (_constGuards.TryGetValue(typeInfo.Type, out var install))
+        {
+            install(typeInfo);
+        }
+    }
+
+    private static void GuardConstant<TModel, T>(JsonTypeInfo typeInfo, string jsonName, Func<TModel, T> member, bool writeLiteral)
+    {
+        foreach (var constant in ConstFields[typeInfo.Type])
+        {
+            if (constant.JsonName != jsonName) continue;
+            foreach (var prop in typeInfo.Properties)
+            {
+                if (prop.Name != jsonName || prop.PropertyType != typeof(T)) continue;
+                var custom = prop.CustomConverter switch
+                {
+                    JsonConverter<T> typed => typed,
+                    JsonConverterFactory factory => factory.CreateConverter(typeof(T), typeInfo.Options) as JsonConverter<T>,
+                    _ => null,
+                };
+                prop.CustomConverter = new ConstConverter<T>(jsonName, constant.Value, constant.IntegralToken, constant.Nullable, writeLiteral, custom);
+                prop.Set ??= static (_, _) => { };
+                prop.IsRequired = constant.Required;
+                if (constant.Required && !constant.Nullable && constant.Value.ValueKind != JsonValueKind.Null)
+                {
+                    RequireValueOnWrite(prop);
+                }
+                return;
+            }
+            throw new InvalidOperationException($"Constant property '{jsonName}' of {typeof(TModel)} has no JSON contract of type {typeof(T)}.");
+        }
+    }
+
+    private sealed class ConstConverter<T> : JsonConverter<T>
+    {
+        private readonly string _jsonName;
+        private readonly JsonElement _expected;
+        private readonly byte[] _canonical;
+        private readonly bool _nullable;
+        private readonly bool _writeLiteral;
+        private readonly JsonConverter<T>? _custom;
+
+        public ConstConverter(string jsonName, JsonElement expected, string? integralToken, bool nullable, bool writeLiteral, JsonConverter<T>? custom)
+        {
+            _jsonName = jsonName;
+            _expected = expected;
+            _canonical = global::System.Text.Encoding.UTF8.GetBytes(integralToken ?? expected.GetRawText());
+            _nullable = nullable;
+            _writeLiteral = writeLiteral;
+            _custom = custom;
+        }
+
+        public override bool HandleNull => true;
+
+        public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            using (var document = JsonDocument.ParseValue(ref reader))
+            {
+                var actual = document.RootElement;
+                if (actual.ValueKind == JsonValueKind.Null && _nullable)
+                {
+                    return default!;
+                }
+                if (!global::{{getModelNamespace ""}}.UnionScoring.ConstEquals(actual, _expected))
+                {
+                    throw new JsonException($"Property '{_jsonName}' does not have its constant value.");
+                }
+            }
+            if (_expected.ValueKind == JsonValueKind.Null)
+            {
+                return default!;
+            }
+            var canonical = new Utf8JsonReader(_canonical);
+            canonical.Read();
+            return Inner(options).Read(ref canonical, typeof(T), options)!;
+        }
+
+        public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options)
+        {
+            if (value is null)
+            {
+                writer.WriteNullValue();
+                return;
+            }
+            if (_writeLiteral && IsCanonical(value, ReadCanonical(options)))
+            {
+                _expected.WriteTo(writer);
+                return;
+            }
+            Inner(options).Write(writer, value, options);
+        }
+
+        private static bool IsCanonical(T value, T canonical) =>
+            value is DateTime dateTime && canonical is DateTime canonicalDateTime
+                ? global::{{getScopeNamespace "utils" true}}.Utilities.ToUtc(dateTime) == global::{{getScopeNamespace "utils" true}}.Utilities.ToUtc(canonicalDateTime)
+                : EqualityComparer<T>.Default.Equals(value, canonical);
+
+        private T ReadCanonical(JsonSerializerOptions options)
+        {
+            var canonical = new Utf8JsonReader(_canonical);
+            canonical.Read();
+            return Inner(options).Read(ref canonical, typeof(T), options)!;
+        }
+
+        private JsonConverter<T> Inner(JsonSerializerOptions options) =>
+            _custom ?? (JsonConverter<T>)options.GetTypeInfo(typeof(T)).Converter;
+    }
+
+{{- if .Local.AdditionalPropertiesTypes}}
+
+    private static readonly Dictionary<Type, Action<JsonTypeInfo>> _additionalProperties =
+        new Dictionary<Type, Action<JsonTypeInfo>>
+        {
+{{- range .Local.AdditionalPropertiesTypes}}
+{{- if jsonTypeReferencesDeprecated .Type}}
+#pragma warning disable 0618
+{{- end}}
+            [typeof({{globalJsonContextType .Type}})] = static typeInfo => global::{{getScopeNamespace "utils" true}}.AdditionalProperties.Install(
+                typeInfo,
+                "{{.Member}}",
+                static ({{globalJsonContextType .Type}} model) => model.{{.Member}},
+                static (model, value) => model.{{.Member}} = value
+  {{- if .ValueConverterFactory}},
+                {{.ValueConverterFactory}}
+  {{- end}}),
+{{- if jsonTypeReferencesDeprecated .Type}}
+#pragma warning restore 0618
+{{- end}}
+{{- end}}
+        };
+
+    private static void InstallAdditionalProperties(JsonTypeInfo typeInfo)
+    {
+        if (_additionalProperties.TryGetValue(typeInfo.Type, out var install))
+        {
+            install(typeInfo);
+        }
+    }
+{{- end}}
+
+    private static void RejectExplicitNull(JsonTypeInfo typeInfo) => GuardExplicitNull(typeInfo, reject: true);
+{{- if schemaValidationLenient}}
+
+    private static void IgnoreExplicitNull(JsonTypeInfo typeInfo) => GuardExplicitNull(typeInfo, reject: false);
+{{- end}}
+
+    private static void GuardExplicitNull(JsonTypeInfo typeInfo, bool reject)
+    {
+        if (!_nullCheckedFields.TryGetValue(typeInfo.Type, out var fields)) return;
+        foreach (var prop in typeInfo.Properties)
+        {
+            if (prop.Set is not { } set) continue;
+            if (prop.PropertyType.IsValueType && Nullable.GetUnderlyingType(prop.PropertyType) is null) continue;
+            foreach (var (jsonName, required) in fields)
+            {
+                if (prop.Name != jsonName) continue;
+                var message = required
+                    ? $"Required property '{jsonName}' expects a value but got null."
+                    : $"Property '{jsonName}' expects a non-null value but got null.";
+                prop.Set = (obj, value) =>
+                {
+                    if (IsJsonNull(value))
+                    {
+                        if (reject) throw new JsonException(message);
+                        return;
+                    }
+                    set(obj, value);
+                };
+                break;
+            }
+        }
+    }
+
+    private static bool IsJsonNull(object? value) =>
+        value is null
+        || (value is JsonElement element && element.ValueKind == JsonValueKind.Null)
+        || (value is JsonDocument document && document.RootElement.ValueKind == JsonValueKind.Null)
+{{- if .Local.HasOpenUnion}}
+        || (value is global::{{getModelNamespace ""}}.IOpenUnion union && union.GetUnknownRaw()?.ValueKind == JsonValueKind.Null)
+{{- end}};
+
+    private static IJsonTypeInfoResolver StrictResolver() =>
+        _resolverChain
+            .WithAddedModifier(GuardConstants)
+            .WithAddedModifier(RejectNullOnWrite)
+{{- if preserveUnknownFields}}
+            .WithAddedModifier(SkipReplacedMembers)
+{{- end}};
+
+    private static void RejectNullOnWrite(JsonTypeInfo typeInfo)
+    {
+        if (!_nullCheckedFields.TryGetValue(typeInfo.Type, out var fields)) return;
+        foreach (var prop in typeInfo.Properties)
+        {
+            foreach (var (jsonName, required) in fields)
+            {
+                if (required && prop.Name == jsonName)
+                {
+                    RequireValueOnWrite(prop);
+                    break;
+                }
+            }
+        }
+    }
+
+    private static void RequireValueOnWrite(JsonPropertyInfo prop)
+    {
+        var shouldSerialize = prop.ShouldSerialize;
+        var message = $"Required property '{prop.Name}' expects a value but got null.";
+        prop.ShouldSerialize = (obj, value) =>
+            IsJsonNull(value) ? throw new JsonException(message) : shouldSerialize?.Invoke(obj, value) ?? true;
+    }
+{{- if preserveUnknownFields}}
+
+    private static void SkipReplacedMembers(JsonTypeInfo typeInfo)
+    {
+        JsonPropertyInfo? unknownFields = null;
+        foreach (var prop in typeInfo.Properties)
+        {
+            if (prop.IsExtensionData && prop.PropertyType == typeof(Dictionary<string, JsonElement>))
+            {
+                unknownFields = prop;
+            }
+        }
+        if (unknownFields?.Get is not { } getUnknownFields) return;
+        foreach (var prop in typeInfo.Properties)
+        {
+            if (prop.IsExtensionData) continue;
+            var jsonName = prop.Name;
+            var shouldSerialize = prop.ShouldSerialize;
+            prop.ShouldSerialize = (obj, value) =>
+                !(getUnknownFields(obj) is Dictionary<string, JsonElement> fields && fields.ContainsKey(jsonName))
+                && (shouldSerialize?.Invoke(obj, value) ?? true);
+        }
+    }
+{{- end}}
+
+    internal static JsonTypeInfo<T> GetTypeInfo<T>() => (JsonTypeInfo<T>)SerializerOptions.GetTypeInfo(typeof(T));
+}

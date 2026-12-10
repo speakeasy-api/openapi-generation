@@ -1,7 +1,6 @@
 #nullable enable
 using Openapi.Hooks;
 using Openapi.Models.Shared;
-using Openapi.Utils;
 using Xunit;
 
 public class JsonPropertyEscapingAdditionalShould
@@ -17,8 +16,8 @@ public class JsonPropertyEscapingAdditionalShould
     {
         Assert.Equal(value, member.Value());
         Assert.Equal(member, JsonPropertyEscapedEnumExtension.ToEnum(value));
-        Assert.Equal(json, Utilities.SerializeJSON(member));
-        Assert.Equal(member, ResponseBodyDeserializer.Deserialize<JsonPropertyEscapedEnum>(json));
+        Assert.Equal(json, Compat.SerializeWithDefaultSettings(member));
+        Assert.Equal(member, Compat.DeserializeJson<JsonPropertyEscapedEnum>(json));
     }
 
     [Theory]

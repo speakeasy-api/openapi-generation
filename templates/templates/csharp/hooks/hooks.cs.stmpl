@@ -4,15 +4,15 @@
 {{- $defaultHttpClient := getDefaultHttpClient }}
 namespace {{$namespace}}
 {
-    using {{getSDKNamespace}}.Utils;
+    using {{if isCsharpV2}}global::{{end}}{{getSDKNamespace}}.Utils;
     {{- if $hasClientCredentials}}
-    using {{$namespace}}.ClientCredentials;
+    using {{if isCsharpV2}}global::{{end}}{{$namespace}}.ClientCredentials;
     {{- end}}
-    using System;
-    using System.Collections.Generic;
-    using System.Net.Http;
-    using System.Threading.Tasks;{{- if .Global.Config.EnableCancellationToken}}
-    using System.Threading;{{- end}}
+    using {{systemNamespace}};
+    using {{systemNamespace "Collections.Generic"}};
+    using {{systemNamespace "Net.Http"}};
+    using {{systemNamespace "Threading.Tasks"}};{{- if .Global.Config.EnableCancellationToken}}
+    using {{systemNamespace "Threading"}};{{- end}}
 
     /// <summary>
     /// Exception that can be thrown in <see cref="IAfterErrorHook"/> implementations to prevent subsequent hooks from executing.
@@ -98,6 +98,12 @@ namespace {{$namespace}}
                 {
                     throw new Exception("An error occurred while calling SDKInit hook.", ex);
                 }
+                {{- if isCsharpV2}}
+                if (config == null)
+                {
+                    throw new InvalidOperationException("An SDK initialization hook returned null instead of an SDKConfig.");
+                }
+                {{- end}}
             }
             return config;
         }
@@ -133,13 +139,13 @@ namespace {{$namespace}}
         public async Task<HttpRequestMessage> BeforeRequestAsync(BeforeRequestContext hookCtx, HttpRequestMessage request)
         {
 {{- if .Global.Config.EnableCancellationToken}}
-            hookCtx.CancellationToken?.ThrowIfCancellationRequested();
+            hookCtx.CancellationToken{{if not isCsharpV2}}?{{end}}.ThrowIfCancellationRequested();
 {{- end}}
             foreach (var hook in this.beforeRequestHooks)
             {
                 try
                 {
-                    request = await hook.BeforeRequestAsync(hookCtx, request);
+                    request = await hook.BeforeRequestAsync(hookCtx, request){{configureAwait}};
                 }
                 {{- if .Global.Config.EnableCancellationToken}}
                 catch (OperationCanceledException)
@@ -164,13 +170,13 @@ namespace {{$namespace}}
         public async Task<HttpResponseMessage> AfterSuccessAsync(AfterSuccessContext hookCtx, HttpResponseMessage response)
         {
 {{- if .Global.Config.EnableCancellationToken}}
-            hookCtx.CancellationToken?.ThrowIfCancellationRequested();
+            hookCtx.CancellationToken{{if not isCsharpV2}}?{{end}}.ThrowIfCancellationRequested();
 {{- end}}
             foreach (var hook in this.afterSuccessHooks)
             {
                 try
                 {
-                    response = await hook.AfterSuccessAsync(hookCtx, response);
+                    response = await hook.AfterSuccessAsync(hookCtx, response){{configureAwait}};
                 }
                 {{- if .Global.Config.EnableCancellationToken}}
                 catch (OperationCanceledException)
@@ -201,7 +207,7 @@ namespace {{$namespace}}
             {
                 try
                 {
-                    responseAndError = await hook.AfterErrorAsync(hookCtx, responseAndError.Item1, responseAndError.Item2);
+                    responseAndError = await hook.AfterErrorAsync(hookCtx, responseAndError.Item1, responseAndError.Item2){{configureAwait}};
                 }
 {{- if .Global.Config.EnableCancellationToken}}
                 catch (Exception ex) when (ex is OperationCanceledException || ex is FailEarlyException)
@@ -222,7 +228,7 @@ namespace {{$namespace}}
 
             if (responseAndError.Item2 != null)
             {
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(responseAndError.Item2).Throw();
+                {{systemNamespace "Runtime.ExceptionServices"}}.ExceptionDispatchInfo.Capture(responseAndError.Item2).Throw();
                 throw responseAndError.Item2;
             }
 

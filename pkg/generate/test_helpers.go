@@ -29,6 +29,7 @@ type TestResolveASTInput struct {
 	OpenAPIContents  []byte
 	OpenAPIPath      string
 	Target           string
+	Template         string
 	AdditionalConfig *map[string]any
 }
 
@@ -56,10 +57,14 @@ func TestResolveAST(input TestResolveASTInput) (*Generator, *ast.AST, error) {
 
 	target := input.Target
 	var resolvedTarget types.Target
-	if target == "" {
+	switch {
+	case input.Template != "":
+		resolvedTarget = types.NewTargetFromTemplate(input.Template)
+		target = resolvedTarget.Target
+	case target == "":
 		target = "pythonv2"
 		resolvedTarget = types.Target{Target: target, Template: target}
-	} else {
+	default:
 		resolvedTarget, err = GetTargetFromTargetString(target)
 		if err != nil {
 			return nil, nil, err
@@ -83,7 +88,13 @@ func TestResolveAST(input TestResolveASTInput) (*Generator, *ast.AST, error) {
 	}
 
 	// Load minimal configuration
-	cfg, err := config.GetDefaultConfig(true, GetLanguageConfigDefaults, map[string]bool{target: true})
+	languageConfigDefaults := GetLanguageConfigDefaults
+	if input.Template != "" {
+		languageConfigDefaults = func(_ string, newSDK bool) (*config.LanguageConfig, error) {
+			return getLanguageConfigDefaults(resolvedTarget, newSDK)
+		}
+	}
+	cfg, err := config.GetDefaultConfig(true, languageConfigDefaults, map[string]bool{target: true})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -92,6 +103,11 @@ func TestResolveAST(input TestResolveASTInput) (*Generator, *ast.AST, error) {
 
 	// Initialize subsystem
 	c := configuration.New(cfg, target)
+	if input.Template != "" {
+		if err := c.Resolve(resolvedTarget, g.outDir, g); err != nil {
+			return nil, nil, err
+		}
+	}
 	initOpts := subsystem.InitOptions{
 		Target:    g.target,
 		Config:    c,

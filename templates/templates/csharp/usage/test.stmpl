@@ -1,4 +1,5 @@
 {{- recurse 1 -}}
+{{- setShortModelReferences true -}}
 {{- $className := sanitizeClassName .Local.Operation.ID false}}
 {{genUsageImports}}
 using System.Threading.Tasks;
@@ -9,9 +10,9 @@ namespace TestProject.{{$className}}Test
 
     public class {{$className}}Test
     {
-        public static async Task {{$className}}Async(string[] args)
+        public static async {{systemType "Threading.Tasks.Task"}} {{$className}}Async(string[] args)
         {
 {{templateIndentedString "usage/block.stmpl" .Local 3}}
         }
     }
-}
+}{{setShortModelReferences false}}

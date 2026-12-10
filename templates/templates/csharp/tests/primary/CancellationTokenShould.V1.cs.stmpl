@@ -1,0 +1,19 @@
+{{- /* v1-only: v1 operations take a nullable CancellationToken; v2 takes a non-nullable one. */ -}}
+{{- if not isCsharpV2 -}}
+using System.Net;
+using System.Threading.Tasks;
+using Openapi;
+using Xunit;
+
+public partial class CancellationTokenShould
+{
+    [Fact]
+    public async Task CancellationTokenExplicitNull()
+    {
+        var sdk = new SDK(serverUrl: Helpers.HttpBinUrl);
+
+        var res = await sdk.Cancellation.CancelledRequestAsync(1, cancellationToken: null);
+        Assert.Equal(HttpStatusCode.OK, res.HttpMeta.Response.StatusCode);
+    }
+}
+{{ end -}}

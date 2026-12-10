@@ -1722,6 +1722,7 @@ declare global {
     ContentMediaType: string;
     Discriminator?: Discriminator;
     IsUnionOpen: boolean;
+    IsNullableUnion: boolean;
     Validations: Validations;
     OutputLocation: string;
     ResolvedModel: string;
@@ -2077,6 +2078,7 @@ declare global {
     Request?: RequestDef;
     Response: ResponseDef;
     UsesUserAgentHeader: boolean;
+    MethodOptions?: TypeDef;
     Path: string;
     Method: string;
     Security?: FieldDef;

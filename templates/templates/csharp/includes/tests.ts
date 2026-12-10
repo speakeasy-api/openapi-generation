@@ -73,12 +73,31 @@ function collectNullableRefPaths(
   }
 }
 
+type PublicCallField = { Field: FieldDef; Target: FieldDef };
+
+// @ts-ignore
+function publicCallFields(_local: UsageContext): PublicCallField[] | null {
+  return null;
+}
+
 // Collects nullable cross-step refs used by an operation step's call args.
 // @ts-ignore
 function operationStepRefPaths(local: UsageContext): Set<string> {
   const paths = new Set<string>();
   const operation = local?.Operation;
   if (!operation) return paths;
+
+  const projected = publicCallFields(local);
+  if (projected) {
+    for (const { Field, Target } of projected) {
+      collectNullableRefPaths(
+        getOperationMethodFieldExample(local, Field),
+        Target,
+        paths,
+      );
+    }
+    return paths;
+  }
 
   if (operation.Request) {
     if (operationParametersFlattened(operation)) {
@@ -334,8 +353,11 @@ function templateAssertion(
     typ === "map" || typ === "array" || typ === "class" || typ === "union";
 
   if (needsJsonComparison) {
+    const normalizeActual = preserveUnknownFields()
+      ? "NormalizeDeclaredJson"
+      : "NormalizeJson";
     lines.push(
-      `Assert.Equal(\n        CommonHelpers.NormalizeJson(${expected}),\n        CommonHelpers.NormalizeJson(${actual}));`,
+      `Assert.Equal(\n        CommonHelpers.NormalizeJson(${expected}),\n        CommonHelpers.${normalizeActual}(${actual}));`,
     );
   } else if (typ === "string") {
     // Normalize DateTime trailing zeros for string comparisons (C# uses 7 digits, Go uses minimal)
@@ -377,7 +399,10 @@ function nullCond(field: FieldDef): string {
 
 //@ts-ignore
 function fieldAccessor(field: FieldDef, parent: FieldDef): string {
-  return `${nullCond(parent)}.${sanitizeFieldName(field.Name)}`;
+  return `${nullCond(parent)}.${sanitizeOwnedFieldName(
+    field.Name,
+    parent?.Type,
+  )}`;
 }
 
 // @ts-ignore
@@ -513,6 +538,13 @@ function isTestIncompatibleWithConfig(test: Test): string | null {
     return "smart-union test requires unionStrategy: populated-fields";
   }
 
+  if (
+    internalID == "request-bodies-post-nullable-not-required-string-body" &&
+    isMethodSignatureParamsObject()
+  ) {
+    return "params-object sends no request body for a null optional body";
+  }
+
   return null;
 }
 
@@ -575,7 +607,7 @@ function mutateAssertionValue(
           }
         }
 
-        value += `.${sanitizeFieldName(type.Name)}`;
+        value += `.${sanitizeOwnedFieldName(type.Name, fieldDef.Type)}`;
       }
     } else if (context?.topLevel && responseType?.Type?.toString() == "union") {
       // Flat format, top-level, response is a union but the assertion targets a
@@ -587,7 +619,7 @@ function mutateAssertionValue(
           f.Type.Type.toString() === fieldDef.Type.Type.toString(),
       );
       if (variant) {
-        value += `.${sanitizeFieldName(variant.Name)}`;
+        value += `.${sanitizeOwnedFieldName(variant.Name, responseType)}`;
       }
     }
   }
@@ -630,8 +662,9 @@ function templateTestAdditionalPropertiesAccessor(
   // indexer applies to the result of `.Field`.
   const dotCond = nullCond(parent);
   const idxCond = nullCond(additionalPropertiesField);
-  return `${dotCond}.${sanitizeFieldName(
+  return `${dotCond}.${sanitizeOwnedFieldName(
     additionalPropertiesField.Name,
+    parent?.Type,
   )}${idxCond}["${fieldName}"]`;
 }
 
@@ -704,7 +737,10 @@ function templateWorkflow(
       context,
     );
     // "new ClassName(...)" -> "new TestHelpers.ClassName(...)"
-    inputs = inputValue.replace(/^new /, "new TestHelpers.");
+    inputs = inputValue.replace(
+      /^new (?:global::[\w.]+\.)?/,
+      "new TestHelpers.",
+    );
 
     const refPaths = new Set<string>();
     for (const field of workflow.Inputs.Type.Fields) {
@@ -770,7 +806,7 @@ function templateHelperOutputs(workflow: ArazzoWorkflow): string {
     .join("\n");
   const prefix = asserts ? `\n${asserts}` : "";
 
-  return `${prefix}\nreturn ${value};`;
+  return `${prefix}\nreturn ${value.replace(/^new global::[\w.]+\./, "new ")};`;
 }
 registerTemplateFunc("templateHelperOutputs", templateHelperOutputs);
 
@@ -816,7 +852,7 @@ function genTestFileImports(testGroup: any): string {
   }
 
   // Add NodaTime import if the SDK uses NodaTime for date types
-  if (useNodatime()) {
+  if (requiresNodatime()) {
     imports.add("NodaTime");
   }
 
@@ -838,6 +874,13 @@ function genTestFileImports(testGroup: any): string {
           // ignore
         }
       }
+    }
+  }
+  for (const t of methodOptionsTypes()) {
+    const fqn = getModelNamespace(t.OutputLocation, true);
+    if (fqn) {
+      imports.add(fqn);
+      actualOutputLocations.add(fqn);
     }
   }
 
@@ -869,7 +912,7 @@ function languageSpecificEnvVarWrapping(
   fieldDef?: FieldDef,
 ): string {
   const isArray = fieldDef?.Type?.Type?.toString() === "array";
-  const envVarCall = `Environment.GetEnvironmentVariable("${
+  const envVarCall = `${systemType("Environment")}.GetEnvironmentVariable("${
     envVar.name
   }") ?? "${envVar.defaultValue || ""}"`;
 

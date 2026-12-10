@@ -3,8 +3,12 @@
 #nullable enable
 namespace {{getScopeNamespace "hooks" true}}
 {
-    using System;
+    using {{systemNamespace}};
+{{- if isCsharpV2}}
+    using global::System.Text.Json.Serialization;
+{{- else}}
     using Newtonsoft.Json;
+{{- end}}
 
 {{- $scopesMap := .Local }}
 {{- range $schemeKey, $config := $scopesMap }}
@@ -17,12 +21,14 @@ namespace {{getScopeNamespace "hooks" true}}
     {
     {{- range $index, $scope := $config.AvailableScopes }}
         {{- templateComments .Comments 2 "field" (ne $index 0)}}
+        {{- if not isCsharpV2}}
         {{templateJsonPropertyAttribute $scope.Name}}
+        {{- end}}
         {{index $dedupNames $index}},
     {{- end}}
     }
 
-{{templateString "enum-extension.cs.stmpl" $enumName}}
+{{templateString "enum-extension.cs.stmpl" (dict "Name" $enumName "Scopes" $config.AvailableScopes "DedupNames" $dedupNames)}}
   {{- end}}
 {{- end}}
 }

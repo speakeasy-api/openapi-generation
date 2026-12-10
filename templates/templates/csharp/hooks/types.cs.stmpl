@@ -3,26 +3,26 @@
 {{- $defaultHttpClient := getDefaultHttpClient}}
 namespace {{$namespace}}
 {
-    using System;
-    using System.Collections.Generic;
-    using System.Net.Http;
-    using System.Threading.Tasks;{{- if .Global.Config.EnableCancellationToken}}
-    using System.Threading;{{- end}}
-    using {{getSDKNamespace}}.Utils;
+    using {{systemNamespace}};
+    using {{systemNamespace "Collections.Generic"}};
+    using {{systemNamespace "Net.Http"}};
+    using {{systemNamespace "Threading.Tasks"}};{{- if .Global.Config.EnableCancellationToken}}
+    using {{systemNamespace "Threading"}};{{- end}}
+    using {{if isCsharpV2}}global::{{end}}{{getSDKNamespace}}.Utils;
 
     /// <summary>
     /// Base context class containing information passed to hooks during request execution.
     /// </summary>
     public class HookContext
     {
-        public SDKConfig SDKConfiguration { get; set; }
+        public {{if isCsharpV2}}SDKConfiguration SDKConfiguration { get; }{{else}}SDKConfig SDKConfiguration { get; set; }{{end}}
         public string BaseURL { get; set; } = "";
         public string OperationID { get; set; }
         public List<string>? Oauth2Scopes { get; set; }
         public Func<object>? SecuritySource { get; set; }{{- if .Global.Config.EnableCancellationToken}}
-        public CancellationToken? CancellationToken { get; set; }{{- end}}
+        public CancellationToken{{if not isCsharpV2}}?{{end}} CancellationToken { get; set; }{{- end}}
 
-        public HookContext(SDKConfig config, string baseURL, string operationID, List<string>? oauth2Scopes, Func<object>? securitySource{{if .Global.Config.EnableCancellationToken}}, CancellationToken? cancellationToken = null{{end}})
+        public HookContext({{if isCsharpV2}}SDKConfiguration{{else}}SDKConfig{{end}} config, string baseURL, string operationID, List<string>? oauth2Scopes, Func<object>? securitySource{{if .Global.Config.EnableCancellationToken}}, CancellationToken{{if isCsharpV2}} cancellationToken = default{{else}}? cancellationToken = null{{end}}{{end}})
         {
             SDKConfiguration = config;
             BaseURL = baseURL;
@@ -72,7 +72,12 @@ namespace {{$namespace}}
 
     /// <summary>
     /// SDKInit hook is called when the SDK is initializing.
+{{- if and isCsharpV2 .Global.Config.SDKHooksConfigAccess}}
+    /// The hook receives a copy of the SDK configuration and returns the configuration the SDK uses.
+    /// It can modify the server URL, the HTTP client and other settings before returning it.
+{{- else}}
     /// The hook can modify and return a new baseUrl and HTTP client to be used by the SDK.
+{{- end}}
     /// </summary>
     public interface ISDKInitHook
     {

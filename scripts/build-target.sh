@@ -203,6 +203,10 @@ function create_test_spec() {
     else
         cp -r "./tests/tests/uber/"* "./testSDKs/${target_dir_name}/.speakeasy/" 2>/dev/null || true
     fi
+    if [[ "${target}" == *v2 && -d "./tests/.hooks/${target%v2}" ]]; then
+        # ./hooks/<target>v2/ test hook files are copied over the ones from ./hooks/<target>/
+        cp -r "./tests/.hooks/${target%v2}/${variant}/"* "./testSDKs/${target_dir_name}/" 2>/dev/null || true
+    fi
     cp -r "./tests/.hooks/${target}/${variant}/"* "./testSDKs/${target_dir_name}/" 2>/dev/null || true
 
     run_cmd "${SCRIPT_DIR}/build-openapi-document.sh" "${target}" "${variant}"

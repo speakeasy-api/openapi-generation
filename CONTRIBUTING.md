@@ -63,6 +63,8 @@ TARGET=review make build-go
 TARGET=review make build-typescriptv2
 ```
 
+A template that declares a `baseTemplate` in its `template.yaml` inherits the base template's files, so naming the base target also records the change for every template built on it. Such a template reads the base template's changelog entries for a feature only below the lowest version of that feature it records itself.
+
 The `zSDKs/` directory contains small tracked review SDKs. Regenerate only the relevant target when possible. Review the resulting diff carefully: it should demonstrate the intended generated-output change without unrelated churn.
 
 ## Tests

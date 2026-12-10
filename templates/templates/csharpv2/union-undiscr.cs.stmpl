@@ -1,0 +1,123 @@
+{{- $className := sanitizeClassName .Local.Type.Name -}}
+{{- $unionLocation := .Local.Type.OutputLocation -}}
+{{- $unionType := getUnionTypeName $className $unionLocation -}}
+{{- $isUnionOfErrors := isUnionOfErrors .Local.Type -}}
+{{- $nullable := isNullableUnion .Local.Type}}
+{{- $typeFieldName := sanitizeFieldName "Type" $className}}
+{{- $unknownMember := .Local.UnknownMember}}
+{{- $open := dict "ClassName" $className "UnionType" $unionType "TypeFieldName" $typeFieldName "UnknownMember" $unknownMember "UnknownValue" .Local.UnknownValue}}
+    public {{templatePartialModifier}}class {{$unionType}}
+    {
+        private {{$unionType}}(string value) { Value = value; }
+
+        public string Value { get; }
+
+      {{- range .Local.Type.AssociatedTypes}}
+        {{- $name := sanitizeUnionTypeName .}}
+
+        public static {{$unionType}} {{sanitizeClassName $name}} { get; } = new {{$unionType}}({{sanitizeEnumValue $name "string"}});
+      {{- end}}
+
+    {{- if $unknownMember}}
+      {{- templateString "union-open.cs.stmpl" (dict "Block" "type" "Open" $open)}}
+    {{- end}}
+
+    {{- if $nullable }}
+
+        public static {{$unionType}} Null { get; } = new {{$unionType}}("null");
+    {{- end }}
+
+        public override string ToString() { return Value; }
+        public static implicit operator string({{$unionType}} v) { return v.Value; }
+        public static {{$unionType}} FromString(string v) {
+            switch(v) {
+            {{- range .Local.Type.AssociatedTypes}}{{ $name := sanitizeUnionTypeName . }}
+                case {{sanitizeEnumValue $name "string"}}: return {{sanitizeClassName $name}};
+            {{- end}}
+            {{- if $unknownMember}}
+              {{- templateString "union-open.cs.stmpl" (dict "Block" "case" "Open" $open)}}
+            {{- end}}
+            {{- if $nullable }}
+                case "null": return Null;
+            {{- end}}
+                default: throw new global::System.ArgumentException($"Invalid value '{v}' for {{$unionType}}", nameof(v));
+            }
+        }
+        public override bool Equals(object? obj)
+        {
+            if (obj == null || GetType() != obj.GetType())
+            {
+                return false;
+            }
+            return Value.Equals((({{$unionType}})obj).Value);
+        }
+
+        public override int GetHashCode()
+        {
+            return Value.GetHashCode();
+        }
+    }
+{{- $suppressDeprecated := typeReferencesDeprecated .Local.Type}}
+{{- if $suppressDeprecated}}{{"\n"}}#pragma warning disable 0618{{end}}
+    {{- templateComments .Local.Type.Comments 1 $className "class"}}
+    {{- templateDeprecationAnnotation .Local.Comments 1 "class"}}
+    [GenerateUndiscriminatedUnionConverter({{if $nullable}}Nullable = true{{end}}{{if $unknownMember}}{{if $nullable}}, {{end}}Open = true, UnknownMember = "{{$unknownMember}}"{{end}})]
+    [global::System.Text.Json.Serialization.JsonConverter(typeof({{$className}}ConverterFactory))]
+    public {{templatePartialModifier}}class {{$className}}{{if $unknownMember}} : global::{{getModelNamespace ""}}.IOpenUnion{{end}}
+    {
+        public {{$className}}({{$unionType}} type)
+        {
+            {{$typeFieldName}} = type;
+        }
+
+      {{- range getUnionVariants .Local.Type}}
+
+        {{templateUnionFormAnnotation}}
+        public {{.FieldType}}? {{.FieldName}} { get; set; }
+      {{- end}}
+
+        public {{$unionType}} {{$typeFieldName}} { get; set; }
+{{- if and schemaValidationLenient $isUnionOfErrors}}
+
+        /// <summary>
+        ///  The schema validation error for this variant's payload, or null if the
+        ///  payload matched the expected schema.
+        /// </summary>
+        [global::System.Text.Json.Serialization.JsonIgnore]
+        public global::System.Exception? ValidationFailure { get; set; }
+{{- end}}
+{{- if $unknownMember}}
+  {{- templateString "union-open.cs.stmpl" (dict "Block" "members" "Open" $open)}}
+{{- end}}
+
+  {{- range .Local.Type.AssociatedTypes}}
+    {{- $name := sanitizeUnionTypeName .}}
+    {{- $paramType := sanitizeType . false .OutputLocation}}
+    {{- $paramName := sanitizePrivateClassName $name}}
+    {{- $fieldName := sanitizeUnionVariantFieldName . $.Local.Type}}
+    {{- if $isUnionOfErrors }}
+      {{- $paramType = print $paramType "Payload"}}
+      {{- $paramName = print $paramName "Payload"}}
+    {{- end}}
+        public static {{$className}} Create{{sanitizeClassName $name}}({{$paramType}} {{$paramName}})
+        {
+            {{$unionType}} typ = {{$unionType}}.{{sanitizeClassName $name}};
+
+            {{$className}} res = new {{$className}}(typ);
+            res.{{$fieldName}} = {{$paramName}};
+            return res;
+        }
+  {{- end}}
+
+{{- if $nullable}}
+
+        public static {{$className}} CreateNull()
+        {
+            {{$unionType}} typ = {{$unionType}}.Null;
+            return new {{$className}}(typ);
+        }
+{{- end}}
+{{- templateUnionImplicitConversions .Local.Type}}
+
+    }
+{{- if $suppressDeprecated}}{{"\n"}}#pragma warning restore 0618{{end}}

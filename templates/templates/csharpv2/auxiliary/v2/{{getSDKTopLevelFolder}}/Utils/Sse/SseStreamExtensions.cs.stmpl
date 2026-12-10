@@ -1,0 +1,295 @@
+#nullable enable
+namespace {{getScopeNamespace "utils"}}.Sse
+{
+    using global::System;
+    using global::System.Collections.Generic;
+    using global::System.IO;
+    using global::System.Net.Http;
+    using global::System.Runtime.CompilerServices;
+    using global::System.Text;
+    using global::System.Text.Json;
+    using global::System.Text.Json.Serialization.Metadata;
+    using global::System.Threading;
+    using global::System.Threading.Tasks;
+    using global::{{getScopeNamespace "utils"}};
+
+    /// <summary>
+    /// Extension methods for HttpResponseMessage to expose Server-Sent Events as
+    /// an <see cref="IAsyncEnumerable{T}"/> stream.
+    /// </summary>
+    internal static class SseStreamExtensions
+    {
+        private const string EndedBeforeSentinelMessage = "The event stream ended before the end-of-stream sentinel was received.";
+
+        /// <summary>
+        /// Streams Server-Sent Events from an HTTP response, deserializing each event
+        /// payload to <typeparamref name="T"/> via a source-generated JSON type info.
+        /// </summary>
+        /// <typeparam name="T">The type to deserialize event data into.</typeparam>
+        /// <param name="response">The HTTP response containing event stream data.</param>
+        /// <param name="typeInfo">Source-generated JSON type info for <typeparamref name="T"/>.</param>
+        /// <param name="sentinelValue">Optional sentinel value that indicates end of stream.</param>
+        /// <param name="dataRequired">Whether to skip events without a data field.</param>
+        /// <param name="cancellationToken">Cancellation token honored by the enumerator, including during a pending read.</param>
+        /// <remarks>
+        /// Enumeration disposes the response content stream when it completes or exits through
+        /// <c>break</c>, cancellation, or an exception. The sequence can be enumerated once;
+        /// later enumerations yield no events.
+        /// </remarks>
+        public static async IAsyncEnumerable<T> AsAsyncEnumerable<T>(
+            this HttpResponseMessage response,
+            JsonTypeInfo<T> typeInfo,
+            string? sentinelValue = null,
+            bool dataRequired = true,
+            [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            if (response == null)
+            {
+                throw new ArgumentNullException(nameof(response));
+            }
+            if (typeInfo == null)
+            {
+                throw new ArgumentNullException(nameof(typeInfo));
+            }
+
+            var contentType = response.Content.Headers.ContentType?.MediaType;
+            if (!Utilities.IsContentTypeMatch("text/event-stream", contentType))
+            {
+                throw new InvalidOperationException(
+                    $"Response content type '{contentType}' is not compatible with Server-Sent Events. Expected 'text/event-stream'.");
+            }
+
+{{- if isNetstandard2}}
+#if NET8_0_OR_GREATER
+{{- end}}
+            var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+{{- if isNetstandard2}}
+#else
+            var stream = await Utilities.WhenCompletedOrCancelledAsync(response.Content.ReadAsStreamAsync(), response, cancellationToken).ConfigureAwait(false);
+#endif
+{{- end}}
+            if (!stream.CanRead)
+            {
+                stream.Dispose();
+                yield break;
+            }
+            using var reader = new StreamReader(stream, Encoding.UTF8);
+            var parser = new SseStreamParser(sentinelValue);
+
+            string? line;
+            while (true)
+            {
+                try
+                {
+{{- if isNetstandard2}}
+#if NET8_0_OR_GREATER
+{{- end}}
+                    line = await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false);
+{{- if isNetstandard2}}
+#else
+                    line = await Utilities.WhenCompletedOrCancelledAsync(reader.ReadLineAsync(), reader, cancellationToken).ConfigureAwait(false);
+#endif
+{{- end}}
+                }
+                catch (Exception e) when (cancellationToken.IsCancellationRequested)
+                {
+                    DisposeAfterCancellation(reader, cancellationToken);
+                    if (e is OperationCanceledException)
+                    {
+                        throw;
+                    }
+                    throw new OperationCanceledException("The operation was canceled.", e, cancellationToken);
+                }
+                catch (IOException e) when (sentinelValue != null)
+                {
+                    throw new EndOfStreamException(EndedBeforeSentinelMessage, e);
+                }
+                if (line == null)
+                {
+                    break;
+                }
+
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    DisposeAfterCancellation(reader, cancellationToken);
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
+
+                var sseEvent = parser.Parse(line);
+                if (sseEvent == null)
+                {
+                    continue;
+                }
+
+                if (sseEvent.IsEndOfStream)
+                {
+                    yield break;
+                }
+
+                if (dataRequired && sseEvent.Data == null)
+                {
+                    continue;
+                }
+
+                if (TryDeserialize(sseEvent, typeInfo, out var item))
+                {
+                    yield return item!;
+                }
+            }
+
+            var finalEvent = parser.Parse(null);
+            if (sentinelValue != null)
+            {
+                if (finalEvent != null && finalEvent.IsEndOfStream)
+                {
+                    yield break;
+                }
+                throw new EndOfStreamException(EndedBeforeSentinelMessage);
+            }
+            if (finalEvent != null
+                && !finalEvent.IsEndOfStream
+                && (!dataRequired || finalEvent.Data != null))
+            {
+                if (TryDeserialize(finalEvent, typeInfo, out var item))
+                {
+                    yield return item!;
+                }
+            }
+        }
+
+        private static void DisposeAfterCancellation(StreamReader reader, CancellationToken cancellationToken)
+        {
+            try
+            {
+                reader.Dispose();
+            }
+            catch (Exception e)
+            {
+                throw new OperationCanceledException("The operation was canceled.", e, cancellationToken);
+            }
+        }
+
+        private static bool TryDeserialize<T>(SseEvent ev, JsonTypeInfo<T> typeInfo, out T? value)
+        {
+            try
+            {
+                value = DeserializeEvent(ev, typeInfo, dataIsPlainText: false);
+                return value != null;
+            }
+{{- if schemaValidationLenient}}
+            catch (Exception e) when (global::{{getJsonContextNamespace ""}}.LenientModelReader.IsMalformedValue(e))
+{{- else}}
+            catch (JsonException)
+{{- end}}
+            {
+                try
+                {
+                    value = DeserializeEvent(ev, typeInfo, dataIsPlainText: true);
+                    return value != null;
+                }
+{{- if schemaValidationLenient}}
+                catch (Exception ex) when (global::{{getJsonContextNamespace ""}}.LenientModelReader.IsMalformedValue(ex))
+{{- else}}
+                catch (JsonException ex)
+{{- end}}
+                {
+                    if (typeof(T) == typeof(string))
+                    {
+                        value = (T)(object)(ev.Data ?? string.Empty);
+                        return true;
+                    }
+{{- if schemaValidationLenient}}
+                    return TryConstructEvent(ev, typeInfo, out value);
+{{- else}}
+                    throw new InvalidOperationException(
+                        $"Failed to deserialize SSE event (event={ev.Event ?? "unknown"}) " +
+                        $"as {typeof(T).Name}. Data: {Truncate(ev.Data, 200)}",
+                        ex);
+{{- end}}
+                }
+            }
+        }
+{{- if schemaValidationLenient}}
+
+        private static bool TryConstructEvent<T>(SseEvent ev, JsonTypeInfo<T> typeInfo, out T? value)
+        {
+            value = default;
+            try
+            {
+                using var ms = WriteEvent(ev, dataIsPlainText: false);
+                using var document = JsonDocument.Parse(ms);
+                if (!global::{{getJsonContextNamespace ""}}.LenientModelReader.TryConstructUnvalidated(document.RootElement, typeInfo, out var constructed))
+                {
+                    return false;
+                }
+                value = constructed;
+                return true;
+            }
+            catch (Exception e) when (global::{{getJsonContextNamespace ""}}.LenientModelReader.IsMalformedValue(e))
+            {
+                return false;
+            }
+        }
+{{- end}}
+
+        private static T? DeserializeEvent<T>(SseEvent ev, JsonTypeInfo<T> typeInfo, bool dataIsPlainText)
+        {
+{{- if schemaValidationLenient}}
+            using var ms = WriteEvent(ev, dataIsPlainText);
+            return JsonSerializer.Deserialize(ms, typeInfo);
+        }
+
+        private static MemoryStream WriteEvent(SseEvent ev, bool dataIsPlainText)
+        {
+            var ms = new MemoryStream();
+{{- else}}
+            using var ms = new MemoryStream();
+{{- end}}
+            using (var writer = new Utf8JsonWriter(ms))
+            {
+                writer.WriteStartObject();
+
+                if (ev.Id != null)
+                {
+                    writer.WriteString("id", ev.Id);
+                }
+                if (ev.Event != null)
+                {
+                    writer.WriteString("event", ev.Event);
+                }
+                if (ev.Retry.HasValue)
+                {
+                    writer.WriteNumber("retry", ev.Retry.Value);
+                }
+
+                if (ev.Data != null)
+                {
+                    writer.WritePropertyName("data");
+                    if (dataIsPlainText || string.IsNullOrWhiteSpace(ev.Data))
+                    {
+                        writer.WriteStringValue(ev.Data);
+                    }
+                    else
+                    {
+                        writer.WriteRawValue(ev.Data);
+                    }
+                }
+
+                writer.WriteEndObject();
+            }
+
+            ms.Position = 0;
+{{- if schemaValidationLenient}}
+            return ms;
+{{- else}}
+            return JsonSerializer.Deserialize(ms, typeInfo);
+{{- end}}
+        }
+
+        private static string Truncate(string? value, int maxLength)
+        {
+            if (value == null) return "(null)";
+            return value.Length <= maxLength ? value : value.Substring(0, maxLength) + "...";
+        }
+    }
+}

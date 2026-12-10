@@ -1,0 +1,86 @@
+{{- if or (eq .Global.AST.MainSDK.TestGroup "primary") (eq .Global.AST.MainSDK.TestGroup "quaternary") -}}
+#nullable enable
+using {{getScopeNamespace "utils"}};
+using System;
+using System.Collections.Generic;
+using Xunit;
+
+public class PathTrailingSegmentShould
+{
+    private static string Expand(string pattern, string[] omitWhenEmpty, params (string Name, string? Value, bool AllowReserved)[] values)
+    {
+        var pathParams = new Dictionary<string, string>();
+        foreach (var (name, value, allowReserved) in values)
+        {
+            URLBuilder.AddPathParam(pathParams, name, value, "simple", false, allowReserved);
+        }
+        return URLBuilder.ExpandPath(pattern, pathParams, omitWhenEmpty);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void OmitAnEmptyFinalPlaceholderAndItsSeparator(string? value)
+    {
+        Assert.Equal("/scopes/s1/files", Expand("/scopes/{scope}/files/{path}", new[] { "path" }, ("scope", "s1", false), ("path", value, true)));
+    }
+
+    [Fact]
+    public void ExpandTheQueryPartOfTheTemplateAfterTheOmittedSegment()
+    {
+        Assert.Equal("/files?alt=json", Expand("/files/{path}?alt={alt}", new[] { "path" }, ("path", "", true), ("alt", "json", false)));
+    }
+
+    [Fact]
+    public void KeepTheSeparatorForAnEmptyFinalPlaceholderThatIsNotListed()
+    {
+        Assert.Equal("/files/", Expand("/files/{path}", Array.Empty<string>(), ("path", "", true)));
+    }
+
+    [Fact]
+    public void KeepAnEmptyInteriorPlaceholderWhenTheFinalOneIsOmitted()
+    {
+        Assert.Equal("/a/", Expand("/a/{x}/{y}", new[] { "x", "y" }, ("x", "", false), ("y", "", false)));
+    }
+
+    [Fact]
+    public void KeepEmptyInteriorSegments()
+    {
+        Assert.Equal("/a//b", Expand("/a/{x}/b", new[] { "x" }, ("x", "", false)));
+    }
+
+    [Fact]
+    public void KeepANonEmptyFinalSegment()
+    {
+        Assert.Equal("/files/src/main.cs", Expand("/files/{path}", new[] { "path" }, ("path", "src/main.cs", true)));
+    }
+
+    [Fact]
+    public void KeepALeadingSlashOfAnAllowReservedValue()
+    {
+        Assert.Equal("/files//src", Expand("/files/{path}", new[] { "path" }, ("path", "/src", true)));
+    }
+
+    [Fact]
+    public void KeepALiteralTrailingSlash()
+    {
+        Assert.Equal("/files//", Expand("/files/{path}/", new[] { "path" }, ("path", "", true)));
+    }
+
+    [Fact]
+    public void KeepAFinalSegmentThatMixesTextAndAPlaceholder()
+    {
+        Assert.Equal("/files/v", Expand("/files/v{path}", new[] { "path" }, ("path", "", true)));
+        Assert.Equal("/files/", Expand("/files/{a}{path}", new[] { "path" }, ("a", "", false), ("path", "", true)));
+    }
+
+    [Theory]
+    [InlineData("..")]
+    [InlineData("../other")]
+    public void RejectADotSegmentElsewhereWhenTheFinalPlaceholderIsOmitted(string scope)
+    {
+        var ex = Assert.Throws<ArgumentException>(() => Expand("/scopes/{scope}/files/{path}", new[] { "path" }, ("scope", scope, true), ("path", "", true)));
+        Assert.Equal("Parameter 'scope' must not form a '.' or '..' path segment", ex.Message);
+    }
+}
+{{- end}}

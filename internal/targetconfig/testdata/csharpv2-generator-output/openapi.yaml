@@ -1,0 +1,143 @@
+openapi: 3.1.0
+info:
+  title: Widgets
+  version: 1.0.0
+servers:
+  - url: https://api.example.com
+security:
+  - apiKey: []
+  - bearer: []
+  - basic: []
+  - queryKey: []
+  - cookieKey: []
+paths:
+  /widgets:
+    post:
+      operationId: createWidget
+      security:
+        - apiKey: []
+          bearer: []
+        - queryKey: []
+          cookieKey: []
+        - basic: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Shape"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Value"
+  /widgets/{id}:
+    get:
+      operationId: getWidget
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NullableValue"
+    put:
+      operationId: labelWidget
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: "#/components/schemas/Label"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Status"
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+    queryKey:
+      type: apiKey
+      in: query
+      name: 'k"ey{q}'
+    cookieKey:
+      type: apiKey
+      in: cookie
+      name: 's"es{s}'
+    bearer:
+      type: http
+      scheme: bearer
+    basic:
+      type: http
+      scheme: basic
+  schemas:
+    Circle:
+      type: object
+      required: [kind, radius]
+      properties:
+        kind:
+          type: string
+          enum: [circle]
+        radius:
+          type: number
+    Square:
+      type: object
+      required: [kind, side]
+      properties:
+        kind:
+          type: string
+          enum: [square]
+        side:
+          type: number
+    Label:
+      type: object
+      properties:
+        text:
+          type: string
+        status:
+          $ref: "#/components/schemas/Status"
+    Status:
+      type: string
+      enum: [active, retired]
+      x-speakeasy-unknown-values: allow
+    Shape:
+      oneOf:
+        - $ref: "#/components/schemas/Circle"
+        - $ref: "#/components/schemas/Square"
+      discriminator:
+        propertyName: kind
+        mapping:
+          circle: "#/components/schemas/Circle"
+          square: "#/components/schemas/Square"
+    Value:
+      oneOf:
+        - $ref: "#/components/schemas/Circle"
+        - $ref: "#/components/schemas/Label"
+        - $ref: "#/components/schemas/Shape"
+        - type: integer
+        - type: string
+    NullableValue:
+      oneOf:
+        - $ref: "#/components/schemas/Square"
+        - type: string
+        - type: "null"

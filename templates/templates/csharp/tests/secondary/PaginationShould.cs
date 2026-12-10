@@ -36,7 +36,7 @@ public class PaginationShould
 
         var sdk = new SDK(serverUrl: CommonHelpers.HttpBinUrl);
         var available = 20;
-        var res = await sdk.Pagination.PaginationLimitOffsetUnionOutputPageParamsAsync(page: 1);
+        var res = await Compat.PaginationLimitOffsetUnionOutputPageParamsAsync(sdk.Pagination, 1);
 
         Assert.NotNull(res.Result.ResultObject);
         Assert.Equal(res.Result.ResultObject.ResultArray.Count(), available);
