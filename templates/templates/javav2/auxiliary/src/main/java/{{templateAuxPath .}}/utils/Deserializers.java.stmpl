@@ -3,23 +3,47 @@ package {{templatePackageName}}.utils;
 import java.io.IOException;
 {{- if isLaxMode }}
 import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.time.Instant;
 {{- end }}
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+{{- if isLaxMode }}
+import java.time.ZoneOffset;
+{{- end }}
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 
 import com.fasterxml.jackson.core.JacksonException;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonToken;
+{{- if isLaxMode }}
+import com.fasterxml.jackson.databind.BeanDescription;
+import com.fasterxml.jackson.databind.DeserializationConfig;
+{{- end }}
 import com.fasterxml.jackson.databind.DeserializationContext;
+{{- if isLaxMode }}
+import com.fasterxml.jackson.databind.JavaType;
+{{- end }}
 import com.fasterxml.jackson.databind.JsonDeserializer;
+{{- if isLaxMode }}
+import com.fasterxml.jackson.databind.JsonMappingException;
+{{- end }}
 import com.fasterxml.jackson.databind.Module;
 {{- if isLaxMode }}
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.deser.BeanDeserializerBuilder;
+import com.fasterxml.jackson.databind.deser.BeanDeserializerModifier;
+import com.fasterxml.jackson.databind.deser.NullValueProvider;
+import com.fasterxml.jackson.databind.deser.SettableBeanProperty;
+import com.fasterxml.jackson.databind.deser.ValueInstantiator;
 {{- end }}
 import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
 import com.fasterxml.jackson.databind.module.SimpleModule;
+{{- if isLaxMode }}
+import com.fasterxml.jackson.databind.util.AccessPattern;
+import jakarta.annotation.Nullable;
+{{- end }}
 
 public final class Deserializers {
 
@@ -46,6 +70,9 @@ public final class Deserializers {
         m.addDeserializer(OffsetDateTime.class, Deserializers.OFFSET_DATE_TIME_STRICT);
         m.addDeserializer(LocalDate.class, Deserializers.LOCAL_DATE_STRICT);
         m.addDeserializer(String.class, Deserializers.STRING_STRICT);
+{{- if isLaxMode }}
+        m.setDeserializerModifier(new LaxRequiredPropertyModifier());
+{{- end }}
         return m;
     }
 {{- if isLaxMode }}
@@ -138,6 +165,98 @@ public final class Deserializers {
             return p.readValueAsTree().toString();
         }
         return null;
+    }
+
+    private static Object zeroValue(Class<?> type) {
+        if (type == String.class) {
+            return "";
+        }
+        if (type == Boolean.class || type == boolean.class) {
+            return Boolean.FALSE;
+        }
+        if (type == Integer.class || type == int.class) {
+            return Integer.valueOf(0);
+        }
+        if (type == Long.class || type == long.class) {
+            return Long.valueOf(0L);
+        }
+        if (type == Short.class || type == short.class) {
+            return Short.valueOf((short) 0);
+        }
+        if (type == Double.class || type == double.class) {
+            return Double.valueOf(0d);
+        }
+        if (type == Float.class || type == float.class) {
+            return Float.valueOf(0f);
+        }
+        if (type == BigDecimal.class) {
+            return BigDecimal.ZERO;
+        }
+        if (type == BigInteger.class) {
+            return BigInteger.ZERO;
+        }
+        if (type == OffsetDateTime.class) {
+            return OffsetDateTime.ofInstant(Instant.EPOCH, ZoneOffset.UTC);
+        }
+        if (type == LocalDate.class) {
+            return LocalDate.ofEpochDay(0);
+        }
+        return null;
+    }
+
+    private static final class LaxRequiredPropertyModifier extends BeanDeserializerModifier {
+
+        private static final long serialVersionUID = 4270166326513178431L;
+
+        @Override
+        public BeanDeserializerBuilder updateBuilder(DeserializationConfig config, BeanDescription beanDesc,
+                BeanDeserializerBuilder builder) {
+            ValueInstantiator instantiator = builder.getValueInstantiator();
+            SettableBeanProperty[] args = instantiator == null ? null : instantiator.getFromObjectArguments(config);
+            if (args == null) {
+                return builder;
+            }
+            for (int i = 0; i < args.length; i++) {
+                SettableBeanProperty arg = args[i];
+                JavaType type = arg.getType();
+                Object zero = zeroValue(type.getRawClass());
+                if (zero == null || arg.getAnnotation(Nullable.class) != null) {
+                    continue;
+                }
+                SettableBeanProperty replacement = arg.withNullProvider(new ZeroValueProvider(type, zero));
+                if (builder.findProperty(arg.getFullName()) == arg) {
+                    builder.addOrReplaceProperty(replacement, true);
+                }
+                args[i] = replacement;
+            }
+            return builder;
+        }
+    }
+
+    private static final class ZeroValueProvider implements NullValueProvider {
+
+        private final JavaType type;
+        private final Object zero;
+
+        ZeroValueProvider(JavaType type, Object zero) {
+            this.type = type;
+            this.zero = zero;
+        }
+
+        @Override
+        public Object getNullValue(DeserializationContext ctxt) throws JsonMappingException {
+            return isLaxCoercion(ctxt) ? zero : ctxt.findNonContextualValueDeserializer(type).getNullValue(ctxt);
+        }
+
+        @Override
+        public Object getAbsentValue(DeserializationContext ctxt) throws JsonMappingException {
+            return isLaxCoercion(ctxt) ? zero : ctxt.findNonContextualValueDeserializer(type).getAbsentValue(ctxt);
+        }
+
+        @Override
+        public AccessPattern getNullAccessPattern() {
+            return AccessPattern.DYNAMIC;
+        }
     }
 {{- end }}
     
