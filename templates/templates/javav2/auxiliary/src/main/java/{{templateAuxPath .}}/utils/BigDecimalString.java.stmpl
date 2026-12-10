@@ -84,8 +84,12 @@ public class BigDecimalString {
         @Override
         public BigDecimalString deserialize(JsonParser p, DeserializationContext ctxt)
                 throws IOException, JacksonException {
+{{- if isLaxMode }}
+            return new BigDecimalString(Deserializers.STRING_BIG_DECIMAL.deserialize(p, ctxt));
+{{- else }}
             String s = p.readValueAs(String.class);
             return new BigDecimalString(new BigDecimal(s));
+{{- end }}
         }
     }
 }

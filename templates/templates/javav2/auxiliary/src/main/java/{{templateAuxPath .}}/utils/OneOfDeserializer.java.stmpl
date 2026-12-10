@@ -35,6 +35,10 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.TreeNode;
+{{- if isLaxMode }}
+import com.fasterxml.jackson.core.exc.InputCoercionException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+{{- end }}
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DatabindException;
 import com.fasterxml.jackson.databind.DeserializationContext;
@@ -47,6 +51,10 @@ import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
 public class OneOfDeserializer<T> extends StdDeserializer<T> {
 
     private static final long serialVersionUID = -1;
+{{- if isLaxMode }}
+
+    private static final String REQUIRE_TYPED_MEMBER = OneOfDeserializer.class.getName() + ".requireTypedMember";
+{{- end }}
 
     private final transient List<TypeReferenceWithShape> typeReferences; // oneOf subschemas
     private final Class<T> cls;
@@ -68,24 +76,40 @@ public class OneOfDeserializer<T> extends StdDeserializer<T> {
 
     @Override
     public T deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
-        TreeNode tree = p.getCodec().readTree(p);
 {{- if isLaxMode }}
-        return deserializeOneOf(mapper, tree, typeReferences, cls, false, Deserializers.isLaxCoercion(ctxt));
+        String json = Deserializers.copyJson(p);
+        JsonNode tree = mapper.reader().with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS).readTree(json);
+        boolean lax = Deserializers.isLaxCoercion(ctxt);
+        boolean requireTyped = Boolean.TRUE.equals(ctxt.getAttribute(REQUIRE_TYPED_MEMBER));
+        T result = deserializeOneOf(mapper, tree, typeReferences, cls, json, false, lax || requireTyped);
+        if (result == null && lax) {
+            result = deserializeOneOf(mapper, tree, typeReferences, cls, json, true, false);
+        }
+        if (result != null) {
+            return result;
+        }
+        if (requireTyped) {
+            return ctxt.reportInputMismatch(cls, "No typed union member matched");
+        }
+        return newInstance(cls, TypedObject.of(tree, Utils.JsonShape.DEFAULT, new TypeReference<JsonNode>() {}));
 {{- else }}
+        TreeNode tree = p.getCodec().readTree(p);
         return deserializeOneOf(mapper, tree, typeReferences, cls);
 {{- end }}
     }
 
     private static <T> T deserializeOneOf(ObjectMapper mapper, TreeNode tree,
 {{- if isLaxMode }}
-            List<TypeReferenceWithShape> typeReferences, Class<T> cls, boolean lax, boolean laxFallback)
+            List<TypeReferenceWithShape> typeReferences, Class<T> cls, String json, boolean lax, boolean requireTyped)
             throws JsonProcessingException {
 {{- else }}
             List<TypeReferenceWithShape> typeReferences, Class<T> cls) throws JsonProcessingException {
 {{- end }}
+{{- if not isLaxMode }}
         // TODO don't have to generate json because can use tree.traverse to get a
         // parser to read value, perf advantage and can stop plugging in ObjectMapper
         String json = mapper.writeValueAsString(tree);
+{{- end }}
         List<Match<T>> matches = new ArrayList<>();
         for (TypeReferenceWithShape c : typeReferences) {
             // try to deserialize with each of the member classes
@@ -95,7 +119,10 @@ public class OneOfDeserializer<T> extends StdDeserializer<T> {
                 // Jackson very permissive with readValue so we will tighten things up a bit
 {{- if isLaxMode }}
                 if (lax || matchPossible(jt, json)) {
-                    Object o = mapper.readerFor(jt).withAttribute(Deserializers.LAX_COERCION, lax).readValue(json);
+                    Object o = mapper.readerFor(jt)
+                            .withAttribute(Deserializers.LAX_COERCION, lax)
+                            .withAttribute(REQUIRE_TYPED_MEMBER, requireTyped)
+                            .readValue(json);
 {{- else }}
                 if (matchPossible(jt, json)) {
                     Object o = mapper.readValue(json, jt);
@@ -110,7 +137,11 @@ public class OneOfDeserializer<T> extends StdDeserializer<T> {
                     matches.add(new Match<>(c, v));
 {{- end }}
                 }
+{{- if isLaxMode }}
+            } catch (DatabindException | InputCoercionException ignored) {} // NOPMD
+{{- else }}
             } catch (DatabindException ignored) {} // NOPMD
+{{- end }}
             // @formatter:on
         }
 
@@ -139,10 +170,8 @@ public class OneOfDeserializer<T> extends StdDeserializer<T> {
 {{- end }}
 {{- if isLaxMode }}
 
-        if (!lax && laxFallback) {
-            return deserializeOneOf(mapper, tree, typeReferences, cls, true, false);
-        }
-{{- end }}
+        return null;
+{{- else }}
         
         // No types matched - fall back to JsonNode
         // TreeNode is already parsed, just cast to JsonNode
@@ -158,6 +187,7 @@ public class OneOfDeserializer<T> extends StdDeserializer<T> {
         TypedObject typed = TypedObject.of(node, Utils.JsonShape.DEFAULT,
             new TypeReference<JsonNode>() {});
         return newInstance(cls, typed);
+{{- end }}
     }
 
 {{- if isUnionStrategyPopulatedFields }}
@@ -209,6 +239,13 @@ public class OneOfDeserializer<T> extends StdDeserializer<T> {
 
             // Handle null JSON value
             if (jsonNode != null && jsonNode.isNull()) {
+{{- if isLaxMode }}
+                if (obj != null && isPrimitiveOrString(obj)) {
+                    // A required scalar received its zero default for an explicit null.
+                    unmatched++;
+                    return;
+                }
+{{- end }}
                 // Null JSON value matches null object{{if $withNullables}} or JsonNullable containing null{{end}}
                 matched++;
                 return;

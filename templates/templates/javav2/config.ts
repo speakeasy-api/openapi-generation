@@ -624,7 +624,7 @@ function getConfigFields(
       Required: false,
       DefaultValue: "strict",
       Description:
-        "Controls how tolerant response deserialization is. 'strict' (default) rejects a JSON value whose type differs from the schema and a required field that is missing or null. 'lax' coerces scalars where the conversion is unambiguous: boolean fields accept the strings \"true\" and \"false\", numeric fields accept numeric strings and integer fields accept whole-number decimals, and string fields accept any other JSON value as its JSON text. 'lax' also sets a required string, boolean, number or date field that is missing or null to its zero value, eg a missing required string becomes \"\". Union members are matched strictly first and only coerced or zero-valued when no member matches. When laxMode is 'lax', unionStrategy is automatically set to \"populated-fields\".",
+        "Controls how tolerant response deserialization is. 'strict' (default) keeps the SDK's existing Jackson deserialization rules. 'lax' coerces scalars where the conversion is unambiguous: boolean fields accept the strings \"true\" and \"false\", numeric fields accept numeric strings and integer fields accept whole-number decimals, and string fields accept any other JSON value as its JSON text. 'lax' also sets a required string, boolean, number or date field that is missing or null to its zero value, eg a missing required string becomes \"\". Union members are matched strictly first and only coerced or zero-valued when no member matches. When laxMode is 'lax', unionStrategy is automatically set to \"populated-fields\".",
       ValidationRegex: /^(lax|strict)$/.source,
       ValidationMessage: '"lax" or "strict" only',
     },

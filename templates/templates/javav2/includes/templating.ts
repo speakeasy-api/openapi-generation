@@ -834,10 +834,35 @@ function templateConstructorParams(
       .map((field) => field.Annotations)
       .filter((a) => a.Has("json")).length > 0;
 
-  const annotation = (fieldName: String) =>
-    jsonAnnot && hasJsonProperty
-      ? `@${javaImportJacksonAnn("JsonProperty")}(\"${fieldName}\") `
-      : "";
+  function annotation(field: FieldDef): string {
+    if (!jsonAnnot || !hasJsonProperty) {
+      return "";
+    }
+    const property = `@${javaImportJacksonAnn("JsonProperty")}("${propertyName(
+      field,
+    )}") `;
+    if (
+      isLaxMode() &&
+      !canFieldBeNull(field) &&
+      [
+        "string",
+        "boolean",
+        "integer",
+        "int32",
+        "number",
+        "float32",
+        "bigint",
+        "decimal",
+        "date",
+        "date-time",
+      ].includes(field.Type.Type.toString())
+    ) {
+      return (
+        property + `@${javaImportLocal("utils.Deserializers")}.ZeroDefault `
+      );
+    }
+    return property;
+  }
 
   function render(field: FieldDef): string {
     let fieldType = javaImportConstructorParam(field, isAsync);
@@ -848,9 +873,7 @@ function templateConstructorParams(
         "byte[]",
       );
     }
-    return `${annotation(propertyName(field))}${fieldType} ${sanitizeFieldName(
-      field.Name,
-    )}`;
+    return `${annotation(field)}${fieldType} ${sanitizeFieldName(field.Name)}`;
   }
   const result = [];
   for (const field of fields) {
