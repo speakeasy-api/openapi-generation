@@ -184,6 +184,9 @@
             {{- end}}
 
             HttpResponseMessage httpResponse;
+            {{- if skipAfterSuccessHookOnError }}
+            bool _isSuccessResponse = false;
+            {{- end }}
             try
             {
                 {{- if $retries }}
@@ -205,6 +208,12 @@
                         httpResponse = _httpResponse;
                     }
                 }
+                {{- if skipAfterSuccessHookOnError }}
+                else
+                {
+                    _isSuccessResponse = true;
+                }
+                {{- end }}
             }
             catch (Exception _hookError)
             {
@@ -219,7 +228,14 @@
                 }
             }
 
+            {{ if skipAfterSuccessHookOnError -}}
+            if (_isSuccessResponse)
+            {
+                httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse);
+            }
+            {{- else -}}
             httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse);
+            {{- end }}
             {{- if $pagination }}
 {{ templateIndentedString "pagination.cs.stmpl" .Local 3}}
             {{- end}}
@@ -465,6 +481,9 @@
             {{- end}}
 
             HttpResponseMessage httpResponse;
+            {{- if skipAfterSuccessHookOnError }}
+            bool _isSuccessResponse = false;
+            {{- end }}
             try
             {
                 {{- if $retries }}
@@ -486,6 +505,12 @@
                         httpResponse = _httpResponse;
                     }
                 }
+                {{- if skipAfterSuccessHookOnError }}
+                else
+                {
+                    _isSuccessResponse = true;
+                }
+                {{- end }}
             }
             catch (Exception _hookError)
             {
@@ -500,7 +525,14 @@
                 }
             }
 
+            {{ if skipAfterSuccessHookOnError -}}
+            if (_isSuccessResponse)
+            {
+                httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse);
+            }
+            {{- else -}}
             httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse);
+            {{- end }}
             {{- if $pagination }}
 {{ templateIndentedString "pagination.cs.stmpl" .Local 3}}
             {{- end}}
