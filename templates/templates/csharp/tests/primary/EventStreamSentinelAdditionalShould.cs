@@ -75,9 +75,9 @@ public class EventStreamSentinelAdditionalShould
             {
                 await Task.Delay(Timeout.Infinite, cancellationToken);
             }
-            catch (OperationCanceledException e) when (_cancelledReadThrowsIOException)
+            catch (OperationCanceledException) when (_cancelledReadThrowsIOException)
             {
-                throw new IOException("The read was aborted.", e);
+                throw new IOException("The read was aborted.");
             }
             return 0;
         }
@@ -111,6 +111,20 @@ public class EventStreamSentinelAdditionalShould
         {
             events.Add(e);
         }
+    }
+
+    private static async Task ReadWithNextWithoutToken(EventStream<ChatCompletionEvent> stream, List<ChatCompletionEvent> events, CancellationToken cancellationToken)
+    {
+        ChatCompletionEvent? e;
+        while ((e = await stream.Next()) != null)
+        {
+            events.Add(e);
+        }
+    }
+
+    private static Task ReadWithNextAndNoneToken(EventStream<ChatCompletionEvent> stream, List<ChatCompletionEvent> events, CancellationToken cancellationToken)
+    {
+        return ReadWithNext(stream, events, CancellationToken.None);
     }
 
     private static readonly Func<EventStream<ChatCompletionEvent>, List<ChatCompletionEvent>, CancellationToken, Task>[] Readers = { ReadWithNext, ReadWithForeach };
@@ -161,7 +175,12 @@ public class EventStreamSentinelAdditionalShould
             await body.ReadBlocked.WaitAsync(TimeSpan.FromSeconds(10));
             cts.Cancel();
 
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => reading);
+            var ex = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => reading.WaitAsync(TimeSpan.FromSeconds(10)));
+            Assert.Equal(cts.Token, ex.CancellationToken);
+            if (cancelledReadThrowsIOException)
+            {
+                Assert.IsAssignableFrom<IOException>(ex.InnerException);
+            }
             Assert.Equal(new[] { "Hello" }, events.Select(e => e.Data.Content));
             Assert.True(stream.IsClosed);
         }
@@ -192,7 +211,7 @@ public class EventStreamSentinelAdditionalShould
     [Fact]
     public async Task ResponseBodyEndedBeforeContentLength()
     {
-        foreach (var read in Readers)
+        foreach (var read in Readers.Append(ReadWithNextWithoutToken).Append(ReadWithNextAndNoneToken))
         {
             var listener = new TcpListener(IPAddress.Loopback, 0);
             listener.Start();
@@ -207,7 +226,8 @@ public class EventStreamSentinelAdditionalShould
 
                 var events = new List<ChatCompletionEvent>();
                 using var stream = res.ChatCompletionEvent!;
-                var ex = await Assert.ThrowsAsync<EndOfStreamException>(() => read(stream, events, CancellationToken.None));
+                using var cts = new CancellationTokenSource();
+                var ex = await Assert.ThrowsAsync<EndOfStreamException>(() => read(stream, events, cts.Token));
 
                 Assert.IsAssignableFrom<IOException>(ex.InnerException);
                 Assert.Single(events);
