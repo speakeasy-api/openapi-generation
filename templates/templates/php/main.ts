@@ -31,6 +31,9 @@ function getJobs(): Job[] {
 
   jobs.push(...getSDKJobs(context.Global.AST.MainSDK));
   jobs.push(getTemplateAuxiliaryFilesJob());
+  if (context.Global.Config.EnableOpenEnums) {
+    jobs.push(getTemplateDirectoryJob("open-enums", "src/Utils"));
+  }
   jobs.push(...getGeneratedLicenseJobs());
 
   // Template tests directory

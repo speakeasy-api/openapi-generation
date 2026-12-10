@@ -15,6 +15,7 @@ generation:
     oAuth2ClientCredentialsEnabled: true
   sdkHooksConfigAccess: false
 php:
+  forwardCompatibleEnumsByDefault: true
   inferUnionDiscriminators: true
   version: 0.0.1
   flattenGlobalSecurity: false

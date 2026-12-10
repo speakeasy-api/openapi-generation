@@ -299,23 +299,12 @@ function sanitizeType(
         throw new Error(`Unknown type: ${typeDef.Type.toString()}`);
     }
   })();
-  if ((optional || nullable) && type != "mixed" && typeDef.Type != "union") {
-    if (qualification == Qualification.ANNOTATION) {
-      type = `${type}|null`;
-    } else {
-      type = `?${type}`;
-    }
-  } else if (
-    (optional || nullable) &&
-    typeDef.Type == "union" &&
-    type != "mixed"
-  ) {
-    // should be ?type if it's a union with a single resolved type, otherwise type1|type2|null
-    if (type.includes("|") || qualification == Qualification.ANNOTATION) {
-      type = `${type}|null`;
-    } else {
-      type = `?${type}`;
-    }
+  if ((optional || nullable) && type !== "mixed") {
+    const explicitUnion =
+      qualification === Qualification.ANNOTATION ||
+      (["enum", "union"].includes(typeDef.Type.toString()) &&
+        type.includes("|"));
+    type = explicitUnion ? `${type}|null` : `?${type}`;
   }
 
   return type;
@@ -341,20 +330,24 @@ function sanitizeUnionType(
     return "array<string, mixed>";
   }
   const isCircular = detectCircularUnion(typeDef);
-  const associatedTypes = typeDef.AssociatedTypes.map(
-    (t: TypeDef & { ParentName?: string }) => {
-      return sanitizeType(
-        t,
-        false,
-        false,
-        usageLocation,
-        qualification,
-        isCircular
-          ? typesToShallowEmbed.add(typeDef.Name)
-          : typesToShallowEmbed,
-      );
-    },
-  ).filter((value, index, array) => array.indexOf(value) === index);
+  const members = typeDef.AssociatedTypes.flatMap((member) => {
+    const type = sanitizeType(
+      member,
+      false,
+      false,
+      usageLocation,
+      qualification,
+      isCircular ? typesToShallowEmbed.add(typeDef.Name) : typesToShallowEmbed,
+    );
+    if (
+      context.Global.Config.EnableOpenEnums &&
+      (qualification === Qualification.TYPE || member.Enum?.Open)
+    ) {
+      return type.split("|");
+    }
+    return [type];
+  });
+  const associatedTypes = [...new Set(members)];
   if (
     associatedTypes.includes("mixed") &&
     qualification !== Qualification.DOCSTRING
@@ -372,11 +365,7 @@ function sanitizeUnionType(
   ) {
     associatedTypes.push("\\stdClass");
   }
-  if (associatedTypes.length > 1) {
-    return `${associatedTypes.join("|")}`;
-  } else {
-    return associatedTypes[0];
-  }
+  return associatedTypes.join("|");
 }
 registerTemplateFunc("sanitizeUnionType", sanitizeUnionType);
 
@@ -461,8 +450,15 @@ function sanitizeEnum(
   usageLocation: string,
   qualification: Qualification,
 ): string {
-  let cls = sanitizeClass(typeDef, usageLocation, false, qualification);
-
+  const cls = sanitizeClass(typeDef, usageLocation, false, qualification);
+  if (
+    typeDef.Enum.Open &&
+    (qualification === Qualification.TYPE ||
+      qualification === Qualification.DOCSTRING)
+  ) {
+    const backingType = sanitizeType(typeDef.Enum.Type);
+    return `${cls}|${backingType}`;
+  }
   return cls;
 }
 

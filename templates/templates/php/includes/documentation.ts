@@ -183,7 +183,14 @@ function templateEnumDocs(type: TypeDef): string {
     contents.push(["`" + enumNames[index] + "`", value]);
   });
 
-  return createMarkdownTable(contents);
+  const table = createMarkdownTable(contents);
+  if (type.Enum.Open) {
+    const backing = sanitizeType(type.Enum.Type);
+    return `Known values use native enum cases. An unrecognized value is returned as a \`${backing}\` and can be passed back to the SDK.
+
+${table}`;
+  }
+  return table;
 }
 
 registerTemplateFunc("templateEnumDocs", templateEnumDocs);

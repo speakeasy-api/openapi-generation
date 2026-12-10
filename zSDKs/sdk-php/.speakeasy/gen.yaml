@@ -43,8 +43,10 @@ php:
     mcp:
       initialism: true
   defaultErrorName: SDKException
+  enableOpenEnums: true
   envVarPrefix: OPENAPI
   flattenGlobalSecurity: true
+  forwardCompatibleEnumsByDefault: false
   imports:
     option: openapi
     paths:

@@ -9,7 +9,7 @@ declare(strict_types=1);
 namespace OpenAPI\OpenAPI;
 
 
-enum Color: string
+enum Color: string implements \OpenAPI\OpenAPI\Utils\OpenEnum
 {
     // The color red
     // Often used to represent urgent states.

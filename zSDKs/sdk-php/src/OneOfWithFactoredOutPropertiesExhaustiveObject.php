@@ -214,12 +214,12 @@ class OneOfWithFactoredOutPropertiesExhaustiveObject
 
     /**
      *
-     * @var ?\OpenAPI\OpenAPI\OneOfWithFactoredOutPropertiesHeroWidth $heroWidth
+     * @var \OpenAPI\OpenAPI\OneOfWithFactoredOutPropertiesHeroWidth|int|null $heroWidth
      */
     #[\Speakeasy\Serializer\Annotation\SerializedName('heroWidth')]
     #[\Speakeasy\Serializer\Annotation\Type('\OpenAPI\OpenAPI\OneOfWithFactoredOutPropertiesHeroWidth|null')]
     #[\Speakeasy\Serializer\Annotation\SkipWhenNull]
-    public ?OneOfWithFactoredOutPropertiesHeroWidth $heroWidth = null;
+    public OneOfWithFactoredOutPropertiesHeroWidth|int|null $heroWidth = null;
 
     /**
      * An extra property.
@@ -276,12 +276,12 @@ class OneOfWithFactoredOutPropertiesExhaustiveObject
 
     /**
      *
-     * @var ?\OpenAPI\OpenAPI\Color $color
+     * @var \OpenAPI\OpenAPI\Color|string|null $color
      */
     #[\Speakeasy\Serializer\Annotation\SerializedName('color')]
     #[\Speakeasy\Serializer\Annotation\Type('\OpenAPI\OpenAPI\Color|null')]
     #[\Speakeasy\Serializer\Annotation\SkipWhenNull]
-    public ?Color $color = null;
+    public Color|string|null $color = null;
 
     /**
      *
@@ -321,13 +321,13 @@ class OneOfWithFactoredOutPropertiesExhaustiveObject
      * @param  ?string  $type
      * @param  ?string  $somePropertyWithDots
      * @param  ?\OpenAPI\OpenAPI\OneOfWithFactoredOutPropertiesNullableStringEnum  $nullableStringEnum
-     * @param  ?\OpenAPI\OpenAPI\Color  $color
-     * @param  ?\OpenAPI\OpenAPI\OneOfWithFactoredOutPropertiesHeroWidth  $heroWidth
+     * @param  \OpenAPI\OpenAPI\Color|string|null  $color
+     * @param  \OpenAPI\OpenAPI\OneOfWithFactoredOutPropertiesHeroWidth|int|null  $heroWidth
      * @param  ?string  $anExtraProperty
      * @param  ?\OpenAPI\OpenAPI\OneOfWithFactoredOutPropertiesNullableIntEnum  $nullableIntEnum
      * @phpstan-pure
      */
-    public function __construct(string $str, bool $bool, int $integer, int $int32, float $num, float $float32, LocalDate $date, \DateTime $dateTime, mixed $anything, OneOfWithFactoredOutPropertiesInt32Enum $int32Enum, \Brick\Math\BigInteger $bigint, \Brick\Math\BigDecimal $decimalStr, SimpleObject $obj, array $map, array $arr, SimpleObject|string $any, OneOfWithFactoredOutPropertiesIcon $icon, ?string $strOpt = null, ?bool $boolOpt = null, ?int $intOptNull = null, ?float $numOptNull = null, ?string $somePropertyWithDots = null, ?OneOfWithFactoredOutPropertiesNullableStringEnum $nullableStringEnum = null, ?OneOfWithFactoredOutPropertiesHeroWidth $heroWidth = null, ?string $anExtraProperty = null, ?Enum $enumProp = Enum::First, ?OneOfWithFactoredOutPropertiesIntEnum $intEnum = OneOfWithFactoredOutPropertiesIntEnum::Second, ?\Brick\Math\BigInteger $bigintStr = BigInteger::of('12345678901234567890'), ?\Brick\Math\BigDecimal $decimal = BigDecimal::of('3.141592653589'), ?string $type = '0', ?Color $color = Color::Blue, ?OneOfWithFactoredOutPropertiesNullableIntEnum $nullableIntEnum = OneOfWithFactoredOutPropertiesNullableIntEnum::Second)
+    public function __construct(string $str, bool $bool, int $integer, int $int32, float $num, float $float32, LocalDate $date, \DateTime $dateTime, mixed $anything, OneOfWithFactoredOutPropertiesInt32Enum $int32Enum, \Brick\Math\BigInteger $bigint, \Brick\Math\BigDecimal $decimalStr, SimpleObject $obj, array $map, array $arr, SimpleObject|string $any, OneOfWithFactoredOutPropertiesIcon $icon, ?string $strOpt = null, ?bool $boolOpt = null, ?int $intOptNull = null, ?float $numOptNull = null, ?string $somePropertyWithDots = null, ?OneOfWithFactoredOutPropertiesNullableStringEnum $nullableStringEnum = null, OneOfWithFactoredOutPropertiesHeroWidth|int|null $heroWidth = null, ?string $anExtraProperty = null, ?Enum $enumProp = Enum::First, ?OneOfWithFactoredOutPropertiesIntEnum $intEnum = OneOfWithFactoredOutPropertiesIntEnum::Second, ?\Brick\Math\BigInteger $bigintStr = BigInteger::of('12345678901234567890'), ?\Brick\Math\BigDecimal $decimal = BigDecimal::of('3.141592653589'), ?string $type = '0', Color|string|null $color = Color::Blue, ?OneOfWithFactoredOutPropertiesNullableIntEnum $nullableIntEnum = OneOfWithFactoredOutPropertiesNullableIntEnum::Second)
     {
         $this->str = $str;
         $this->bool = $bool;
