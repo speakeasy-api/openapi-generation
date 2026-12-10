@@ -33,7 +33,6 @@ jobs:
           php-version: "8.3"
           extensions: mbstring, xml, curl
         env:
-          update: true
           COMPOSER_PROCESS_TIMEOUT: 300
 
       - name: Configure Composer
