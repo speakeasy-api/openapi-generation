@@ -39,6 +39,9 @@ public{{if eq $type.OutputLocation "tests"}} static{{end}} class {{$class}} exte
         try {
             bytes = {{javaImportUtils}}.extractByteArrayFromBody(response);
         } catch (Exception e) {
+            if ({{javaImportUtils}}.isRequestTimeout(e)) {
+                throw new {{javaImport "java.io.UncheckedIOException"}}(({{javaImport "java.io.IOException"}}) e);
+            }
             return new {{$class}}(response.statusCode(), null, response, null, e);
         }
         try {
@@ -61,6 +64,12 @@ public{{if eq $type.OutputLocation "tests"}} static{{end}} class {{$class}} exte
                 .handle((bytes, err) -> {
                     // if a body read error occurs, we want to transform the exception
                     if (err != null) {
+                        {{javaImportThrowable}} cause = err instanceof {{javaImport "java.util.concurrent.CompletionException"}} && err.getCause() != null
+                                ? err.getCause()
+                                : err;
+                        if ({{javaImportUtils}}.isRequestTimeout(cause)) {
+                            throw new {{javaImport "java.io.UncheckedIOException"}}(({{javaImport "java.io.IOException"}}) cause);
+                        }
                         throw new {{javaImport (print getErrorsPackage ".Async" getDefaultErrorClassName)}}(
                                 "Error reading response body: " + err.getMessage(),
                                 response.statusCode(),

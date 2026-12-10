@@ -32,8 +32,13 @@ namespace {{getScopeNamespace "utils"}}
             }
 
             try {
+{{- if parseDecimalStringsInvariant }}
+                return Decimal.Parse(Convert.ToString(reader.Value, CultureInfo.InvariantCulture)!, NumberStyles.Number | NumberStyles.AllowExponent, CultureInfo.InvariantCulture);
+            } catch (System.Exception ex) when (ex is System.FormatException || ex is System.OverflowException) {
+{{- else }}
                 return Decimal.Parse(reader.Value.ToString()!);
             } catch (System.FormatException ex) {
+{{- end }}
                 throw new Newtonsoft.Json.JsonSerializationException("Could not parse Decimal", ex);
             }
         }

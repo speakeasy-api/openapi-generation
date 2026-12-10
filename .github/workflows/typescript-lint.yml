@@ -43,6 +43,7 @@ jobs:
           - postman
           - pythonv2
           - ruby
+          - rust
           - terraform
           - typescriptv2
           - unity

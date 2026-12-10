@@ -468,6 +468,7 @@ namespace NSCollisionTest
             httpRequest = await this.SDKConfiguration.Hooks.BeforeRequestAsync(new BeforeRequestContext(hookCtx), httpRequest);
 
             HttpResponseMessage httpResponse;
+            bool _isSuccessResponse = false;
             try
             {
                 httpResponse = await SDKConfiguration.Client.SendAsync(httpRequest, cancellationToken);
@@ -480,6 +481,10 @@ namespace NSCollisionTest
                     {
                         httpResponse = _httpResponse;
                     }
+                }
+                else
+                {
+                    _isSuccessResponse = true;
                 }
             }
             catch (Exception _hookError)
@@ -495,7 +500,10 @@ namespace NSCollisionTest
                 }
             }
 
-            httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse);
+            if (_isSuccessResponse)
+            {
+                httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse);
+            }
 
             var contentType = httpResponse.Content.Headers.ContentType?.MediaType;
             int responseStatusCode = (int)httpResponse.StatusCode;
@@ -503,7 +511,7 @@ namespace NSCollisionTest
             {
                 if (Utilities.IsContentTypeMatch("application/json", contentType))
                 {
-                    var httpResponseBody = await httpResponse.Content.ReadAsStringAsync();
+                    var httpResponseBody = await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None);
                     NSCollisionTest.Models.Utils.Widget obj;
                     try
                     {
@@ -524,18 +532,18 @@ namespace NSCollisionTest
                     return response;
                 }
 
-                throw new NSCollisionTest.Models.Errors.APIException("Unknown content type received", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync());
+                throw new NSCollisionTest.Models.Errors.APIException("Unknown content type received", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None));
             }
             else if (responseStatusCode >= 400 && responseStatusCode < 500)
             {
-                throw new NSCollisionTest.Models.Errors.APIException("API error occurred", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync());
+                throw new NSCollisionTest.Models.Errors.APIException("API error occurred", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None));
             }
             else if (responseStatusCode >= 500 && responseStatusCode < 600)
             {
-                throw new NSCollisionTest.Models.Errors.APIException("API error occurred", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync());
+                throw new NSCollisionTest.Models.Errors.APIException("API error occurred", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None));
             }
 
-            throw new NSCollisionTest.Models.Errors.APIException("Unknown status code received", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync());
+            throw new NSCollisionTest.Models.Errors.APIException("Unknown status code received", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None));
         }
 
         /// <param name="request">A <see cref="NSCollisionTest.Models.Types.Widget"/> parameter.</param>
@@ -575,6 +583,7 @@ namespace NSCollisionTest
             httpRequest = await this.SDKConfiguration.Hooks.BeforeRequestAsync(new BeforeRequestContext(hookCtx), httpRequest);
 
             HttpResponseMessage httpResponse;
+            bool _isSuccessResponse = false;
             try
             {
                 httpResponse = await SDKConfiguration.Client.SendAsync(httpRequest, cancellationToken);
@@ -587,6 +596,10 @@ namespace NSCollisionTest
                     {
                         httpResponse = _httpResponse;
                     }
+                }
+                else
+                {
+                    _isSuccessResponse = true;
                 }
             }
             catch (Exception _hookError)
@@ -602,7 +615,10 @@ namespace NSCollisionTest
                 }
             }
 
-            httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse);
+            if (_isSuccessResponse)
+            {
+                httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse);
+            }
 
             var contentType = httpResponse.Content.Headers.ContentType?.MediaType;
             int responseStatusCode = (int)httpResponse.StatusCode;
@@ -610,7 +626,7 @@ namespace NSCollisionTest
             {
                 if (Utilities.IsContentTypeMatch("application/json", contentType))
                 {
-                    var httpResponseBody = await httpResponse.Content.ReadAsStringAsync();
+                    var httpResponseBody = await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None);
                     NSCollisionTest.Models.Types.Widget obj;
                     try
                     {
@@ -631,18 +647,18 @@ namespace NSCollisionTest
                     return response;
                 }
 
-                throw new NSCollisionTest.Models.Errors.APIException("Unknown content type received", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync());
+                throw new NSCollisionTest.Models.Errors.APIException("Unknown content type received", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None));
             }
             else if (responseStatusCode >= 400 && responseStatusCode < 500)
             {
-                throw new NSCollisionTest.Models.Errors.APIException("API error occurred", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync());
+                throw new NSCollisionTest.Models.Errors.APIException("API error occurred", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None));
             }
             else if (responseStatusCode >= 500 && responseStatusCode < 600)
             {
-                throw new NSCollisionTest.Models.Errors.APIException("API error occurred", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync());
+                throw new NSCollisionTest.Models.Errors.APIException("API error occurred", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None));
             }
 
-            throw new NSCollisionTest.Models.Errors.APIException("Unknown status code received", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync());
+            throw new NSCollisionTest.Models.Errors.APIException("Unknown status code received", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None));
         }
 
         /// <param name="request">A <see cref="NSCollisionTest.Models.Operations.Widget"/> parameter.</param>
@@ -682,6 +698,7 @@ namespace NSCollisionTest
             httpRequest = await this.SDKConfiguration.Hooks.BeforeRequestAsync(new BeforeRequestContext(hookCtx), httpRequest);
 
             HttpResponseMessage httpResponse;
+            bool _isSuccessResponse = false;
             try
             {
                 httpResponse = await SDKConfiguration.Client.SendAsync(httpRequest, cancellationToken);
@@ -694,6 +711,10 @@ namespace NSCollisionTest
                     {
                         httpResponse = _httpResponse;
                     }
+                }
+                else
+                {
+                    _isSuccessResponse = true;
                 }
             }
             catch (Exception _hookError)
@@ -709,7 +730,10 @@ namespace NSCollisionTest
                 }
             }
 
-            httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse);
+            if (_isSuccessResponse)
+            {
+                httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse);
+            }
 
             var contentType = httpResponse.Content.Headers.ContentType?.MediaType;
             int responseStatusCode = (int)httpResponse.StatusCode;
@@ -717,7 +741,7 @@ namespace NSCollisionTest
             {
                 if (Utilities.IsContentTypeMatch("application/json", contentType))
                 {
-                    var httpResponseBody = await httpResponse.Content.ReadAsStringAsync();
+                    var httpResponseBody = await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None);
                     NSCollisionTest.Models.Operations.Widget obj;
                     try
                     {
@@ -738,18 +762,18 @@ namespace NSCollisionTest
                     return response;
                 }
 
-                throw new NSCollisionTest.Models.Errors.APIException("Unknown content type received", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync());
+                throw new NSCollisionTest.Models.Errors.APIException("Unknown content type received", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None));
             }
             else if (responseStatusCode >= 400 && responseStatusCode < 500)
             {
-                throw new NSCollisionTest.Models.Errors.APIException("API error occurred", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync());
+                throw new NSCollisionTest.Models.Errors.APIException("API error occurred", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None));
             }
             else if (responseStatusCode >= 500 && responseStatusCode < 600)
             {
-                throw new NSCollisionTest.Models.Errors.APIException("API error occurred", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync());
+                throw new NSCollisionTest.Models.Errors.APIException("API error occurred", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None));
             }
 
-            throw new NSCollisionTest.Models.Errors.APIException("Unknown status code received", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync());
+            throw new NSCollisionTest.Models.Errors.APIException("Unknown status code received", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None));
         }
 
         /// <param name="request">A <see cref="NSCollisionTest.Models.Errors.Widget"/> parameter.</param>
@@ -789,6 +813,7 @@ namespace NSCollisionTest
             httpRequest = await this.SDKConfiguration.Hooks.BeforeRequestAsync(new BeforeRequestContext(hookCtx), httpRequest);
 
             HttpResponseMessage httpResponse;
+            bool _isSuccessResponse = false;
             try
             {
                 httpResponse = await SDKConfiguration.Client.SendAsync(httpRequest, cancellationToken);
@@ -801,6 +826,10 @@ namespace NSCollisionTest
                     {
                         httpResponse = _httpResponse;
                     }
+                }
+                else
+                {
+                    _isSuccessResponse = true;
                 }
             }
             catch (Exception _hookError)
@@ -816,7 +845,10 @@ namespace NSCollisionTest
                 }
             }
 
-            httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse);
+            if (_isSuccessResponse)
+            {
+                httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse);
+            }
 
             var contentType = httpResponse.Content.Headers.ContentType?.MediaType;
             int responseStatusCode = (int)httpResponse.StatusCode;
@@ -824,7 +856,7 @@ namespace NSCollisionTest
             {
                 if (Utilities.IsContentTypeMatch("application/json", contentType))
                 {
-                    var httpResponseBody = await httpResponse.Content.ReadAsStringAsync();
+                    var httpResponseBody = await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None);
                     NSCollisionTest.Models.Errors.Widget obj;
                     try
                     {
@@ -845,18 +877,18 @@ namespace NSCollisionTest
                     return response;
                 }
 
-                throw new NSCollisionTest.Models.Errors.APIException("Unknown content type received", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync());
+                throw new NSCollisionTest.Models.Errors.APIException("Unknown content type received", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None));
             }
             else if (responseStatusCode >= 400 && responseStatusCode < 500)
             {
-                throw new NSCollisionTest.Models.Errors.APIException("API error occurred", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync());
+                throw new NSCollisionTest.Models.Errors.APIException("API error occurred", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None));
             }
             else if (responseStatusCode >= 500 && responseStatusCode < 600)
             {
-                throw new NSCollisionTest.Models.Errors.APIException("API error occurred", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync());
+                throw new NSCollisionTest.Models.Errors.APIException("API error occurred", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None));
             }
 
-            throw new NSCollisionTest.Models.Errors.APIException("Unknown status code received", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync());
+            throw new NSCollisionTest.Models.Errors.APIException("Unknown status code received", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None));
         }
 
         /// <param name="request">A <see cref="NSCollisionTest.Models.Hooks.Widget"/> parameter.</param>
@@ -896,6 +928,7 @@ namespace NSCollisionTest
             httpRequest = await this.SDKConfiguration.Hooks.BeforeRequestAsync(new BeforeRequestContext(hookCtx), httpRequest);
 
             HttpResponseMessage httpResponse;
+            bool _isSuccessResponse = false;
             try
             {
                 httpResponse = await SDKConfiguration.Client.SendAsync(httpRequest, cancellationToken);
@@ -908,6 +941,10 @@ namespace NSCollisionTest
                     {
                         httpResponse = _httpResponse;
                     }
+                }
+                else
+                {
+                    _isSuccessResponse = true;
                 }
             }
             catch (Exception _hookError)
@@ -923,7 +960,10 @@ namespace NSCollisionTest
                 }
             }
 
-            httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse);
+            if (_isSuccessResponse)
+            {
+                httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse);
+            }
 
             var contentType = httpResponse.Content.Headers.ContentType?.MediaType;
             int responseStatusCode = (int)httpResponse.StatusCode;
@@ -931,7 +971,7 @@ namespace NSCollisionTest
             {
                 if (Utilities.IsContentTypeMatch("application/json", contentType))
                 {
-                    var httpResponseBody = await httpResponse.Content.ReadAsStringAsync();
+                    var httpResponseBody = await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None);
                     NSCollisionTest.Models.Hooks.Widget obj;
                     try
                     {
@@ -952,18 +992,18 @@ namespace NSCollisionTest
                     return response;
                 }
 
-                throw new NSCollisionTest.Models.Errors.APIException("Unknown content type received", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync());
+                throw new NSCollisionTest.Models.Errors.APIException("Unknown content type received", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None));
             }
             else if (responseStatusCode >= 400 && responseStatusCode < 500)
             {
-                throw new NSCollisionTest.Models.Errors.APIException("API error occurred", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync());
+                throw new NSCollisionTest.Models.Errors.APIException("API error occurred", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None));
             }
             else if (responseStatusCode >= 500 && responseStatusCode < 600)
             {
-                throw new NSCollisionTest.Models.Errors.APIException("API error occurred", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync());
+                throw new NSCollisionTest.Models.Errors.APIException("API error occurred", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None));
             }
 
-            throw new NSCollisionTest.Models.Errors.APIException("Unknown status code received", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync());
+            throw new NSCollisionTest.Models.Errors.APIException("Unknown status code received", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None));
         }
 
         /// <param name="request">A <see cref="NSCollisionTest.Models.Models.Widget"/> parameter.</param>
@@ -1003,6 +1043,7 @@ namespace NSCollisionTest
             httpRequest = await this.SDKConfiguration.Hooks.BeforeRequestAsync(new BeforeRequestContext(hookCtx), httpRequest);
 
             HttpResponseMessage httpResponse;
+            bool _isSuccessResponse = false;
             try
             {
                 httpResponse = await SDKConfiguration.Client.SendAsync(httpRequest, cancellationToken);
@@ -1015,6 +1056,10 @@ namespace NSCollisionTest
                     {
                         httpResponse = _httpResponse;
                     }
+                }
+                else
+                {
+                    _isSuccessResponse = true;
                 }
             }
             catch (Exception _hookError)
@@ -1030,7 +1075,10 @@ namespace NSCollisionTest
                 }
             }
 
-            httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse);
+            if (_isSuccessResponse)
+            {
+                httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse);
+            }
 
             var contentType = httpResponse.Content.Headers.ContentType?.MediaType;
             int responseStatusCode = (int)httpResponse.StatusCode;
@@ -1038,7 +1086,7 @@ namespace NSCollisionTest
             {
                 if (Utilities.IsContentTypeMatch("application/json", contentType))
                 {
-                    var httpResponseBody = await httpResponse.Content.ReadAsStringAsync();
+                    var httpResponseBody = await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None);
                     NSCollisionTest.Models.Models.Widget obj;
                     try
                     {
@@ -1059,18 +1107,18 @@ namespace NSCollisionTest
                     return response;
                 }
 
-                throw new NSCollisionTest.Models.Errors.APIException("Unknown content type received", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync());
+                throw new NSCollisionTest.Models.Errors.APIException("Unknown content type received", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None));
             }
             else if (responseStatusCode >= 400 && responseStatusCode < 500)
             {
-                throw new NSCollisionTest.Models.Errors.APIException("API error occurred", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync());
+                throw new NSCollisionTest.Models.Errors.APIException("API error occurred", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None));
             }
             else if (responseStatusCode >= 500 && responseStatusCode < 600)
             {
-                throw new NSCollisionTest.Models.Errors.APIException("API error occurred", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync());
+                throw new NSCollisionTest.Models.Errors.APIException("API error occurred", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None));
             }
 
-            throw new NSCollisionTest.Models.Errors.APIException("Unknown status code received", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync());
+            throw new NSCollisionTest.Models.Errors.APIException("Unknown status code received", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None));
         }
 
         /// <param name="request">A <see cref="NSCollisionTest.Models.Safe.Widget"/> parameter.</param>
@@ -1110,6 +1158,7 @@ namespace NSCollisionTest
             httpRequest = await this.SDKConfiguration.Hooks.BeforeRequestAsync(new BeforeRequestContext(hookCtx), httpRequest);
 
             HttpResponseMessage httpResponse;
+            bool _isSuccessResponse = false;
             try
             {
                 httpResponse = await SDKConfiguration.Client.SendAsync(httpRequest, cancellationToken);
@@ -1122,6 +1171,10 @@ namespace NSCollisionTest
                     {
                         httpResponse = _httpResponse;
                     }
+                }
+                else
+                {
+                    _isSuccessResponse = true;
                 }
             }
             catch (Exception _hookError)
@@ -1137,7 +1190,10 @@ namespace NSCollisionTest
                 }
             }
 
-            httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse);
+            if (_isSuccessResponse)
+            {
+                httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse);
+            }
 
             var contentType = httpResponse.Content.Headers.ContentType?.MediaType;
             int responseStatusCode = (int)httpResponse.StatusCode;
@@ -1145,7 +1201,7 @@ namespace NSCollisionTest
             {
                 if (Utilities.IsContentTypeMatch("application/json", contentType))
                 {
-                    var httpResponseBody = await httpResponse.Content.ReadAsStringAsync();
+                    var httpResponseBody = await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None);
                     NSCollisionTest.Models.Safe.Widget obj;
                     try
                     {
@@ -1166,18 +1222,18 @@ namespace NSCollisionTest
                     return response;
                 }
 
-                throw new NSCollisionTest.Models.Errors.APIException("Unknown content type received", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync());
+                throw new NSCollisionTest.Models.Errors.APIException("Unknown content type received", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None));
             }
             else if (responseStatusCode >= 400 && responseStatusCode < 500)
             {
-                throw new NSCollisionTest.Models.Errors.APIException("API error occurred", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync());
+                throw new NSCollisionTest.Models.Errors.APIException("API error occurred", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None));
             }
             else if (responseStatusCode >= 500 && responseStatusCode < 600)
             {
-                throw new NSCollisionTest.Models.Errors.APIException("API error occurred", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync());
+                throw new NSCollisionTest.Models.Errors.APIException("API error occurred", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None));
             }
 
-            throw new NSCollisionTest.Models.Errors.APIException("Unknown status code received", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync());
+            throw new NSCollisionTest.Models.Errors.APIException("Unknown status code received", httpRequest, httpResponse, await httpResponse.Content.ReadAsStringAsync(cancellationToken ?? CancellationToken.None));
         }
     }
 }

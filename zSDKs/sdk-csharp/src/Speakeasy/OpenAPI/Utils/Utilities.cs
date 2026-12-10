@@ -13,6 +13,7 @@ namespace Speakeasy.OpenAPI.Utils
     using System.Linq;
     using System.Net.Http.Headers;
     using System.Net.Http;
+    using System.Threading;
     using System.Threading.Tasks;
     using System.Collections.Generic;
     using System.Text.RegularExpressions;
@@ -339,14 +340,47 @@ namespace Speakeasy.OpenAPI.Utils
             return false;
         }
 
-        public static async Task<string> ReadContentAsStringAsync(HttpResponseMessage response)
+        public static async Task<string> ReadContentAsStringAsync(HttpResponseMessage response, CancellationToken cancellationToken = default)
         {
-            return response.Content != null ? await response.Content.ReadAsStringAsync() : string.Empty;
+            return response.Content != null ? await WhenCompletedOrCancelledAsync(response.Content.ReadAsStringAsync(), response, cancellationToken) : string.Empty;
         }
 
-        public static async Task<byte[]> ReadContentAsByteArrayAsync(HttpResponseMessage response)
+        public static async Task<byte[]> ReadContentAsByteArrayAsync(HttpResponseMessage response, CancellationToken cancellationToken = default)
         {
-            return response.Content != null ? await response.Content.ReadAsByteArrayAsync() : System.Array.Empty<byte>();
+            return response.Content != null ? await WhenCompletedOrCancelledAsync(response.Content.ReadAsByteArrayAsync(), response, cancellationToken) : System.Array.Empty<byte>();
+        }
+
+        internal static async Task<T> WhenCompletedOrCancelledAsync<T>(Task<T> task, IDisposable owner, CancellationToken cancellationToken)
+        {
+            if (task.IsCompleted || !cancellationToken.CanBeCanceled)
+            {
+                return await task.ConfigureAwait(false);
+            }
+
+            var cancelled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            using (cancellationToken.Register(() => cancelled.TrySetResult(true)))
+            {
+                if (await Task.WhenAny(task, cancelled.Task).ConfigureAwait(false) == task)
+                {
+                    return await task.ConfigureAwait(false);
+                }
+            }
+
+            _ = task.ContinueWith(
+                t => _ = t.Exception,
+                CancellationToken.None,
+                TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default
+            );
+            try
+            {
+                owner.Dispose();
+            }
+            catch (Exception e)
+            {
+                throw new OperationCanceledException("The operation was canceled.", e, cancellationToken);
+            }
+            throw new OperationCanceledException(cancellationToken);
         }
 
         public static string PrefixBearer(string authHeaderValue)

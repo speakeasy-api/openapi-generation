@@ -56,6 +56,9 @@ csharp:
   enableFormatting: true
   enableSourceLink: true
   fixFlags:
+    errorOnStreamEndBeforeSentinel: true
+    parseDecimalStringsInvariant: true
+    skipAfterSuccessHookOnError: true
     spreadAdditionalProperties: true
   flattenGlobalSecurity: true
   flatteningOrder: parameters-first

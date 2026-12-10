@@ -27,6 +27,8 @@ const untrustedPullRequestWorkflows = [
 
 // pull_request withholds secrets from forks; keep these workflows isolated from PR code.
 const privilegedPullRequestWorkflows = ['review-bypass.yml'];
+const privilegedPullRequestActions = ['actions/create-github-app-token'];
+const privilegedPullRequestTokenPermissions = ['permission-pull-requests: write'];
 
 const reusableUntrustedTestWorkflows = [
   'check-variants.yml',
@@ -40,6 +42,7 @@ const reusableUntrustedTestWorkflows = [
   'test-php.yml',
   'test-pythonv2.yml',
   'test-ruby.yml',
+  'test-rust.yml',
   'test-terraform.yml',
   'test-typescriptv2.yml',
 ];
@@ -126,7 +129,7 @@ function assertReadOnlyPrCodeWorkflow(name, content) {
   assert.doesNotMatch(content, /^\s*pull_request_target:/m, `${name} must not use pull_request_target`);
   assertNoWritePermissions(name, content);
   assert.doesNotMatch(content, /\bpackages:\s*read\b/, `${name} must not access private packages`);
-  assert.doesNotMatch(content, /\b(?:BOT_REPO_TOKEN|CHANGELOG_PAT_TOKEN|SNAPSHOT_DISPATCH_TOKEN|NVD_API_KEY|SECURITY_NOTIFICATIONS_SLACK_WEBHOOK)\b/, `${name} must not reference privileged secrets`);
+  assert.doesNotMatch(content, /\b(?:BOT_REPO_TOKEN|GENERATOR_BOT_PRIVATE_KEY|CHANGELOG_PAT_TOKEN|SNAPSHOT_DISPATCH_TOKEN|NVD_API_KEY|SECURITY_NOTIFICATIONS_SLACK_WEBHOOK)\b/, `${name} must not reference privileged secrets`);
 
   const checkouts = workflowSteps(content).filter((step) => actionReferences(step).some((reference) => reference.toLowerCase().startsWith('actions/checkout@')));
   for (const checkout of checkouts) {
@@ -152,7 +155,36 @@ function assertPrivilegedPullRequestWorkflow(name, content) {
   assert.doesNotMatch(content, /^\s*pull_request_target:/m, `${name} must not use pull_request_target`);
   assert.match(content, /^permissions:\s*\{\}\s*$/m, `${name} must drop all workflow token permissions`);
   assertNoWritePermissions(name, content);
-  assert.deepEqual(actionReferences(content), [], `${name} must not execute pull-request code via actions`);
+  assert.deepEqual(
+    actionReferences(content).filter((reference) => !privilegedPullRequestActions.includes(reference.split('@')[0])),
+    [],
+    `${name} must only use reviewed actions`,
+  );
+  assertPinnedThirdPartyActions(name, content);
+  const trustedReferences = actionReferences(workflow('release.yaml'));
+  assert.deepEqual(
+    actionReferences(content).filter((reference) => !trustedReferences.includes(reference)),
+    [],
+    `${name} must use the same action revisions as release.yaml`,
+  );
+  const tokenSteps = workflowSteps(content).filter((step) => actionReferences(step).some((reference) => reference.startsWith('actions/create-github-app-token@')));
+  for (const step of tokenSteps) {
+    assert.deepEqual(
+      [...step.matchAll(/^\s*(permission-[a-z-]+:\s*\S+)\s*$/gm)].map((match) => match[1]),
+      privilegedPullRequestTokenPermissions,
+      `${name} must only mint tokens with reviewed permissions`,
+    );
+    assert.doesNotMatch(
+      step,
+      /^\s*["']?(?:owner|repositories)["']?\s*:/m,
+      `${name} must only mint tokens for this repository`,
+    );
+  }
+  assert.match(
+    content,
+    /^ {6}github\.actor != 'dependabot\[bot\]' &&\s*$/m,
+    `${name} must skip Dependabot runs, which receive no secrets`,
+  );
   assert.match(
     content,
     /^ {4}if:\s*>-?\s*\n {6}github\.event\.pull_request\.head\.repo\.full_name == github\.repository &&\s*$/m,
@@ -175,6 +207,54 @@ test('privileged pull-request policy rejects unsafe mutations', () => {
   assert.throws(
     () => assertPrivilegedPullRequestWorkflow('unguarded.yml', content.replace(/^ {6}github\.event\.pull_request\.head\.repo\.full_name.*\n/m, '')),
     /must guard privileged execution/,
+  );
+  assert.throws(
+    () => assertPrivilegedPullRequestWorkflow('checkout.yml', `${content}      - uses: actions/checkout@0000000000000000000000000000000000000000\n`),
+    /must only use reviewed actions/,
+  );
+  assert.throws(
+    () => assertPrivilegedPullRequestWorkflow('local-action.yml', `${content}      - uses: ./.github/actions/local\n`),
+    /must only use reviewed actions/,
+  );
+  assert.throws(
+    () => assertPrivilegedPullRequestWorkflow('unreviewed-action.yml', `${content}      - uses: example/checkout-wrapper@${'0'.repeat(40)}\n`),
+    /must only use reviewed actions/,
+  );
+  assert.throws(
+    () => assertPrivilegedPullRequestWorkflow('unpinned.yml', content.replace(/(create-github-app-token)@[0-9a-f]{40}/, '$1@v3')),
+    /must pin actions\/create-github-app-token@v3 to a commit SHA/,
+  );
+  assert.throws(
+    () => assertPrivilegedPullRequestWorkflow('other-revision.yml', content.replace(/(create-github-app-token)@[0-9a-f]{40}/, `$1@${'f'.repeat(40)}`)),
+    /must use the same action revisions as release\.yaml/,
+  );
+  assert.throws(
+    () => assertPrivilegedPullRequestWorkflow('wider-token.yml', content.replace('permission-pull-requests: write', 'permission-contents: write')),
+    /must only mint tokens with reviewed permissions/,
+  );
+  assert.throws(
+    () => assertPrivilegedPullRequestWorkflow('extra-permission.yml', content.replace(/^( *)(permission-pull-requests: write)$/m, '$1$2\n$1permission-contents: write')),
+    /must only mint tokens with reviewed permissions/,
+  );
+  assert.throws(
+    () => assertPrivilegedPullRequestWorkflow('unscoped-token.yml', `${content}      - uses: actions/create-github-app-token@${content.match(/create-github-app-token@([0-9a-f]{40})/)[1]}\n        with:\n          app-id: example\n`),
+    /must only mint tokens with reviewed permissions/,
+  );
+  assert.throws(
+    () => assertPrivilegedPullRequestWorkflow('other-owner.yml', content.replace(/^( *)(permission-pull-requests: write)$/m, '$1$2\n$1owner: example')),
+    /must only mint tokens for this repository/,
+  );
+  assert.throws(
+    () => assertPrivilegedPullRequestWorkflow('other-repositories.yml', content.replace(/^( *)(permission-pull-requests: write)$/m, '$1$2\n$1repositories: example')),
+    /must only mint tokens for this repository/,
+  );
+  assert.throws(
+    () => assertPrivilegedPullRequestWorkflow('dependabot.yml', content.replace(/^ {6}github\.actor != 'dependabot\[bot\]' &&\n/m, '')),
+    /must skip Dependabot runs/,
+  );
+  assert.throws(
+    () => assertReadOnlyPrCodeWorkflow('app-key.yml', 'env:\n  KEY: ${{ secrets.GENERATOR_BOT_PRIVATE_KEY }}\n'),
+    /must not reference privileged secrets/,
   );
 });
 

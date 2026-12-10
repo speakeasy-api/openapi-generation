@@ -142,7 +142,7 @@ paths:
       operationId: sensitiveBracketedFormRedaction
       x-speakeasy-group: sensitiveBodies
       x-speakeasy-name-override: bracketedFormRedaction
-      x-speakeasy-exclude-test-sdk: [cli, csharp, javav2, mcp-typescript, php, postman, pythonv2, ruby, terraform, typescriptv2, unity]
+      x-speakeasy-exclude-test-sdk: [cli, csharp, javav2, mcp-typescript, php, postman, pythonv2, ruby, rust, terraform, typescriptv2, unity]
       description: >-
         Exercises form field names ending in brackets: a sensitive property
         whose wire name ends in brackets, a plain bracketed property beside a
@@ -174,7 +174,7 @@ paths:
       operationId: sensitiveBracketedMultipartRedaction
       x-speakeasy-group: sensitiveBodies
       x-speakeasy-name-override: bracketedMultipartRedaction
-      x-speakeasy-exclude-test-sdk: [cli, csharp, javav2, mcp-typescript, php, postman, pythonv2, ruby, terraform, typescriptv2, unity]
+      x-speakeasy-exclude-test-sdk: [cli, csharp, javav2, mcp-typescript, php, postman, pythonv2, ruby, rust, terraform, typescriptv2, unity]
       description: >-
         Exercises a multipart part whose name ends in brackets and holds a
         sensitive value, beside a plain part.

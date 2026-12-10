@@ -46,9 +46,13 @@ namespace Speakeasy.OpenAPI
         /// <summary>
         /// Initializes a new instance of the SDKConfig struct with default values.
         /// </summary>
-        public SDKConfig(ISpeakeasyHttpClient? client = null)
+        public SDKConfig(ISpeakeasyHttpClient? client = null) : this(client, createDefaultClient: true)
         {
-            Client = client ?? new SpeakeasyHttpClient();
+        }
+
+        internal SDKConfig(ISpeakeasyHttpClient? client, bool createDefaultClient)
+        {
+            Client = client ?? (createDefaultClient ? new SpeakeasyHttpClient() : null!);
             ServerUrl = "";
             ServerIndex = 0;
             ServerVariables = new List<Dictionary<string, string>>() {

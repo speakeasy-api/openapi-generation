@@ -36,6 +36,8 @@ namespace Speakeasy.OpenAPI.Utils.Sse
         private readonly StreamReader _reader;
         private readonly SseStreamParser _parser;
         private readonly bool _dataRequired;
+        private const string EndedBeforeSentinelMessage = "The event stream ended before the end-of-stream sentinel was received.";
+        private readonly string? _sentinel;
         private bool _disposed = false;
         private bool _streamEnded = false;
 
@@ -60,6 +62,7 @@ namespace Speakeasy.OpenAPI.Utils.Sse
             _reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, bufferSize: 1024, leaveOpen: leaveOpen);
             _parser = new SseStreamParser(sentinel);
             _dataRequired = dataRequired;
+            _sentinel = sentinel;
         }
 
         /// <summary>
@@ -68,6 +71,7 @@ namespace Speakeasy.OpenAPI.Utils.Sse
         /// </summary>
         /// <param name="cancellationToken">Optional cancellation token to cancel the read operation.</param>
         /// <returns>The next event data of type T, or null if the stream has ended.</returns>
+        /// <exception cref="EndOfStreamException">The stream declares an end-of-stream sentinel and ended before receiving it.</exception>
         public async Task<T?> Next(CancellationToken? cancellationToken = null)
         {
             var (_, value) = await ReadNext(cancellationToken).ConfigureAwait(false);
@@ -82,7 +86,7 @@ namespace Speakeasy.OpenAPI.Utils.Sse
             try
             {
                 string? line;
-                while ((line = await _reader.ReadLineAsync().ConfigureAwait(false)) != null)
+                while ((line = await Utilities.WhenCompletedOrCancelledAsync(_reader.ReadLineAsync(), _reader, cancellationToken ?? CancellationToken.None).ConfigureAwait(false)) != null)
                 {
                     var sseEvent = _parser.Parse(line);
                     if (sseEvent != null)
@@ -114,6 +118,15 @@ namespace Speakeasy.OpenAPI.Utils.Sse
                 // If we reach here, the stream has ended
                 // Check if the parser has any remaining data to process
                 var finalEvent = _parser.Parse(null);
+                if (_sentinel != null)
+                {
+                    _streamEnded = true;
+                    if (finalEvent != null && finalEvent.IsEndOfStream)
+                    {
+                        return (false, default(T));
+                    }
+                    throw new EndOfStreamException(EndedBeforeSentinelMessage);
+                }
                 if (finalEvent != null && !finalEvent.IsEndOfStream)
                 {
                     // Skip data-less final events when data is required
@@ -140,6 +153,16 @@ namespace Speakeasy.OpenAPI.Utils.Sse
             {
                 _streamEnded = true;
                 throw;
+            }
+            catch (EndOfStreamException) when (_sentinel != null)
+            {
+                _streamEnded = true;
+                throw;
+            }
+            catch (IOException ex) when (_sentinel != null)
+            {
+                _streamEnded = true;
+                throw new EndOfStreamException(EndedBeforeSentinelMessage, ex);
             }
             catch (Exception)
             {

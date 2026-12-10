@@ -180,10 +180,13 @@
                 return await SDKConfiguration.Client.SendAsync(_httpRequest);
             {{- end}}
             };
-            var retries = new {{$utils}}.Retries.Retries(retrySend, retryConfig, statusCodes);
+            var retries = new {{$utils}}.Retries.Retries(retrySend, retryConfig, statusCodes{{if .Global.Config.EnableCancellationToken}}, cancellationToken ?? CancellationToken.None{{end}});
             {{- end}}
 
             HttpResponseMessage httpResponse;
+            {{- if skipAfterSuccessHookOnError }}
+            bool _isSuccessResponse = false;
+            {{- end }}
             try
             {
                 {{- if $retries }}
@@ -205,6 +208,12 @@
                         httpResponse = _httpResponse;
                     }
                 }
+                {{- if skipAfterSuccessHookOnError }}
+                else
+                {
+                    _isSuccessResponse = true;
+                }
+                {{- end }}
             }
             catch (Exception _hookError)
             {
@@ -219,14 +228,20 @@
                 }
             }
 
+            {{ if skipAfterSuccessHookOnError -}}
+            if (_isSuccessResponse)
+            {
+                httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse);
+            }
+            {{- else -}}
             httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse);
+            {{- end }}
             {{- if $pagination }}
 {{ templateIndentedString "pagination.cs.stmpl" .Local 3}}
             {{- end}}
 
             {{- $responseFormat := getResponseFormat }}
-            {{- $responseBody := "await httpResponse.Content.ReadAsStringAsync()" }}
-            {{- if isNetstandard2 }}{{ $responseBody = "await Utilities.ReadContentAsStringAsync(httpResponse)" }}{{ end }}
+            {{- $responseBody := templateReadAsString }}
             {{- $errorArgs := print "httpResponse, " $responseBody }}
             {{- $defaultError := templateDefaultError false}}
             {{- if eq $responseFormat "envelope-http"}}
@@ -462,10 +477,13 @@
                 return await SDKConfiguration.Client.SendAsync(_httpRequest);
             {{- end}}
             };
-            var retries = new {{$utils}}.Retries.Retries(retrySend, retryConfig, statusCodes);
+            var retries = new {{$utils}}.Retries.Retries(retrySend, retryConfig, statusCodes{{if .Global.Config.EnableCancellationToken}}, cancellationToken ?? CancellationToken.None{{end}});
             {{- end}}
 
             HttpResponseMessage httpResponse;
+            {{- if skipAfterSuccessHookOnError }}
+            bool _isSuccessResponse = false;
+            {{- end }}
             try
             {
                 {{- if $retries }}
@@ -487,6 +505,12 @@
                         httpResponse = _httpResponse;
                     }
                 }
+                {{- if skipAfterSuccessHookOnError }}
+                else
+                {
+                    _isSuccessResponse = true;
+                }
+                {{- end }}
             }
             catch (Exception _hookError)
             {
@@ -501,14 +525,20 @@
                 }
             }
 
+            {{ if skipAfterSuccessHookOnError -}}
+            if (_isSuccessResponse)
+            {
+                httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse);
+            }
+            {{- else -}}
             httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse);
+            {{- end }}
             {{- if $pagination }}
 {{ templateIndentedString "pagination.cs.stmpl" .Local 3}}
             {{- end}}
 
             {{- $responseFormat := getResponseFormat }}
-            {{- $responseBody := "await httpResponse.Content.ReadAsStringAsync()" }}
-            {{- if isNetstandard2 }}{{ $responseBody = "await Utilities.ReadContentAsStringAsync(httpResponse)" }}{{ end }}
+            {{- $responseBody := templateReadAsString }}
             {{- $errorArgs := print "httpResponse, " $responseBody }}
             {{- $defaultError := templateDefaultError false}}
             {{- if eq $responseFormat "envelope-http"}}

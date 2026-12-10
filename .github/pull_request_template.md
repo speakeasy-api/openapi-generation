@@ -3,7 +3,7 @@
 
 <!--
   Valid types: chore, fix, feat
-  Valid scopes: typescript, python, go, java, csharp, php, ruby, unity, terraform, postman, mcp, mockserver, cli, all
+  Valid scopes: typescript, python, go, java, csharp, php, ruby, rust, unity, terraform, postman, mcp, mockserver, cli, all
   Multiple scopes: fix(python,go): description
   Chore with no scope: chore: description
 -->

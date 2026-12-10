@@ -32,12 +32,12 @@ features:
     methodServerURLs: 2.82.2
     nameOverrides: 2.81.4
     nullables: 1.0.1
-    oauth2ClientCredentials: 1.1.6
+    oauth2ClientCredentials: 1.1.7
     pagination: 0.1.5
     responseFormat: 0.1.0
     retries: 0.1.4
     serverIDs: 2.81.1
-    unions: 0.1.11
+    unions: 0.1.12
     webhooks: 1.0.0
 trackedFiles:
   .gitattributes:
@@ -687,7 +687,7 @@ trackedFiles:
   src/Hooks/BeforeRequestHook.php:
     last_write_checksum: sha1:ccafe661c93f811523ba773bd770f3a9dc451a41
   src/Hooks/ClientCredentialsHook.php:
-    last_write_checksum: sha1:9d19ef72cb36e68b5a1f154ef707693afd571ad1
+    last_write_checksum: sha1:6ad7e30e548246be22d3e1ed7d8f701a825a57b3
   src/Hooks/ClientCredentialsOAuth2Scope.php:
     last_write_checksum: sha1:20142e189df13f14a934117802a0c6dccdf1e38d
   src/Hooks/Credentials.php:
@@ -969,7 +969,7 @@ trackedFiles:
   src/Utils/JSON.php:
     last_write_checksum: sha1:699d18afb5666cc4ff9f098abdd4a9ae5d860bf9
   src/Utils/MixedJSONHandler.php:
-    last_write_checksum: sha1:54054fb4b0ef945280cc95d941856eabffb141b1
+    last_write_checksum: sha1:902cbcd699941b44614c317c43a7ab4092bfc8aa
   src/Utils/MultipartMetadata.php:
     last_write_checksum: sha1:6f5c9cc3bdeea3ca179708aebcb3c9073a027822
   src/Utils/Options.php:

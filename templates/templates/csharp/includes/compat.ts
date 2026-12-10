@@ -60,6 +60,17 @@ function isReadLineAsyncCancellable(): boolean {
 }
 registerTemplateFunc("isReadLineAsyncCancellable", isReadLineAsyncCancellable);
 
+// Whether reads without a CancellationToken overload (ReadLineAsync before
+// net7.0, HttpContent reads on netstandard2.0) race the token through
+// Utilities.WhenCompletedOrCancelledAsync.
+function hasNonCancellableReads(): boolean {
+  return (
+    context.Global.Config.EnableCancellationToken &&
+    !isReadLineAsyncCancellable()
+  );
+}
+registerTemplateFunc("hasNonCancellableReads", hasNonCancellableReads);
+
 // Emits the HttpRequestMessage constructor for an operation.
 // HttpMethod.Patch is net5.0/netstandard2.1+; netstandard2.0 lacks it.
 function templateHttpRequest(op): string {

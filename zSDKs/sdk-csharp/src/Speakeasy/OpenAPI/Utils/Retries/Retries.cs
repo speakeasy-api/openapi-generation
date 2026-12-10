@@ -12,6 +12,8 @@ namespace Speakeasy.OpenAPI.Utils.Retries
     using System;
     using System.Net.Http;
     using System.Collections.Generic;
+    using System.Runtime.ExceptionServices;
+    using System.Threading;
     using System.Threading.Tasks;
 
     /// <summary>
@@ -19,9 +21,13 @@ namespace Speakeasy.OpenAPI.Utils.Retries
     /// </summary>
     public class Retries
     {
+        private static readonly Random jitterRandom = new Random();
+        private static readonly object jitterLock = new object();
+
         private Func<Task<HttpResponseMessage>> action;
         private RetryConfig retryConfig;
         private List<string> statusCodes;
+        private CancellationToken cancellationToken;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="Retries"/> class.
@@ -29,12 +35,14 @@ namespace Speakeasy.OpenAPI.Utils.Retries
         /// <param name="action">The HTTP action to execute and potentially retry.</param>
         /// <param name="retryConfig">The retry configuration specifying strategy and backoff parameters.</param>
         /// <param name="statusCodes">The list of HTTP status codes that should trigger retries.</param>
+        /// <param name="cancellationToken">The token that cancels the current attempt and the delay before the next one.</param>
         /// <exception cref="ArgumentException">Thrown when the statusCodes list is empty.</exception>
-        public Retries(Func<Task<HttpResponseMessage>> action, RetryConfig retryConfig, List<string> statusCodes)
+        public Retries(Func<Task<HttpResponseMessage>> action, RetryConfig retryConfig, List<string> statusCodes, CancellationToken cancellationToken = default)
         {
             this.action = action;
             this.retryConfig = retryConfig;
             this.statusCodes = statusCodes;
+            this.cancellationToken = cancellationToken;
 
             if (statusCodes.Count == 0)
             {
@@ -124,11 +132,19 @@ namespace Speakeasy.OpenAPI.Utils.Retries
             }
             catch (Exception ex)
             {
-                if ((ex is HttpRequestException || ex is TaskCanceledException) && retryConfig.RetryConnectionErrors)
+                if ((ex is HttpRequestException || ex is TaskCanceledException) && retryConfig.RetryConnectionErrors && !cancellationToken.IsCancellationRequested)
                 {
                     throw new RetryableException(ex);
                 }
                 throw new PermanentException(ex);
+            }
+        }
+
+        private static double NextJitter()
+        {
+            lock (jitterLock)
+            {
+                return jitterRandom.NextDouble();
             }
         }
 
@@ -150,7 +166,7 @@ namespace Speakeasy.OpenAPI.Utils.Retries
                 {
                     if (long.TryParse(retryAfter, out var seconds) && seconds >= 0)
                     {
-                        return seconds * 1000;
+                        return Math.Min(seconds, int.MaxValue / 1000L) * 1000;
                     }
                     if (DateTimeOffset.TryParse(retryAfter, out var retryDate))
                     {
@@ -181,6 +197,7 @@ namespace Speakeasy.OpenAPI.Utils.Retries
                 }
                 catch (PermanentException ex)
                 {
+                    ExceptionDispatchInfo.Capture(ex.InnerException!).Throw();
                     throw ex.InnerException!;
                 }
                 catch (RetryableException ex)
@@ -201,12 +218,14 @@ namespace Speakeasy.OpenAPI.Utils.Retries
                     {
                         var computed = backoff.InitialIntervalMs * Math.Pow(backoff.BaseFactor, numAttempts);
                         var jitterMs = backoff.JitterFactor * computed;
-                        computed = computed - jitterMs + new Random().NextDouble() * (2 * jitterMs + 1);
+                        computed = computed - jitterMs + NextJitter() * (2 * jitterMs + 1);
                         computed = Math.Min(computed, backoff.MaxIntervalMs);
                         intervalMs = (long)computed;
                     }
 
-                    await Task.Delay((int)intervalMs);
+                    ex.Response?.Dispose();
+
+                    await Task.Delay((int)Math.Min(Math.Min(intervalMs, backoff.MaxIntervalMs), int.MaxValue), cancellationToken);
                     numAttempts += 1;
                 }
                 catch (Exception)

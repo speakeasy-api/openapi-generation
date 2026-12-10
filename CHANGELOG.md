@@ -4,6 +4,67 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.970.4] - 2026-12-10
+### :bug: Bug Fixes
+- [`b4cecf5`](https://github.com/speakeasy-api/openapi-generation/commit/b4cecf58f30f1419bccea574c391c025cc26f185) - **csharp**: add fix flags for AfterSuccess on error responses and truncated sentinel streams ([#277](https://github.com/speakeasy-api/openapi-generation/pull/277)) *(commit by [@2ynn](https://github.com/2ynn))*
+
+
+## [v2.970.3] - 2026-12-10
+### :bug: Bug Fixes
+- [`93f49d5`](https://github.com/speakeasy-api/openapi-generation/commit/93f49d56b478cd4a438097bcccc3b8573ccc783a) - **csharp**: dispose retried responses and fix runtime edge cases ([#276](https://github.com/speakeasy-api/openapi-generation/pull/276)) *(commit by [@2ynn](https://github.com/2ynn))*
+
+
+## [v2.970.2] - 2026-12-09
+### :bug: Bug Fixes
+- [`3e300c5`](https://github.com/speakeasy-api/openapi-generation/commit/3e300c5f13cbde96ee3c3e39fc0e2e100925b4ad) - **php**: preserve JSON objects in object and array unions ([#274](https://github.com/speakeasy-api/openapi-generation/pull/274)) *(commit by [@AshGodfrey](https://github.com/AshGodfrey))*
+- [`f33231c`](https://github.com/speakeasy-api/openapi-generation/commit/f33231c503133d2c4dc168d8f5001b9d5cd5758d) - **php**: accept case-insensitive bearer token types ([#271](https://github.com/speakeasy-api/openapi-generation/pull/271)) *(commit by [@AshGodfrey](https://github.com/AshGodfrey))*
+
+
+## [v2.970.1] - 2026-12-09
+### :bug: Bug Fixes
+- [`c4cf783`](https://github.com/speakeasy-api/openapi-generation/commit/c4cf783d94ded24ff9b5abe698a4603cb509439c) - **csharp**: escape JsonProperty names for enum values and OAuth2 scopes ([#270](https://github.com/speakeasy-api/openapi-generation/pull/270)) *(commit by [@2ynn](https://github.com/2ynn))*
+
+
+## [v2.970.0] - 2026-12-09
+### :bee: New Features
+- [`237c887`](https://github.com/speakeasy-api/openapi-generation/commit/237c887dd4e4b54551e56753ec2e9766e08b60b3) - **rust**: add alpha Rust SDK target ([#267](https://github.com/speakeasy-api/openapi-generation/pull/267)) *(commit by [@AshGodfrey](https://github.com/AshGodfrey))*
+
+
+## [v2.969.14] - 2026-12-08
+### :wrench: Chores
+- [`89dc8b2`](https://github.com/speakeasy-api/openapi-generation/commit/89dc8b28d0e4c7a586b63c9e19ef28f4a14b3a5e) - **terraform**: pin the CLI version in provider tests ([#269](https://github.com/speakeasy-api/openapi-generation/pull/269)) *(commit by [@ThomasRooney](https://github.com/ThomasRooney))*
+
+
+## [v2.969.13] - 2026-12-08
+### :wrench: Chores
+- [`7206f93`](https://github.com/speakeasy-api/openapi-generation/commit/7206f934a1a4ac4888a39e8c80e828ed2c1c5178) - ignore ResourceWarning in the strict open enum serialization test ([#268](https://github.com/speakeasy-api/openapi-generation/pull/268)) *(commit by [@AshGodfrey](https://github.com/AshGodfrey))*
+
+
+## [v2.969.12] - 2026-12-08
+### :wrench: Chores
+- [`cd79333`](https://github.com/speakeasy-api/openapi-generation/commit/cd79333d0b07b8c5926c15065450d032fcb023fb) - authenticate review bypass workflow with the generator bot GitHub App ([#266](https://github.com/speakeasy-api/openapi-generation/pull/266)) *(commit by [@AshGodfrey](https://github.com/AshGodfrey))*
+
+
+## [v2.969.11] - 2026-12-07
+### :bug: Bug Fixes
+- [`5b7b06d`](https://github.com/speakeasy-api/openapi-generation/commit/5b7b06d73c7d7fb6b3a01cc143623709096d2dd1) - **csharp**: preserve unvalidated content headers on retry ([#264](https://github.com/speakeasy-api/openapi-generation/pull/264)) *(commit by [@2ynn](https://github.com/2ynn))*
+
+
+## [v2.969.10] - 2026-12-07
+### :bug: Bug Fixes
+- [`c99d07a`](https://github.com/speakeasy-api/openapi-generation/commit/c99d07adeb93df48389e7c74c54921e61086dab0) - **csharp**: escape structural delimiters in allowReserved parameters ([#265](https://github.com/speakeasy-api/openapi-generation/pull/265)) *(commit by [@2ynn](https://github.com/2ynn))*
+
+
+## [v2.969.9] - 2026-12-07
+### :bug: Bug Fixes
+- [`9cbdb3d`](https://github.com/speakeasy-api/openapi-generation/commit/9cbdb3d949eaf223f80f4b72258283c7df680d44) - **java**: surface the timeout when a call times out reading an error body ([#256](https://github.com/speakeasy-api/openapi-generation/pull/256)) *(commit by [@AshGodfrey](https://github.com/AshGodfrey))*
+
+
+## [v2.969.8] - 2026-12-03
+### :bug: Bug Fixes
+- [`1400272`](https://github.com/speakeasy-api/openapi-generation/commit/1400272987f17c9d0f5026b69557b69bf84c1676) - **csharp**: stop retries, body reads and event stream reads on cancellation ([#260](https://github.com/speakeasy-api/openapi-generation/pull/260)) *(commit by [@2ynn](https://github.com/2ynn))*
+
+
 ## [v2.969.7] - 2026-12-02
 ### :bug: Bug Fixes
 - [`309495f`](https://github.com/speakeasy-api/openapi-generation/commit/309495f7ca7810cd1c43ba1afaf5106211522dd5) - **mcp**: require patched cross-spawn and minimatch versions ([#258](https://github.com/speakeasy-api/openapi-generation/pull/258)) *(commit by [@2ynn](https://github.com/2ynn))*
@@ -21247,3 +21308,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [v2.969.5]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.4...v2.969.5
 [v2.969.6]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.5...v2.969.6
 [v2.969.7]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.6...v2.969.7
+[v2.969.8]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.7...v2.969.8
+[v2.969.9]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.8...v2.969.9
+[v2.969.10]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.9...v2.969.10
+[v2.969.11]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.10...v2.969.11
+[v2.969.12]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.11...v2.969.12
+[v2.969.13]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.12...v2.969.13
+[v2.969.14]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.13...v2.969.14
+[v2.970.0]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.14...v2.970.0
+[v2.970.1]: https://github.com/speakeasy-api/openapi-generation/compare/v2.970.0...v2.970.1
+[v2.970.2]: https://github.com/speakeasy-api/openapi-generation/compare/v2.970.1...v2.970.2
+[v2.970.3]: https://github.com/speakeasy-api/openapi-generation/compare/v2.970.2...v2.970.3
+[v2.970.4]: https://github.com/speakeasy-api/openapi-generation/compare/v2.970.3...v2.970.4

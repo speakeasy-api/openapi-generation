@@ -2092,6 +2092,7 @@ declare global {
     OwningSDK: SDK;
     Extensions: OperationExtensions;
     SerializationMethod?: string;
+    SerializationMethodSuffix?: string;
     Globals?: TypeDef;
     MaxMethodParams: number;
     Arguments: {
@@ -2864,6 +2865,10 @@ declare global {
     /** When enabled, return without error if the command is not found. This
      * allows optional tooling commands to be ran, but only if present. */
     ignoreCommandNotFound?: boolean;
+
+    /** When enabled, a failing command logs a warning and returns without
+     * error. This allows best-effort tooling commands, such as formatters. */
+    ignoreFailure?: boolean;
 
     /** When enabled, discards stdout output. */
     stdoutDiscard?: boolean;

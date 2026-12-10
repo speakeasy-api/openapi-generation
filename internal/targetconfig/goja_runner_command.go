@@ -14,6 +14,7 @@ type GojaRunnerCommand struct {
 	Args                  []string
 	EnvironmentVariables  map[string]string
 	IgnoreCommandNotFound bool
+	IgnoreFailure         bool
 	StdoutDiscard         bool
 	Parallel              bool
 }
@@ -26,6 +27,7 @@ func (g GojaRunnerCommand) Convert(ctx context.Context) (processrunner.Command, 
 		Args:                  g.Args,
 		EnvironmentVariables:  g.EnvironmentVariables,
 		IgnoreCommandNotFound: g.IgnoreCommandNotFound,
+		IgnoreFailure:         g.IgnoreFailure,
 		StdoutDiscard:         g.StdoutDiscard,
 		Parallel:              g.Parallel,
 	}

@@ -1,0 +1,833 @@
+use crate::errors::Error;
+use crate::hooks::{Failure, Hook, HookContext, Hooks, SdkInit};
+use crate::retries::RetryConfig;
+use std::sync::Arc;
+
+#[allow(dead_code)]
+const DEFAULT_SERVER_URL: &str = {{ .Local.DefaultServerURL }};
+const USER_AGENT: &str = {{ .Local.UserAgent }};
+const SDK_VERSION: &str = {{ .Local.SDKVersion }};
+const GEN_VERSION: &str = {{ .Local.GenVersion }};
+const OPENAPI_DOC_VERSION: &str = {{ .Local.DocVersion }};
+{{- if .Local.HasSecurity }}
+
+#[derive(Clone)]
+#[allow(dead_code)]
+enum SecuritySource {
+    Static(Box<{{ .Local.SecurityType }}>),
+    Callback(Arc<dyn Fn() -> SecurityFuture + Send + Sync>),
+}
+
+type SecurityFuture = std::pin::Pin<
+    Box<
+        dyn std::future::Future<
+                Output = Result<{{ .Local.SecurityType }}, Box<dyn std::error::Error + Send + Sync>>,
+            > + Send,
+    >,
+>;
+
+impl std::fmt::Debug for SecuritySource {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            SecuritySource::Static(_) => "SecuritySource::Static",
+            SecuritySource::Callback(_) => "SecuritySource::Callback",
+        })
+    }
+}
+{{- if .Local.SecurityEnv }}
+
+fn security_from_env() -> Option<{{ .Local.SecurityType }}> {
+    let mut found = false;
+{{ .Local.SecurityEnv }}
+    found.then_some(security)
+}
+{{- end }}
+{{- end }}
+{{- if .Local.HasGlobals }}
+
+/// Parameters set once on the SDK and sent with every operation that accepts them.
+#[derive(Debug, Clone, Default, PartialEq)]
+#[non_exhaustive]
+pub struct Globals {
+{{- range .Local.Globals }}
+{{ .Docs }}    pub {{ .Name }}: Option<{{ .Type }}>,
+{{- end }}
+}
+{{- end }}
+
+/// The per-operation settings used to send a request.
+#[derive(Debug, Clone)]
+pub(crate) struct OperationContext {
+    pub(crate) id: &'static str,
+    pub(crate) server_url: String,
+    pub(crate) retries: Option<RetryConfig>,
+    pub(crate) timeout: Option<std::time::Duration>,
+    pub(crate) errors: &'static [crate::errors::ErrorMapping],
+    pub(crate) uses_user_agent_header: bool,
+    pub(crate) skip_global_security: bool,
+    pub(crate) security_fields: Option<&'static [&'static str]>,
+}
+
+#[derive(Debug)]
+pub(crate) struct SdkConfiguration {
+    client: reqwest::Client,
+    #[allow(dead_code)]
+    server_url: Option<String>,
+{{- if .Local.HasSecurity }}
+    #[allow(dead_code)]
+    security: Option<SecuritySource>,
+{{- end }}
+{{- if .Local.HasGlobals }}
+    globals: Globals,
+{{- end }}
+    hooks: Hooks,
+    retry_override: Option<Option<RetryConfig>>,
+    timeout: Option<std::time::Duration>,
+}
+
+impl SdkConfiguration {
+    #[allow(dead_code)]
+    fn server_url(&self) -> &str {
+        self.server_url.as_deref().unwrap_or(DEFAULT_SERVER_URL)
+    }
+
+    #[allow(unused_mut, unused_variables, unused_assignments)]
+    async fn apply_security(
+        &self,
+        mut req: reqwest::RequestBuilder,
+        allowed: Option<&[&str]>,
+    ) -> Result<reqwest::RequestBuilder, Error> {
+{{- if .Local.ApplySecurity }}
+        let security = match &self.security {
+            Some(SecuritySource::Static(security)) => security.as_ref().clone(),
+            Some(SecuritySource::Callback(source)) => source().await.map_err(Error::Security)?,
+            None => return Ok(req),
+        };
+        let security = &security;
+        let mut authorized = false;
+{{ .Local.ApplySecurity }}
+{{- end }}
+        Ok(req)
+    }
+
+    pub(crate) async fn execute(
+        &self,
+        op: &OperationContext,
+        options: &CallOptions,
+        mut req: reqwest::RequestBuilder,
+    ) -> Result<reqwest::Response, Error> {
+        if !op.skip_global_security {
+            req = self.apply_security(req, op.security_fields).await?;
+        }
+
+        let mut request = req
+            .build()
+            .map_err(|err| Error::Validation(err.to_string()))?;
+        let user_agent_header = if op.uses_user_agent_header {
+            reqwest::header::HeaderName::from_static("x-speakeasy-user-agent")
+        } else {
+            reqwest::header::USER_AGENT
+        };
+        request
+            .headers_mut()
+            .entry(user_agent_header)
+            .or_insert(reqwest::header::HeaderValue::from_static(USER_AGENT));
+        for (name, value) in &options.headers {
+            let name = reqwest::header::HeaderName::from_bytes(name.as_bytes())
+                .map_err(|err| Error::Validation(format!("invalid header name {name:?}: {err}")))?;
+            let value = reqwest::header::HeaderValue::from_str(value)
+                .map_err(|err| Error::Validation(format!("invalid value for header {name}: {err}")))?;
+            request.headers_mut().insert(name, value);
+        }
+        let timeout = options.timeout.or(op.timeout).or(self.timeout);
+
+        let ctx = HookContext {
+            operation_id: op.id,
+            server_url: op.server_url.clone(),
+            sdk_version: SDK_VERSION,
+            gen_version: GEN_VERSION,
+            openapi_doc_version: OPENAPI_DOC_VERSION,
+{{- if .Local.HasGlobals }}
+            globals: self.globals.clone(),
+{{- end }}
+        };
+        let retries = match (&options.retries, &self.retry_override) {
+            (Some(config), _) | (None, Some(config)) => config.as_ref(),
+            (None, None) => op.retries.as_ref(),
+        };
+        let failure = match crate::retries::send(&self.client, request, retries, timeout, &self.hooks, &ctx).await {
+            Ok(response) if response.status().as_u16() < 400 => {
+                let response = self.hooks.after_success(&ctx, response).await?;
+                return crate::utils::check_status(response, op.errors).await;
+            }
+            Ok(response) => Failure::Response(response),
+            Err(Error::Transport(err)) => Failure::Transport(err),
+            Err(err) => return Err(err),
+        };
+        let response = match self.hooks.after_error(&ctx, failure).await? {
+            Failure::Response(response) => response,
+            Failure::Transport(err) => return Err(Error::Transport(err)),
+        };
+
+        crate::utils::check_status(response, op.errors).await
+    }
+}
+
+
+#[derive(Debug, Clone, Default)]
+pub(crate) struct CallOptions {
+    server_url: Option<String>,
+    timeout: Option<std::time::Duration>,
+    retries: Option<Option<RetryConfig>>,
+    headers: Vec<(String, String)>,
+}
+
+pub(crate) type PreparedRequest = Result<(OperationContext, reqwest::RequestBuilder), Error>;
+type Prepare = Box<dyn FnOnce(Option<&str>) -> PreparedRequest + Send>;
+// A pager also needs the JSON wire body to find its continuation token.
+type Read<T> = for<'a> fn(
+    reqwest::Response, Option<&'a mut serde_json::Value>,
+) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<T, Error>> + Send + 'a>>;
+
+/// A successful response with its decoded body and HTTP metadata.
+#[derive(Debug)]
+#[non_exhaustive]
+pub struct Response<T> {
+    /// The HTTP status returned by the server.
+    pub status: reqwest::StatusCode,
+    /// The response headers, including repeated values.
+    pub headers: reqwest::header::HeaderMap,
+    /// The decoded operation result.
+    pub body: T,
+}
+
+/// An operation that is ready to be sent.
+///
+/// Await the call directly or use [`send`](Call::send) to send it. Options apply
+/// only to this call.
+#[must_use = "a call does nothing until it is sent"]
+pub struct Call<T, P = ()> {
+    config: Arc<SdkConfiguration>,
+    prepare: Prepare,
+    read: Read<T>,
+    #[allow(dead_code)]
+    pagination: P,
+    options: CallOptions,
+}
+
+impl<T, P> std::fmt::Debug for Call<T, P> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Call")
+            .field("server_url", &self.options.server_url)
+            .field("timeout", &self.options.timeout)
+            .field("retries", &self.options.retries)
+            .field(
+                "headers",
+                &self.options.headers.iter().map(|(name, _)| name).collect::<Vec<_>>(),
+            )
+            .finish_non_exhaustive()
+    }
+}
+
+impl<T, P> Call<T, P> {
+    #[allow(dead_code)]
+    pub(crate) fn new(
+        config: Arc<SdkConfiguration>,
+        prepare: Prepare,
+        read: Read<T>,
+        pagination: P,
+    ) -> Self {
+        Call {
+            config,
+            prepare,
+            read,
+            pagination,
+            options: CallOptions::default(),
+        }
+    }
+
+    /// Sends this call to the given server URL instead of the one the SDK
+    /// is configured with.
+    pub fn server_url(mut self, server_url: impl Into<String>) -> Self {
+        self.options.server_url = Some(server_url.into());
+        self
+    }
+
+    /// Fails the call when it takes longer than the given duration, counted
+    /// from sending the first attempt until the response body has been read.
+    /// Retries share this time: no attempt starts after it has run out.
+    pub fn timeout(mut self, timeout: std::time::Duration) -> Self {
+        self.options.timeout = Some(timeout);
+        self
+    }
+
+    /// Uses the given retry behaviour for this call.
+    pub fn retry_config(mut self, config: RetryConfig) -> Self {
+        self.options.retries = Some(Some(config));
+        self
+    }
+
+    /// Turns off retries for this call.
+    pub fn disable_retries(mut self) -> Self {
+        self.options.retries = Some(None);
+        self
+    }
+
+    /// Sets a request header for this call, replacing any value the SDK
+    /// would otherwise send for it.
+    pub fn header(mut self, name: impl Into<String>, value: impl Into<String>) -> Self {
+        self.options.headers.push((name.into(), value.into()));
+        self
+    }
+
+    async fn execute(self) -> Result<(reqwest::Response, Read<T>), Error> {
+        let (op, req) = (self.prepare)(self.options.server_url.as_deref())?;
+        let response = self.config.execute(&op, &self.options, req).await?;
+        Ok((response, self.read))
+    }
+
+    /// Sends the request and decodes the response.
+    pub async fn send(self) -> Result<T, Error> {
+        let (response, read) = self.execute().await?;
+        read(response, None).await
+    }
+
+    /// Sends the request and returns the HTTP status and headers with the decoded body.
+    pub async fn send_with_response(self) -> Result<Response<T>, Error> {
+        let (response, read) = self.execute().await?;
+        Ok(Response {
+            status: response.status(),
+            headers: response.headers().clone(),
+            body: read(response, None).await?,
+        })
+    }
+}
+
+impl<T: 'static, P: Send + 'static> std::future::IntoFuture for Call<T, P> {
+    type Output = Result<T, Error>;
+    type IntoFuture = std::pin::Pin<Box<dyn std::future::Future<Output = Self::Output> + Send>>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        Box::pin(self.send())
+    }
+}
+{{- if .Local.HasPagination }}
+
+/// Where a pagination value is sent in a request.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct PageInput {
+    pub(crate) name: &'static str,
+    pub(crate) body: bool,
+}
+
+/// How an operation moves from one page to the next.
+#[derive(Debug, Clone, Copy)]
+#[allow(dead_code)]
+pub(crate) enum PageKind {
+    Url {
+        next: &'static [&'static str],
+    },
+    Cursor {
+        cursor: PageInput,
+        next: &'static [&'static str],
+        results: &'static [&'static str],
+    },
+    Offset {
+        offset: Option<PageInput>,
+        page: Option<PageInput>,
+        limit: Option<PageInput>,
+        results: &'static [&'static str],
+        num_pages: &'static [&'static str],
+    },
+}
+
+/// Marks a [`Call`] to an operation whose results are returned in pages.
+#[derive(Debug, Clone, Copy)]
+pub struct Paginated {
+    #[allow(dead_code)]
+    pub(crate) kind: PageKind,
+}
+
+impl<T: 'static> Call<T, Paginated> {
+    /// Fetches pages on demand, starting with the page this call asks for.
+    /// The options set on this call apply to every page.
+    pub fn pages(self) -> Pager<T> {
+        let initial = (self.prepare)(self.options.server_url.as_deref()).and_then(|(op, builder)| {
+            let request = builder.build().map_err(|err| Error::Validation(err.to_string()))?;
+            Ok(PageState {
+                config: self.config,
+                op,
+                options: self.options,
+                request,
+                next: NextPage::First,
+                kind: self.pagination.kind,
+                read: self.read,
+            })
+        });
+        Pager {
+            pending: Some(Box::pin(async move {
+                match initial {
+                    Ok(state) => state.step().await,
+                    Err(err) => (None, Err(err)),
+                }
+            })),
+        }
+    }
+}
+
+#[derive(Debug)]
+enum NextPage {
+    First,
+    Url { base: reqwest::Url, link: String },
+    Inputs(Vec<(PageInput, serde_json::Value)>),
+    Done,
+}
+
+type PageFuture<T> = std::pin::Pin<Box<dyn std::future::Future<Output = (Option<PageState<T>>, Result<T, Error>)> + Send>>;
+
+/// Fetches the pages of a paginated operation one at a time.
+pub struct Pager<T> {
+    pending: Option<PageFuture<T>>,
+}
+
+struct PageState<T> {
+    config: Arc<SdkConfiguration>,
+    op: OperationContext,
+    options: CallOptions,
+    request: reqwest::Request,
+    next: NextPage,
+    kind: PageKind,
+    read: Read<T>,
+}
+
+impl<T> std::fmt::Debug for Pager<T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Pager")
+            .field("finished", &self.pending.is_none())
+            .finish_non_exhaustive()
+    }
+}
+
+fn page_value<'a>(
+    body: &'a serde_json::Value,
+    path: &[&str],
+) -> Option<&'a serde_json::Value> {
+    if path.is_empty() {
+        return None;
+    }
+    path.iter().try_fold(body, |value, key| value.get(key))
+}
+
+fn page_input(request: &reqwest::Request, input: PageInput) -> Option<i64> {
+    let value = if input.body {
+        let bytes = request.body().and_then(reqwest::Body::as_bytes)?;
+        let body: serde_json::Value = serde_json::from_slice(bytes).ok()?;
+        body.get(input.name).cloned()?
+    } else {
+        let (_, value) = request
+            .url()
+            .query_pairs()
+            .find(|(name, _)| name == input.name)?;
+        serde_json::Value::String(value.into_owned())
+    };
+
+    match value {
+        serde_json::Value::Number(number) => number.as_i64(),
+        serde_json::Value::String(text) => text.parse().ok(),
+        _ => None,
+    }
+}
+
+fn set_page_input(
+    request: &mut reqwest::Request,
+    input: PageInput,
+    value: &serde_json::Value,
+) -> Result<(), Error> {
+    if input.body {
+        let mut body = match request.body().and_then(reqwest::Body::as_bytes) {
+            Some(bytes) => serde_json::from_slice(bytes).map_err(Error::Serialize)?,
+            None => serde_json::Value::Object(Default::default()),
+        };
+        match body.as_object_mut() {
+            Some(fields) => {
+                fields.insert(input.name.to_string(), value.clone());
+            }
+            None => {
+                return Err(Error::Validation(format!(
+                    "the request body must be an object to carry the pagination value {:?}",
+                    input.name
+                )))
+            }
+        }
+        let bytes = serde_json::to_vec(&body).map_err(Error::Serialize)?;
+        request.headers_mut().remove(reqwest::header::CONTENT_LENGTH);
+        request
+            .headers_mut()
+            .entry(reqwest::header::CONTENT_TYPE)
+            .or_insert(reqwest::header::HeaderValue::from_static("application/json"));
+        *request.body_mut() = Some(bytes.into());
+        return Ok(());
+    }
+
+    let text = match value {
+        serde_json::Value::String(text) => text.clone(),
+        other => other.to_string(),
+    };
+    let kept: Vec<(String, String)> = request
+        .url()
+        .query_pairs()
+        .filter(|(name, _)| name != input.name)
+        .map(|(name, value)| (name.into_owned(), value.into_owned()))
+        .collect();
+    request
+        .url_mut()
+        .query_pairs_mut()
+        .clear()
+        .extend_pairs(kept)
+        .append_pair(input.name, &text);
+    Ok(())
+}
+
+impl<T: 'static> Pager<T> {
+    fn poll_page(&mut self, cx: &mut std::task::Context<'_>) -> std::task::Poll<Option<Result<T, Error>>> {
+        let Some(future) = self.pending.as_mut() else {
+            return std::task::Poll::Ready(None);
+        };
+        let (state, result) = std::task::ready!(future.as_mut().poll(cx));
+        self.pending = state.map(|state| Box::pin(state.step()) as PageFuture<T>);
+        std::task::Poll::Ready(Some(result))
+    }
+
+    /// Returns the next page or error, or `None` at the end. A failed fetch
+    /// can be retried by requesting the same page again.
+    pub async fn next(&mut self) -> Option<Result<T, Error>> {
+        std::future::poll_fn(|cx| self.poll_page(cx)).await
+    }
+
+    /// Returns the next page with errors in the outer `Result`.
+    pub async fn next_page(&mut self) -> Result<Option<T>, Error> {
+        self.next().await.transpose()
+    }
+}
+
+#[cfg(feature = "stream")]
+impl<T: 'static> futures_core::Stream for Pager<T> {
+    type Item = Result<T, Error>;
+
+    fn poll_next(self: std::pin::Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> std::task::Poll<Option<Self::Item>> {
+        self.get_mut().poll_page(cx)
+    }
+}
+
+impl<T> PageState<T> {
+    async fn step(mut self) -> (Option<Self>, Result<T, Error>) {
+        let page = self.fetch().await;
+        let next = (!matches!(self.next, NextPage::Done)).then_some(self);
+        (next, page)
+    }
+
+    fn template(&self) -> Result<reqwest::Request, Error> {
+        self.request
+            .try_clone()
+            .ok_or_else(|| {
+                Error::Validation("a request with a streamed body cannot be paginated".to_string())
+            })
+    }
+
+    fn after(&self, sent: &reqwest::Request, response_url: reqwest::Url, body: &serde_json::Value) -> NextPage {
+        let count = |path: &[&str]| {
+            page_value(body, path)
+                .and_then(serde_json::Value::as_array)
+                .map(|items| items.len() as i64)
+        };
+
+        match self.kind {
+            PageKind::Url { next } => page_value(body, next)
+                .and_then(serde_json::Value::as_str)
+                .filter(|url| !url.is_empty())
+                .map_or(NextPage::Done, |link| NextPage::Url { base: response_url, link: link.to_owned() }),
+            PageKind::Cursor {
+                cursor,
+                next,
+                results,
+            } => {
+                if count(results) == Some(0) {
+                    return NextPage::Done;
+                }
+                match page_value(body, next) {
+                    Some(serde_json::Value::String(text)) if text.is_empty() => NextPage::Done,
+                    Some(value @ (serde_json::Value::String(_) | serde_json::Value::Number(_))) => {
+                        NextPage::Inputs(vec![(cursor, value.clone())])
+                    }
+                    _ => NextPage::Done,
+                }
+            }
+            PageKind::Offset {
+                offset,
+                page,
+                limit,
+                results,
+                num_pages,
+            } => {
+                let received = count(results);
+                let limit = limit.and_then(|input| page_input(sent, input));
+                if received == Some(0) {
+                    return NextPage::Done;
+                }
+                if let (Some(received), Some(limit)) = (received, limit) {
+                    if received < limit {
+                        return NextPage::Done;
+                    }
+                }
+
+                let mut inputs = Vec::new();
+                if let Some(input) = page {
+                    let current = page_input(sent, input).unwrap_or(1);
+                    let last = page_value(body, num_pages).and_then(serde_json::Value::as_i64);
+                    if last.is_some_and(|last| current >= last) {
+                        return NextPage::Done;
+                    }
+                    if last.is_none() && received.is_none() {
+                        return NextPage::Done;
+                    }
+                    inputs.push((input, serde_json::Value::from(current.saturating_add(1))));
+                }
+                if let Some(input) = offset {
+                    let step = match received.or(limit) {
+                        Some(step) if step > 0 => step,
+                        _ => return NextPage::Done,
+                    };
+                    let current = page_input(sent, input).unwrap_or(0);
+                    inputs.push((input, serde_json::Value::from(current.saturating_add(step))));
+                }
+
+                if inputs.is_empty() {
+                    NextPage::Done
+                } else {
+                    NextPage::Inputs(inputs)
+                }
+            }
+        }
+    }
+
+    async fn fetch(&mut self) -> Result<T, Error> {
+        let request = match &self.next {
+            NextPage::Done => unreachable!("finished pagers have no pending fetch"),
+            NextPage::First => self.template()?,
+            NextPage::Inputs(inputs) => {
+                let mut request = self.template()?;
+                for (input, value) in inputs {
+                    set_page_input(&mut request, *input, value)?;
+                }
+                request
+            }
+            NextPage::Url { base, link } => {
+                let mut request = self.template()?;
+                let next = base.join(link).map_err(|err| {
+                    Error::Validation(format!("invalid next page URL {link:?}: {err}"))
+                })?;
+                if next.origin() != request.url().origin() {
+                    return Err(Error::Validation(format!(
+                        "the next page URL {link:?} points at a different server than the first page"
+                    )));
+                }
+                *request.url_mut() = next;
+                request
+            }
+        };
+        let sent = request.try_clone().ok_or_else(|| {
+            Error::Validation("a request with a streamed body cannot be paginated".to_string())
+        })?;
+
+        let req = reqwest::RequestBuilder::from_parts(self.config.client.clone(), request);
+        let res = self.config.execute(&self.op, &self.options, req).await?;
+        let response_url = res.url().clone();
+        let mut body = serde_json::Value::Null;
+        let page = (self.read)(res, Some(&mut body)).await?;
+        self.next = self.after(&sent, response_url, &body);
+
+        Ok(page)
+    }
+}
+{{- end }}
+
+{{ .Local.Docs -}}
+#[derive(Debug, Clone)]
+pub struct {{ .Local.TypeName }} {
+    #[allow(dead_code)]
+    config: Arc<SdkConfiguration>,
+}
+
+/// Configures and creates a [`{{ .Local.TypeName }}`].
+#[derive(Default)]
+pub struct {{ .Local.TypeName }}Builder {
+    client: Option<reqwest::Client>,
+    server_url: Option<String>,
+{{- if .Local.HasSecurity }}
+    security: Option<SecuritySource>,
+{{- end }}
+{{- if .Local.HasGlobals }}
+    globals: Globals,
+{{- end }}
+    hooks: Vec<Box<dyn Hook>>,
+    retry_override: Option<Option<RetryConfig>>,
+    timeout: Option<std::time::Duration>,
+}
+
+impl std::fmt::Debug for {{ .Local.TypeName }}Builder {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("{{ .Local.TypeName }}Builder")
+            .field("server_url", &self.server_url)
+            .field("timeout", &self.timeout)
+            .finish_non_exhaustive()
+    }
+}
+
+impl {{ .Local.TypeName }}Builder {
+    /// Uses the given HTTP client instead of a default one.
+    pub fn client(mut self, client: reqwest::Client) -> Self {
+        self.client = Some(client);
+        self
+    }
+
+    /// Overrides the server URL used for every request.
+    pub fn server_url(mut self, server_url: impl Into<String>) -> Self {
+        self.server_url = Some(server_url.into());
+        self
+    }
+{{- if .Local.HasSecurity }}
+
+    /// Sets the credentials sent with every request.
+    pub fn security(mut self, security: {{ .Local.SecurityType }}) -> Self {
+        self.security = Some(SecuritySource::Static(Box::new(security)));
+        self
+    }
+
+    /// Sets an asynchronous callback that supplies the credentials for each
+    /// request, for example to refresh an expiring token. An error it returns
+    /// stops the operation and surfaces as [`Error::Security`].
+    pub fn security_source<F, Fut>(mut self, source: F) -> Self
+    where
+        F: Fn() -> Fut + Send + Sync + 'static,
+        Fut: std::future::Future<
+                Output = Result<{{ .Local.SecurityType }}, Box<dyn std::error::Error + Send + Sync>>,
+            > + Send
+            + 'static,
+    {
+        self.security = Some(SecuritySource::Callback(Arc::new(move || {
+            Box::pin(source()) as SecurityFuture
+        })));
+        self
+    }
+{{- end }}
+{{- range .Local.Globals }}
+
+{{ .Docs }}    pub fn {{ .Setter }}(mut self, {{ .Name }}: {{ .ArgType }}) -> Self {
+        self.globals.{{ .Name }} = Some({{ .Name }}{{ .ArgConvert }});
+        self
+    }
+{{- end }}
+
+    /// Registers a hook that runs for every operation.
+{{- if .Local.HasHookRegistration }}
+    /// It runs after the hooks in `hooks::registration`.
+{{- end }}
+    pub fn hook(mut self, hook: impl Hook + 'static) -> Self {
+        self.hooks.push(Box::new(hook));
+        self
+    }
+
+    /// Uses the given retry behaviour for every operation, replacing the
+    /// behaviour each operation defines.
+    pub fn retry_config(mut self, config: RetryConfig) -> Self {
+        self.retry_override = Some(Some(config));
+        self
+    }
+
+    /// Turns off retries for every operation.
+    pub fn disable_retries(mut self) -> Self {
+        self.retry_override = Some(None);
+        self
+    }
+
+    /// Fails a call that takes longer than the given duration, for every
+    /// operation that does not set its own timeout. The time is counted from
+    /// sending the first attempt until the response body has been read, and
+    /// retries share it.
+    pub fn timeout(mut self, timeout: std::time::Duration) -> Self {
+        self.timeout = Some(timeout);
+        self
+    }
+
+    /// Creates the SDK, or fails when the server URL is not a valid URL.
+    pub fn build(self) -> Result<{{ .Local.TypeName }}, Error> {
+        let mut hooks = Hooks::default();
+{{- if .Local.HasHookRegistration }}
+        crate::hooks::registration::init_hooks(&mut hooks);
+{{- end }}
+        for hook in self.hooks {
+            hooks.register_boxed(hook);
+        }
+
+        let init = hooks.sdk_init(SdkInit {
+            server_url: self.server_url,
+            client: self.client.unwrap_or_default(),
+            sdk_version: SDK_VERSION,
+            gen_version: GEN_VERSION,
+            openapi_doc_version: OPENAPI_DOC_VERSION,
+        });
+{{- if .Local.HasGlobals }}
+        #[allow(unused_mut)]
+        let mut globals = self.globals;
+{{- range .Local.Globals }}
+{{- if .EnvVar }}
+        if globals.{{ .Name }}.is_none() {
+            if let Ok(value) = std::env::var({{ .EnvVar }}) {
+                globals.{{ .Name }} = {{ .EnvParse }};
+            }
+        }
+{{- end }}
+{{- end }}
+{{- end }}
+
+        if let Some(server_url) = &init.server_url {
+            reqwest::Url::parse(server_url).map_err(|err| {
+                Error::Validation(format!("invalid server URL {server_url:?}: {err}"))
+            })?;
+        }
+
+        Ok({{ .Local.TypeName }} {
+            config: Arc::new(SdkConfiguration {
+                client: init.client,
+                server_url: init.server_url,
+{{- if .Local.HasSecurity }}
+{{- if .Local.SecurityEnv }}
+                security: self
+                    .security
+                    .or_else(|| security_from_env().map(|security| SecuritySource::Static(Box::new(security)))),
+{{- else }}
+                security: self.security,
+{{- end }}
+{{- end }}
+{{- if .Local.HasGlobals }}
+                globals,
+{{- end }}
+                hooks,
+                retry_override: self.retry_override,
+                timeout: self.timeout,
+            }),
+        })
+    }
+}
+
+{{ .Local.Impl }}
+{{- range .Local.Groups }}
+{{ if .Gate }}
+{{ .Gate }}
+{{- end }}
+mod {{ .Module }};
+{{- if .Gate }}
+{{ .Gate }}
+{{- end }}
+pub use {{ .Module }}::*;
+{{- end }}
