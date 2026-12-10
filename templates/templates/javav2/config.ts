@@ -619,6 +619,15 @@ function getConfigFields(
       ValidationRegex: /^(left-to-right|populated-fields)$/.source,
       ValidationMessage: '"left-to-right" or "populated-fields" only',
     },
+    laxMode: {
+      Name: "laxMode",
+      Required: false,
+      DefaultValue: "strict",
+      Description:
+        "Controls type coercion when deserializing responses. 'strict' (default) rejects a JSON value whose type differs from the schema. 'lax' coerces scalars where the conversion is unambiguous: boolean fields accept the strings \"true\" and \"false\", numeric fields accept numeric strings and integer fields accept whole-number decimals, and string fields accept any other JSON value as its JSON text. Union members are matched strictly first and only coerced when no member matches.",
+      ValidationRegex: /^(lax|strict)$/.source,
+      ValidationMessage: '"lax" or "strict" only',
+    },
     enableSlf4jLogging: {
       Name: "enableSlf4jLogging",
       Required: false,

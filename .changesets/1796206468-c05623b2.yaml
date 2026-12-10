@@ -1,0 +1,11 @@
+id: 1796206468-c05623b2
+features:
+    - core
+    - unions
+targets:
+    - javav2
+type: feat
+bump: patch
+description: 'add a laxMode option. With laxMode set to lax, response deserialization coerces scalars where the conversion is unambiguous: boolean fields accept the strings "true" and "false", numeric fields accept numeric strings, integer fields accept whole-number decimals, and string fields accept any other JSON value as its JSON text. Union members are matched strictly first and coerced only when no member matches. The default, strict, leaves generated code unchanged.'
+author: AshGodfrey
+date: "2026-12-02"

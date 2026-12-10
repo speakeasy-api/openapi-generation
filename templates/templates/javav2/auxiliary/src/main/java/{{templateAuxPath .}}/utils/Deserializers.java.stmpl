@@ -1,6 +1,9 @@
 package {{templatePackageName}}.utils;
 
 import java.io.IOException;
+{{- if isLaxMode }}
+import java.math.BigDecimal;
+{{- end }}
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
@@ -12,6 +15,9 @@ import com.fasterxml.jackson.core.JsonToken;
 import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.JsonDeserializer;
 import com.fasterxml.jackson.databind.Module;
+{{- if isLaxMode }}
+import com.fasterxml.jackson.databind.ObjectMapper;
+{{- end }}
 import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
 import com.fasterxml.jackson.databind.module.SimpleModule;
 
@@ -42,6 +48,98 @@ public final class Deserializers {
         m.addDeserializer(String.class, Deserializers.STRING_STRICT);
         return m;
     }
+{{- if isLaxMode }}
+
+    public static final String LAX_COERCION = Deserializers.class.getName() + ".laxCoercion";
+
+    private static final int MAX_COERCED_NUMBER_LENGTH = 100;
+
+    public static ObjectMapper enableLaxCoercion(ObjectMapper mapper) {
+        return mapper.setConfig(mapper.getDeserializationConfig().withAttribute(LAX_COERCION, Boolean.TRUE));
+    }
+
+    public static boolean isLaxCoercion(DeserializationContext ctxt) {
+        return Boolean.TRUE.equals(ctxt.getAttribute(LAX_COERCION));
+    }
+
+    private static Boolean coerceBoolean(JsonParser p, DeserializationContext ctxt) throws IOException {
+        if (!isLaxCoercion(ctxt) || p.currentToken() != JsonToken.VALUE_STRING) {
+            return null;
+        }
+        String text = p.getText().trim();
+        if ("true".equalsIgnoreCase(text)) {
+            return Boolean.TRUE;
+        }
+        if ("false".equalsIgnoreCase(text)) {
+            return Boolean.FALSE;
+        }
+        return null;
+    }
+
+    private static BigDecimal coerceDecimal(JsonParser p, DeserializationContext ctxt) throws IOException {
+        if (!isLaxCoercion(ctxt)) {
+            return null;
+        }
+        JsonToken t = p.currentToken();
+        if (t == JsonToken.VALUE_NUMBER_FLOAT) {
+            return p.getDecimalValue();
+        }
+        if (t != JsonToken.VALUE_STRING) {
+            return null;
+        }
+        String text = p.getText().trim();
+        if (text.isEmpty() || text.length() > MAX_COERCED_NUMBER_LENGTH) {
+            return null;
+        }
+        try {
+            return new BigDecimal(text);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static Long coerceIntegral(JsonParser p, DeserializationContext ctxt, long min, long max)
+            throws IOException {
+        BigDecimal d = coerceDecimal(p, ctxt);
+        if (d == null) {
+            return null;
+        }
+        try {
+            long v = d.longValueExact();
+            return v < min || v > max ? null : Long.valueOf(v);
+        } catch (ArithmeticException e) {
+            return null;
+        }
+    }
+
+    private static Double coerceFloating(JsonParser p, DeserializationContext ctxt, boolean singlePrecision)
+            throws IOException {
+        if (p.currentToken() != JsonToken.VALUE_STRING) {
+            return null;
+        }
+        BigDecimal d = coerceDecimal(p, ctxt);
+        if (d == null) {
+            return null;
+        }
+        double v = singlePrecision ? d.floatValue() : d.doubleValue();
+        return Double.isInfinite(v) ? null : Double.valueOf(v);
+    }
+
+    private static String coerceString(JsonParser p, DeserializationContext ctxt) throws IOException {
+        if (!isLaxCoercion(ctxt)) {
+            return null;
+        }
+        JsonToken t = p.currentToken();
+        if (t == JsonToken.VALUE_NUMBER_INT || t == JsonToken.VALUE_NUMBER_FLOAT
+                || t == JsonToken.VALUE_TRUE || t == JsonToken.VALUE_FALSE) {
+            return p.getText();
+        }
+        if (t == JsonToken.START_OBJECT || t == JsonToken.START_ARRAY) {
+            return p.readValueAsTree().toString();
+        }
+        return null;
+    }
+{{- end }}
     
     private static final class StrictBooleanDeserializer extends StdDeserializer<Boolean> {
 
@@ -60,6 +158,12 @@ public final class Deserializers {
             } else if (t == JsonToken.VALUE_FALSE) {
                 return false;
             } else {
+{{- if isLaxMode }}
+                Boolean coerced = coerceBoolean(p, ctxt);
+                if (coerced != null) {
+                    return coerced;
+                }
+{{- end }}
                 return (Boolean) ctxt.handleUnexpectedToken(Boolean.class, p);
             }
         }
@@ -82,6 +186,12 @@ public final class Deserializers {
             } else if (t == JsonToken.VALUE_NUMBER_FLOAT) {
                 return p.getDoubleValue();
             } else {
+{{- if isLaxMode }}
+                Double coerced = coerceFloating(p, ctxt, false);
+                if (coerced != null) {
+                    return coerced;
+                }
+{{- end }}
                 return (Double) ctxt.handleUnexpectedToken(Double.class, p);
             }
         }
@@ -104,6 +214,12 @@ public final class Deserializers {
             } else if (t == JsonToken.VALUE_NUMBER_FLOAT) {
                 return p.getFloatValue();
             } else {
+{{- if isLaxMode }}
+                Double coerced = coerceFloating(p, ctxt, true);
+                if (coerced != null) {
+                    return coerced.floatValue();
+                }
+{{- end }}
                 return (Float) ctxt.handleUnexpectedToken(Float.class, p);
             }
         }
@@ -124,6 +240,12 @@ public final class Deserializers {
             if (t == JsonToken.VALUE_NUMBER_INT) {
                 return p.getIntValue();
             } else {
+{{- if isLaxMode }}
+                Long coerced = coerceIntegral(p, ctxt, Integer.MIN_VALUE, Integer.MAX_VALUE);
+                if (coerced != null) {
+                    return coerced.intValue();
+                }
+{{- end }}
                 return (Integer) ctxt.handleUnexpectedToken(Integer.class, p);
             }
         }
@@ -167,6 +289,12 @@ public final class Deserializers {
             if (t == JsonToken.VALUE_NUMBER_INT) {
                 return p.getLongValue();
             } else {
+{{- if isLaxMode }}
+                Long coerced = coerceIntegral(p, ctxt, Long.MIN_VALUE, Long.MAX_VALUE);
+                if (coerced != null) {
+                    return coerced;
+                }
+{{- end }}
                 return (Long) ctxt.handleUnexpectedToken(Long.class, p);
             }
         }
@@ -210,6 +338,12 @@ public final class Deserializers {
             if (t == JsonToken.VALUE_NUMBER_INT) {
                 return p.getShortValue();
             } else {
+{{- if isLaxMode }}
+                Long coerced = coerceIntegral(p, ctxt, Short.MIN_VALUE, Short.MAX_VALUE);
+                if (coerced != null) {
+                    return coerced.shortValue();
+                }
+{{- end }}
                 return (Short) ctxt.handleUnexpectedToken(Short.class, p);
             }
         }
@@ -230,6 +364,12 @@ public final class Deserializers {
             if (t == JsonToken.VALUE_STRING) {
                 return p.getText();
             } else {
+{{- if isLaxMode }}
+                String coerced = coerceString(p, ctxt);
+                if (coerced != null) {
+                    return coerced;
+                }
+{{- end }}
                 return (String) ctxt.handleUnexpectedToken(String.class, p);
             }
         }

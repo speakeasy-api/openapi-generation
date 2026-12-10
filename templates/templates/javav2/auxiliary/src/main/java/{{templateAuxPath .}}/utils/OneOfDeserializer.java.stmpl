@@ -69,11 +69,20 @@ public class OneOfDeserializer<T> extends StdDeserializer<T> {
     @Override
     public T deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
         TreeNode tree = p.getCodec().readTree(p);
+{{- if isLaxMode }}
+        return deserializeOneOf(mapper, tree, typeReferences, cls, false, Deserializers.isLaxCoercion(ctxt));
+{{- else }}
         return deserializeOneOf(mapper, tree, typeReferences, cls);
+{{- end }}
     }
 
     private static <T> T deserializeOneOf(ObjectMapper mapper, TreeNode tree,
+{{- if isLaxMode }}
+            List<TypeReferenceWithShape> typeReferences, Class<T> cls, boolean lax, boolean laxFallback)
+            throws JsonProcessingException {
+{{- else }}
             List<TypeReferenceWithShape> typeReferences, Class<T> cls) throws JsonProcessingException {
+{{- end }}
         // TODO don't have to generate json because can use tree.traverse to get a
         // parser to read value, perf advantage and can stop plugging in ObjectMapper
         String json = mapper.writeValueAsString(tree);
@@ -84,8 +93,13 @@ public class OneOfDeserializer<T> extends StdDeserializer<T> {
             try {
                 JavaType jt = Utils.convertToShape(mapper.getTypeFactory(), c.typeReference(), c.shape());
                 // Jackson very permissive with readValue so we will tighten things up a bit
+{{- if isLaxMode }}
+                if (lax || matchPossible(jt, json)) {
+                    Object o = mapper.readerFor(jt).withAttribute(Deserializers.LAX_COERCION, lax).readValue(json);
+{{- else }}
                 if (matchPossible(jt, json)) {
                     Object o = mapper.readValue(json, jt);
+{{- end }}
                     o = Utils.convertToShapeInverse(o, c.shape(), jt);
                     @SuppressWarnings("unchecked")
                     TypedObject typed = TypedObject.of(o, c.shape(), (TypeReference<Object>) c.typeReference());
@@ -121,6 +135,12 @@ public class OneOfDeserializer<T> extends StdDeserializer<T> {
         if (matches.size() > 1) {
             // return first match
             return matches.get(0).value;
+        }
+{{- end }}
+{{- if isLaxMode }}
+
+        if (!lax && laxFallback) {
+            return deserializeOneOf(mapper, tree, typeReferences, cls, true, false);
         }
 {{- end }}
         
