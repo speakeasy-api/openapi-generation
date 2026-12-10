@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.971.1] - 2026-12-10
+### :wrench: Chores
+- [`26a5630`](https://github.com/speakeasy-api/openapi-generation/commit/26a563042ba9fdbb4c94b518e99708d9a4628ae1) - improve test parity across SDKs ([#272](https://github.com/speakeasy-api/openapi-generation/pull/272)) *(commit by [@AshGodfrey](https://github.com/AshGodfrey))*
+
+
 ## [v2.971.0] - 2026-12-10
 ### :bee: New Features
 - [`9036b08`](https://github.com/speakeasy-api/openapi-generation/commit/9036b0838a8cae2fea98fc65001ca38e61423eba) - **all**: generate file types for binary contentMediaType strings ([#261](https://github.com/speakeasy-api/openapi-generation/pull/261)) *(commit by [@AshGodfrey](https://github.com/AshGodfrey))*
@@ -21332,3 +21337,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [v2.970.4]: https://github.com/speakeasy-api/openapi-generation/compare/v2.970.3...v2.970.4
 [v2.970.5]: https://github.com/speakeasy-api/openapi-generation/compare/v2.970.4...v2.970.5
 [v2.971.0]: https://github.com/speakeasy-api/openapi-generation/compare/v2.970.5...v2.971.0
+[v2.971.1]: https://github.com/speakeasy-api/openapi-generation/compare/v2.971.0...v2.971.1
