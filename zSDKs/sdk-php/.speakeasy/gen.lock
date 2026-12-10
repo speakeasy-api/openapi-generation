@@ -35,7 +35,7 @@ features:
     oauth2ClientCredentials: 1.1.7
     pagination: 0.1.5
     responseFormat: 0.1.0
-    retries: 0.1.4
+    retries: 0.1.5
     serverIDs: 2.81.1
     unions: 0.1.12
     webhooks: 1.0.0

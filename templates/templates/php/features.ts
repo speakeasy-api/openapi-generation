@@ -38,7 +38,7 @@ const supportedFeatures = {
   urlBasedPagination: "0.1.0",
   oauth2ClientCredentials: "1.1.7",
   additionalDependencies: "0.1.0",
-  retries: "0.1.4",
+  retries: "0.1.5",
   sliceUnions: "0.1.0",
   additionalProperties: "0.1.1",
   deepObjectParams: "0.1.0",
