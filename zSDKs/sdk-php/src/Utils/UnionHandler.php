@@ -331,8 +331,8 @@ final class UnionHandler implements SubscribingHandlerInterface
     private function deserializeOpenEnumUnion(mixed $data, array $type, DeserializationContext $context): mixed
     {
         $hasOpenEnum = $this->hasOpenEnum($type);
+        $acceptsUnknown = false;
         if ($hasOpenEnum && (is_string($data) || is_int($data))) {
-            $acceptsUnknown = false;
             foreach ($type['params'] as $member) {
                 if (($member['backingType'] ?? null) !== get_debug_type($data)) {
                     continue;
@@ -343,9 +343,6 @@ final class UnionHandler implements SubscribingHandlerInterface
                     return $known;
                 }
                 $acceptsUnknown = $acceptsUnknown || $member['open'];
-            }
-            if ($acceptsUnknown) {
-                return UnionMatchContext::unrecognized($data, $context);
             }
         }
 
@@ -370,6 +367,9 @@ final class UnionHandler implements SubscribingHandlerInterface
                 }
             }
             if ($hasOpenEnum && $possibleType['name'] === 'enum') {
+                continue;
+            }
+            if ($acceptsUnknown && ($possibleType['name'] === 'array' || $this->isPrimitiveType($typeToTry))) {
                 continue;
             }
             if ($hasOpenEnum && $this->isPrimitiveType($typeToTry) && ! $this->matchesWireType($data, $typeToTry)) {
@@ -412,6 +412,9 @@ final class UnionHandler implements SubscribingHandlerInterface
 
                 continue;
             }
+        }
+        if ($acceptsUnknown) {
+            return UnionMatchContext::unrecognized($data, $context);
         }
         if ($fewestUnknown !== PHP_INT_MAX) {
             if ($context instanceof UnionMatchContext) {

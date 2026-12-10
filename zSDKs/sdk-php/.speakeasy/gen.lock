@@ -5,8 +5,8 @@ management:
   docVersion: 0.1.0
   speakeasyVersion: internal
   generationVersion: internal
-  releaseVersion: 0.1.0
-  configChecksum: 03c03d2d23b138d5f5f078ee85d1b52b
+  releaseVersion: 0.0.1
+  configChecksum: c90863008f0932498a48591c0dc864a0
 features:
   php:
     additionalProperties: 0.1.1
@@ -844,7 +844,7 @@ trackedFiles:
   src/SDKBuilder.php:
     last_write_checksum: sha1:fa5ab1af0c415d695fc2d245b23c046fe82a13e1
   src/SDKConfiguration.php:
-    last_write_checksum: sha1:d4becb3406bf09139e287c84879e8fabccc2b55b
+    last_write_checksum: sha1:f4bc184a2157951d5f1665320c9d8cd6f8c92844
   src/SDKException.php:
     last_write_checksum: sha1:97814bc4538ec1398a546f11d8f7183617efe5a6
   src/Security.php:
@@ -1014,7 +1014,7 @@ trackedFiles:
   src/Utils/SpeakeasyMetadata.php:
     last_write_checksum: sha1:2589987f8d12f35ddd430503c0803806c1e639e0
   src/Utils/UnionHandler.php:
-    last_write_checksum: sha1:5d0a6e82222e50664483816c02c8cb940c659093
+    last_write_checksum: sha1:db35274993b8ff35d8ad6e254d809606ccab4e96
   src/Utils/UnionMatchContext.php:
     last_write_checksum: sha1:0c5376211d8a7e0492b4fca8b5968f46147e0637
   src/Utils/Utils.php:

@@ -73,6 +73,10 @@ final class OpenEnumsAdditionalTest extends TestCase
         $values = $serializer->deserialize($json, $type, 'json');
         self::assertSame(['values' => [Shared\Color::Red, 'purple', null, Shared\Icon::Tick, '']], $values);
         self::assertSame($json, $serializer->serialize($values, 'json', null, $type));
+        $dated = Shared\Color::class.'|\DateTime';
+        self::assertEquals(new \DateTime('2024-01-02T03:04:05Z'), $serializer->deserialize('"2024-01-02T03:04:05Z"', $dated, 'json'));
+        self::assertSame(Shared\Color::Red, $serializer->deserialize('"red"', $dated, 'json'));
+        self::assertSame('purple', $serializer->deserialize('"purple"', $dated, 'json'));
     }
 
     public function testResponseDefaultsAndExplicitOverrides(): void
