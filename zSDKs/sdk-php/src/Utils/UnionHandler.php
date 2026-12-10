@@ -66,7 +66,7 @@ final class UnionHandler implements SubscribingHandlerInterface
         array $type,
         SerializationContext $context
     ): mixed {
-        if (is_array($data)) {
+        if (is_array($data) && $this->hasOpenEnum($type, true)) {
             if ($data === []) {
                 return [];
             }
@@ -89,7 +89,15 @@ final class UnionHandler implements SubscribingHandlerInterface
         if ($this->isPrimitiveType(gettype($data))) {
             return $this->matchSimpleType($data, $type, $context);
         } else {
-            if ($this->paramsLookLikeUnionDiscriminator($type)) {
+            if (is_array($data) && ! empty($data)) {
+                if (array_is_list($data)) {
+                    return $this->matchArrayType($data, $type, $context);
+                } else {
+                    return $this->matchAssociativeArrayType($data, $type, $context);
+                }
+            } elseif (is_array($data)) {
+                $resolvedType = ['name' => 'array', 'params' => []];
+            } elseif ($this->paramsLookLikeUnionDiscriminator($type)) {
                 $resolvedType = ['name' => get_class($data), 'params' => []];
             } else {
                 $resolvedType = null;
@@ -184,6 +192,85 @@ final class UnionHandler implements SubscribingHandlerInterface
         }
 
         return null;
+    }
+
+    /**
+     * @param  mixed  $data
+     * @param  array<string, mixed>  $type
+     * @param  Context  $context
+     */
+    private function matchArrayType(mixed $data, array $type, Context $context): mixed
+    {
+        $dataType = gettype($data[0]);
+        if ($dataType === 'object') {
+            $dataType = get_class($data[0]);
+        }
+
+        foreach ($type['params'] as $possibleType) {
+            $isNotArray = $possibleType['name'] != 'array';
+            $isNotListArray = $possibleType['name'] == 'array' && count($possibleType['params']) > 1 && $possibleType['params'][0]['name'] != 'integer';
+
+            if ($isNotArray || $isNotListArray) {
+                continue;
+            } else {
+                if (count($possibleType['params']) == 2) {
+                    $possibleValueType = $possibleType['params'][1];
+                } else {
+                    $possibleValueType = $possibleType['params'][0];
+                }
+                $isMatchingEnum = $possibleValueType['name'] == 'enum' && $possibleValueType['params'][0]['name'] == $dataType;
+                if ($possibleValueType['name'] == 'mixed' || $possibleValueType['name'] == $dataType || $isMatchingEnum) {
+                    return $context->getNavigator()->accept($data, $possibleType);
+                }
+            }
+        }
+
+        $resolvedType = [
+            'name' => 'array',
+            'params' => [],
+        ];
+
+        return $context->getNavigator()->accept($data, $resolvedType);
+    }
+
+    /**
+     * @param  mixed  $data
+     * @param  array<string, mixed>  $type
+     * @param  Context  $context
+     */
+    private function matchAssociativeArrayType(mixed $data, array $type, Context $context): mixed
+    {
+        $keyType = gettype(array_key_first($data));
+        $value = $data[array_key_first($data)];
+        $valueType = gettype($value);
+        foreach ($type['params'] as $possibleType) {
+            $isNotArray = $possibleType['name'] != 'array';
+            $isNotAssociativeArray = $possibleType['name'] == 'array' && (count($possibleType['params']) < 2 || $possibleType['params'][0]['name'] != 'string');
+
+            if ($isNotArray || $isNotAssociativeArray) {
+                continue;
+            } else {
+                $possibleValueType = $possibleType['params'][1];
+
+                if ($valueType == 'object') {
+                    $valueType = get_class($value);
+                }
+                $isMatchingEnum = $possibleValueType['name'] == 'enum' && $possibleValueType['params'][0]['name'] == $valueType;
+                if ($possibleValueType['name'] == 'mixed' || $possibleValueType['name'] == $valueType || $isMatchingEnum) {
+                    return $context->getNavigator()->accept($data, $possibleType);
+                }
+            }
+        }
+
+        $resolvedType = [
+            'name' => 'array',
+            'params' => [
+                ['name' => $keyType, 'params' => []],
+                ['name' => $valueType, 'params' => []],
+            ],
+        ];
+
+        return $context->getNavigator()->accept($data, $resolvedType);
     }
 
     /**
@@ -358,10 +445,13 @@ final class UnionHandler implements SubscribingHandlerInterface
     }
 
     /** @param array<string, mixed> $type */
-    private function hasOpenEnum(array $type): bool
+    private function hasOpenEnum(array $type, bool $includeCollections = false): bool
     {
         foreach ($type['params'] as $member) {
             if ($member['open'] ?? false) {
+                return true;
+            }
+            if ($includeCollections && in_array($member['name'] ?? null, ['array', 'union'], true) && $this->hasOpenEnum($member, true)) {
                 return true;
             }
         }

@@ -1014,7 +1014,7 @@ trackedFiles:
   src/Utils/SpeakeasyMetadata.php:
     last_write_checksum: sha1:2589987f8d12f35ddd430503c0803806c1e639e0
   src/Utils/UnionHandler.php:
-    last_write_checksum: sha1:be1e9146ebd74eadaa1773706d1fb048354d05bc
+    last_write_checksum: sha1:4ba561a8b475474c09b4186a01652982ca7b14a5
   src/Utils/UnionMatchContext.php:
     last_write_checksum: sha1:0c5376211d8a7e0492b4fca8b5968f46147e0637
   src/Utils/Utils.php:

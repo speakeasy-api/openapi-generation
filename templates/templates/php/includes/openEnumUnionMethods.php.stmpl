@@ -99,10 +99,13 @@
     }
 
     /** @param array<string, mixed> $type */
-    private function hasOpenEnum(array $type): bool
+    private function hasOpenEnum(array $type, bool $includeCollections = false): bool
     {
         foreach ($type['params'] as $member) {
             if ($member['open'] ?? false) {
+                return true;
+            }
+            if ($includeCollections && in_array($member['name'] ?? null, ['array', 'union'], true) && $this->hasOpenEnum($member, true)) {
                 return true;
             }
         }

@@ -61,7 +61,7 @@ final class UnionHandler implements SubscribingHandlerInterface
         SerializationContext $context
     ): mixed {
         {{- if .Global.Config.EnableOpenEnums}}
-        if (is_array($data)) {
+        if (is_array($data) && $this->hasOpenEnum($type, true)) {
             if ($data === []) {
                 return [];
             }
@@ -85,9 +85,6 @@ final class UnionHandler implements SubscribingHandlerInterface
         if ($this->isPrimitiveType(gettype($data))) {
             return $this->matchSimpleType($data, $type, $context);
         } else {
-            {{- if .Global.Config.EnableOpenEnums}}
-            if ($this->paramsLookLikeUnionDiscriminator($type)) {
-            {{- else}}
             if (is_array($data) && ! empty($data)) {
                 if (array_is_list($data)) {
                     return $this->matchArrayType($data, $type, $context);
@@ -97,7 +94,6 @@ final class UnionHandler implements SubscribingHandlerInterface
             } elseif (is_array($data)) {
                 $resolvedType = ['name' => 'array', 'params' => []];
             } elseif ($this->paramsLookLikeUnionDiscriminator($type)) {
-            {{- end}}
                 $resolvedType = ['name' => get_class($data), 'params' => []];
             } else {
                 $resolvedType = null;
@@ -241,8 +237,6 @@ final class UnionHandler implements SubscribingHandlerInterface
         return null;
     }
 
-    {{- if not .Global.Config.EnableOpenEnums}}
-
     /**
      * @param  mixed  $data
      * @param  array<string, mixed>  $type
@@ -276,7 +270,7 @@ final class UnionHandler implements SubscribingHandlerInterface
 
         $resolvedType = [
             'name' => 'array',
-            'params' => ['name' => $dataType, 'params' => []],
+            'params' => {{if .Global.Config.EnableOpenEnums}}[]{{else}}['name' => $dataType, 'params' => []]{{end}},
         ];
 
         return $context->getNavigator()->accept($data, $resolvedType);
@@ -321,7 +315,6 @@ final class UnionHandler implements SubscribingHandlerInterface
 
         return $context->getNavigator()->accept($data, $resolvedType);
     }
-    {{- end}}
 
     /**
      * @param  string  $type
