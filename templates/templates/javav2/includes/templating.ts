@@ -837,6 +837,17 @@ function hasLaxZeroDefault(field: FieldDef): boolean {
 
 registerTemplateFunc("hasLaxZeroDefault", hasLaxZeroDefault);
 
+function hasLaxStringNumberShape(field: FieldDef): boolean {
+  const typ = field.Type.Type.toString();
+  return (
+    isLaxMode() &&
+    (typ == "decimal" || typ == "bigint") &&
+    field.Type.Format == "string"
+  );
+}
+
+registerTemplateFunc("hasLaxStringNumberShape", hasLaxStringNumberShape);
+
 function templateConstructorParams(
   fields: FieldDef[],
   {

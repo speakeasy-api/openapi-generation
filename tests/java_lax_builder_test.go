@@ -32,13 +32,14 @@ components:
   schemas:
     Wide:
       type: object
-      required: [label, nullableText]
+      required: [label, nullableText, amount]
       properties:
         label: {type: string}
         nullableText: {type: string, nullable: true}
+        amount: {type: string, format: bigint}
 `)
 	// 251 constructor parameters switch Jackson to the generated builder.
-	for i := 0; i < 249; i++ {
+	for i := 0; i < 248; i++ {
 		fmt.Fprintf(&spec, "        field%d: {type: string}\n", i)
 	}
 	for _, nullFriendly := range []bool{true, false} {
@@ -71,7 +72,8 @@ java:
 			model, err := os.ReadFile(models[0])
 			require.NoError(t, err)
 			require.Regexp(t, `@Deserializers\.ZeroDefault\s+@JsonProperty\("label"\)\s+public Builder label\(`, string(model))
-			require.Equal(t, 1, strings.Count(string(model), "@Deserializers.ZeroDefault"))
+			require.Regexp(t, `@Deserializers\.ZeroDefault\s+@JsonFormat\(shape = JsonFormat\.Shape\.STRING\)\s+@JsonProperty\("amount"\)\s+public Builder amount\(`, string(model))
+			require.Equal(t, 2, strings.Count(string(model), "@Deserializers.ZeroDefault"))
 		})
 	}
 }

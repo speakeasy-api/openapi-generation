@@ -89,8 +89,8 @@ public final class Deserializers {
         m.addDeserializer(long.class, new PrimitiveDeserializer<>(long.class, LONG_STRICT));
         m.addDeserializer(float.class, new PrimitiveDeserializer<>(float.class, FLOAT_STRICT));
         m.addDeserializer(double.class, new PrimitiveDeserializer<>(double.class, DOUBLE_STRICT));
-        m.addDeserializer(BigInteger.class, new ArbitraryPrecisionDeserializer<>(BigInteger.class, false));
-        m.addDeserializer(BigDecimal.class, new ArbitraryPrecisionDeserializer<>(BigDecimal.class, false));
+        m.addDeserializer(BigInteger.class, new ArbitraryPrecisionDeserializer<>(BigInteger.class, false, false));
+        m.addDeserializer(BigDecimal.class, new ArbitraryPrecisionDeserializer<>(BigDecimal.class, false, false));
         m.setDeserializerModifier(new LaxRequiredPropertyModifier());
 {{- end }}
         return m;
@@ -103,8 +103,8 @@ public final class Deserializers {
     @Target({ElementType.PARAMETER, ElementType.METHOD})
     public @interface ZeroDefault {}
 
-    static final JsonDeserializer<BigInteger> STRING_BIG_INTEGER = new ArbitraryPrecisionDeserializer<>(BigInteger.class, true);
-    static final JsonDeserializer<BigDecimal> STRING_BIG_DECIMAL = new ArbitraryPrecisionDeserializer<>(BigDecimal.class, true);
+    static final JsonDeserializer<BigInteger> STRING_BIG_INTEGER = new ArbitraryPrecisionDeserializer<>(BigInteger.class, true, false);
+    static final JsonDeserializer<BigDecimal> STRING_BIG_DECIMAL = new ArbitraryPrecisionDeserializer<>(BigDecimal.class, true, false);
 
     private static final int MAX_COERCED_NUMBER_LENGTH = 100;
     private static final int MAX_ARBITRARY_PRECISION_LENGTH = 1000;
@@ -239,25 +239,39 @@ public final class Deserializers {
         private static final long serialVersionUID = 1L;
         private final Class<T> type;
         private final boolean stringShape;
+        private final boolean anyShape;
 
-        ArbitraryPrecisionDeserializer(Class<T> type, boolean stringShape) {
+        ArbitraryPrecisionDeserializer(Class<T> type, boolean stringShape, boolean anyShape) {
             super(type);
             this.type = type;
             this.stringShape = stringShape;
+            this.anyShape = anyShape;
         }
 
         @Override
         public JsonDeserializer<?> createContextual(DeserializationContext ctxt, BeanProperty property) {
             JsonFormat.Value format = findFormatOverrides(ctxt, property, type);
             boolean asString = format != null && format.getShape() == JsonFormat.Shape.STRING;
-            return asString == stringShape ? this : new ArbitraryPrecisionDeserializer<>(type, asString);
+            boolean any = !asString && property != null && isContainer(property.getType());
+            return asString == stringShape && any == anyShape
+                    ? this
+                    : new ArbitraryPrecisionDeserializer<>(type, asString, any);
+        }
+
+        // Elements inherit the container property, which carries no format for them.
+        private static boolean isContainer(JavaType propertyType) {
+            JavaType t = propertyType;
+            while (t.isReferenceType()) {
+                t = t.getReferencedType();
+            }
+            return t.isContainerType();
         }
 
         @Override
         public T deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
             boolean lax = isLaxCoercion(ctxt);
             boolean text = p.hasToken(JsonToken.VALUE_STRING);
-            if ((!lax && text != stringShape) || (!text && !p.currentToken().isNumeric())) {
+            if ((!lax && !anyShape && text != stringShape) || (!text && !p.currentToken().isNumeric())) {
                 return type.cast(ctxt.handleUnexpectedToken(type, p));
             }
             if (text) {
@@ -270,8 +284,8 @@ public final class Deserializers {
                         return type.cast(new BigInteger(value));
                     }
                     T result = convert(new BigDecimal(value));
-                    if (!stringShape || (type == BigInteger.class
-                            && (value.indexOf('.') >= 0 || value.indexOf('e') >= 0 || value.indexOf('E') >= 0))) {
+                    if (!anyShape && (!stringShape || (type == BigInteger.class
+                            && (value.indexOf('.') >= 0 || value.indexOf('e') >= 0 || value.indexOf('E') >= 0)))) {
                         Coercions.add(ctxt, 1);
                     }
                     return result;

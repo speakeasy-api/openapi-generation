@@ -26,6 +26,9 @@
         {{- if hasLaxZeroDefault $field}}
         @{{javaImportLocal "utils.Deserializers"}}.ZeroDefault
         {{- end}}
+        {{- if hasLaxStringNumberShape $field}}
+        @{{javaImport "com.fasterxml.jackson.annotation.JsonFormat"}}(shape = {{javaImport "com.fasterxml.jackson.annotation.JsonFormat"}}.Shape.STRING)
+        {{- end}}
         @{{javaImport "com.fasterxml.jackson.annotation.JsonProperty"}}("{{propertyName $field}}")
         {{- end}}
         public Builder {{sanitizeFieldName $field.Name}}({{javaImport $setter.paramType}} {{sanitizeFieldName $field.Name}}) {

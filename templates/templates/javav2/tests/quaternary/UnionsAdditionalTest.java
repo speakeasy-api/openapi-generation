@@ -28,6 +28,8 @@ import org.openapis.quaternary.openapi.models.operations.UnionBigIntStrDecimalRe
 import org.openapis.quaternary.openapi.models.shared.ArrObjValue;
 import org.openapis.quaternary.openapi.models.shared.BooleanSerializationTest;
 import org.openapis.quaternary.openapi.models.shared.Car;
+import org.openapis.quaternary.openapi.models.shared.ComplexNumberArrays;
+import org.openapis.quaternary.openapi.models.shared.ComplexNumberMaps;
 import org.openapis.quaternary.openapi.models.shared.ComplexNumberTypes;
 import org.openapis.quaternary.openapi.models.shared.ImplicitConversionStringOrInteger;
 import org.openapis.quaternary.openapi.models.shared.ObjectWithNullableInteger;
@@ -52,6 +54,7 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -282,6 +285,21 @@ public class UnionsAdditionalTest {
                 .withAttribute(Deserializers.LAX_COERCION, false).readValue(wire);
         assertEquals(new BigInteger(digits), strict.bigintStr());
         assertEquals(new BigDecimal(decimal), strict.decimalStr());
+    }
+
+    @Test
+    void optOutAcceptsStringFormattedNumbersInsideCollections() throws Exception {
+        String digits = "12345678901234567890123456789";
+        ComplexNumberArrays arrays = mapper.readerFor(ComplexNumberArrays.class)
+                .withAttribute(Deserializers.LAX_COERCION, false)
+                .readValue("{\"bigIntStrArray\":[\"" + digits + "\"],\"decimalStrArray\":[\"1.5\"]}");
+        assertEquals(List.of(new BigInteger(digits)), arrays.bigIntStrArray());
+        assertEquals(List.of(new BigDecimal("1.5")), arrays.decimalStrArray());
+        ComplexNumberMaps maps = mapper.readerFor(ComplexNumberMaps.class)
+                .withAttribute(Deserializers.LAX_COERCION, false)
+                .readValue("{\"bigintStrMap\":{\"a\":\"" + digits + "\"},\"decimalStrMap\":{\"a\":\"1.5\"}}");
+        assertEquals(Map.of("a", new BigInteger(digits)), maps.bigintStrMap());
+        assertEquals(Map.of("a", new BigDecimal("1.5")), maps.decimalStrMap());
     }
 
     @Test
