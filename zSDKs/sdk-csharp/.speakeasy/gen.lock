@@ -1502,7 +1502,7 @@ trackedFiles:
   src/Speakeasy/OpenAPI/Utils/SpeakeasyMetadata.cs:
     last_write_checksum: sha1:e85a1be39ab88a6265476bd9d690cc2cc183f7cb
   src/Speakeasy/OpenAPI/Utils/Sse/EventStream.cs:
-    last_write_checksum: sha1:1faf49120773394da515c6ed8c23ebb876fee104
+    last_write_checksum: sha1:cc6619047203d2de54fe8055be1e80d6ed5f24a3
   src/Speakeasy/OpenAPI/Utils/Sse/SseEvent.cs:
     last_write_checksum: sha1:6d9d3631df01cd198293ae132607e9632e6d9880
   src/Speakeasy/OpenAPI/Utils/Sse/SseParseException.cs:
