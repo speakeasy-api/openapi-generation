@@ -14,6 +14,9 @@ generation:
 csharp:
   fixFlags:
     spreadAdditionalProperties: true
+    parseDecimalStringsInvariant: true
+    skipAfterSuccessHookOnError: true
+    errorOnStreamEndBeforeSentinel: true
   inferUnionDiscriminators: true
   version: 0.0.1
   clientServerStatusCodesAsErrors: true

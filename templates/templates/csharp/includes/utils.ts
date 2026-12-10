@@ -15,6 +15,15 @@ function isPointerType(typeDef: TypeDef): boolean {
 
 registerTemplateFunc("isPointerType", isPointerType);
 
+// @ts-ignore
+function errorOnStreamEndBeforeSentinel(): boolean {
+  return !!context.Global.Config.FixFlags?.["errorOnStreamEndBeforeSentinel"];
+}
+registerTemplateFunc(
+  "errorOnStreamEndBeforeSentinel",
+  errorOnStreamEndBeforeSentinel,
+);
+
 function getResponseUnionName(
   unionType: TypeDef,
   content: ResponseBodyContent,

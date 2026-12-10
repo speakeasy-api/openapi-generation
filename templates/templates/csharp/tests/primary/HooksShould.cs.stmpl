@@ -1,13 +1,17 @@
 using Xunit;
 using Openapi;
 using Openapi.Hooks;
+using Openapi.Models.Errors;
 using Openapi.Models.Shared;
 using Openapi.Models.Operations;
+using Openapi.Utils;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Net;
+using System.Net.Http;
 
 public class HooksShould
 {
@@ -187,5 +191,70 @@ public class HooksShould
         // Unknown values
         var ex = Assert.Throws<Exception>(() => OAuth2ScopeExtension.ToEnum("unknown"));
         Assert.Equal("Unknown value unknown for enum OAuth2Scope", ex.Message);
+    }
+
+    private sealed class SendFailure : Exception {}
+
+    private sealed class FailingClient : IDefaultHttpClient
+    {
+        public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken? cancellationToken = null)
+        {
+            throw new SendFailure();
+        }
+
+        public Task<HttpRequestMessage> CloneAsync(HttpRequestMessage request)
+        {
+            return Task.FromResult(request);
+        }
+    }
+
+    private sealed class HookRecorder : IAfterSuccessHook, IAfterErrorHook
+    {
+        public List<HttpStatusCode> SuccessStatusCodes { get; } = new List<HttpStatusCode>();
+        public int ErrorCalls { get; private set; }
+
+        public Task<HttpResponseMessage> AfterSuccessAsync(AfterSuccessContext hookCtx, HttpResponseMessage response)
+        {
+            SuccessStatusCodes.Add(response.StatusCode);
+            return Task.FromResult(response);
+        }
+
+        public Task<(HttpResponseMessage, Exception)> AfterErrorAsync(AfterErrorContext hookCtx, HttpResponseMessage response, Exception error)
+        {
+            ErrorCalls++;
+            if (error is SendFailure)
+            {
+                return Task.FromResult<(HttpResponseMessage, Exception)>((new HttpResponseMessage(HttpStatusCode.OK), null));
+            }
+            return Task.FromResult((response, error));
+        }
+    }
+
+    private static async Task<HookRecorder> RecordHooks(Func<SDK, Task> call, IDefaultHttpClient client = null)
+    {
+        var recorder = new HookRecorder();
+        var sdk = new SDK(serverUrl: Helpers.HttpBinUrl, client: client);
+        sdk.SDKConfiguration.Hooks.RegisterAfterSuccessHook(recorder);
+        sdk.SDKConfiguration.Hooks.RegisterAfterErrorHook(recorder);
+        await call(sdk);
+        return recorder;
+    }
+
+    [Fact]
+    public async Task TestAfterSuccessHookOnErrorPaths()
+    {
+        var errorStatus = await RecordHooks(sdk => Assert.ThrowsAsync<APIException>(() => sdk.Errors.StatusGetXSpeakeasyErrorsAsync(400)));
+        var errorStatusReplacedWithOkByTestHook = await RecordHooks(sdk => sdk.Errors.StatusGetDefaultErrorAsync(418));
+        var sendFailureReplacedWithOk = await RecordHooks(sdk => sdk.Errors.StatusGetXSpeakeasyErrorsAsync(200), new FailingClient());
+        var success = await RecordHooks(sdk => sdk.Errors.StatusGetXSpeakeasyErrorsAsync(200));
+
+        Assert.Equal(1, errorStatus.ErrorCalls);
+        Assert.Equal(1, errorStatusReplacedWithOkByTestHook.ErrorCalls);
+        Assert.Equal(1, sendFailureReplacedWithOk.ErrorCalls);
+        Assert.Equal(0, success.ErrorCalls);
+        Assert.Equal(new[] { HttpStatusCode.OK }, success.SuccessStatusCodes);
+        Assert.Empty(errorStatus.SuccessStatusCodes);
+        Assert.Empty(errorStatusReplacedWithOkByTestHook.SuccessStatusCodes);
+        Assert.Empty(sendFailureReplacedWithOk.SuccessStatusCodes);
     }
 }

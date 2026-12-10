@@ -214,7 +214,7 @@ public class ErrorsShould
 
         var sdk = new SDK(serverUrl: Helpers.HttpBinUrl);
 
-        // An AfterSuccess hook was added to Hooks/TestHook.cs to set the response body to a
+        // An AfterError hook was added to Hooks/TestHook.cs to set the response body to a
         // malformed json, which causes ResponseBodyDeserializer.Deserialize to throw.
         var ex = await Assert.ThrowsAsync<ResponseValidationException>(
             () => sdk.Errors.StatusGetXSpeakeasyErrorsAsync(418)

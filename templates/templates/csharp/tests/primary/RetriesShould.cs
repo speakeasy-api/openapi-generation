@@ -110,6 +110,141 @@ public class RetriesShould
         }
     }
 
+    [Theory]
+    [InlineData(RetryConfig.RetryStrategy.BACKOFF)]
+    [InlineData(RetryConfig.RetryStrategy.ATTEMPT_COUNT_BACKOFF)]
+    public async Task RetriesDisposeRetriedResponses(RetryConfig.RetryStrategy strategy)
+    {
+        var client = new DisposalTrackingRetryClient(failures: 2);
+        var sdk = new SDK(serverUrl: "https://example.com", client: client);
+
+        var res = await sdk.Retries.RetriesGetAsync(
+            requestId: RequestID(),
+            retryConfig: new RetryConfig(
+                strategy: strategy,
+                backoff: new BackoffStrategy(1, 1, int.MaxValue, 1, 0),
+                retryConnectionErrors: false,
+                maxRetries: 2
+            )
+        );
+
+        Assert.Equal(HttpStatusCode.OK, res.HttpMeta.Response.StatusCode);
+        Assert.Equal(3, client.Responses.Count);
+        Assert.True(client.Responses[0].Disposed);
+        Assert.True(client.Responses[1].Disposed);
+        Assert.False(client.Responses[2].Disposed);
+        Assert.Same(client.Responses[2], res.HttpMeta.Response);
+    }
+
+    [Theory]
+    [InlineData(RetryConfig.RetryStrategy.BACKOFF)]
+    [InlineData(RetryConfig.RetryStrategy.ATTEMPT_COUNT_BACKOFF)]
+    public async Task RetriesReturnLastRetryableResponseUndisposed(RetryConfig.RetryStrategy strategy)
+    {
+        var client = new DisposalTrackingRetryClient(failures: int.MaxValue);
+        var sdk = new SDK(serverUrl: "https://example.com", client: client);
+
+        var error = await Assert.ThrowsAsync<APIException>(
+            async () => await sdk.Retries.RetriesGetAsync(
+                requestId: RequestID(),
+                retryConfig: new RetryConfig(
+                    strategy: strategy,
+                    backoff: new BackoffStrategy(1, 1, 0, 1, 0),
+                    retryConnectionErrors: false,
+                    maxRetries: 1
+                )
+            )
+        );
+
+        if (strategy == RetryConfig.RetryStrategy.ATTEMPT_COUNT_BACKOFF)
+        {
+            Assert.Equal(2, client.Responses.Count);
+        }
+        var last = client.Responses[client.Responses.Count - 1];
+        Assert.Same(last, error.Response);
+        Assert.False(last.Disposed);
+        for (var i = 0; i < client.Responses.Count - 1; i++)
+        {
+            Assert.True(client.Responses[i].Disposed);
+        }
+    }
+
+    [Theory]
+    [InlineData(RetryConfig.RetryStrategy.BACKOFF)]
+    [InlineData(RetryConfig.RetryStrategy.ATTEMPT_COUNT_BACKOFF)]
+    public async Task RetriesDisposeRetriedResponseBeforeWaiting(RetryConfig.RetryStrategy strategy)
+    {
+        var client = new DisposalTrackingRetryClient(failures: int.MaxValue, retryAfterMs: 10000);
+        var sdk = new SDK(serverUrl: "https://example.com", client: client);
+        using var cts = new CancellationTokenSource();
+
+        var call = sdk.Retries.RetriesGetAsync(
+            requestId: RequestID(),
+            retryConfig: new RetryConfig(
+                strategy: strategy,
+                backoff: new BackoffStrategy(1, 60000, int.MaxValue, 1, 0),
+                retryConnectionErrors: false,
+                maxRetries: 1
+            ),
+            cancellationToken: cts.Token
+        );
+
+        // The stub client and the registered hooks complete synchronously, so the call is waiting out Retry-After when it returns.
+        Assert.False(call.IsCompleted);
+        Assert.Single(client.Responses);
+        Assert.True(client.Responses[0].Disposed);
+
+        cts.Cancel();
+
+        await Assert.ThrowsAnyAsync<System.OperationCanceledException>(() => call);
+        Assert.Single(client.Responses);
+    }
+
+    private sealed class DisposalTrackingResponse : HttpResponseMessage
+    {
+        public bool Disposed { get; private set; }
+
+        public DisposalTrackingResponse(HttpStatusCode statusCode) : base(statusCode) { }
+
+        protected override void Dispose(bool disposing)
+        {
+            Disposed = true;
+            base.Dispose(disposing);
+        }
+    }
+
+    private sealed class DisposalTrackingRetryClient : DefaultHttpClient
+    {
+        private readonly int failures;
+        private readonly long retryAfterMs;
+
+        public DisposalTrackingRetryClient(int failures, long retryAfterMs = 0)
+        {
+            this.failures = failures;
+            this.retryAfterMs = retryAfterMs;
+        }
+
+        public List<DisposalTrackingResponse> Responses { get; } = new();
+
+        public override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken? cancellationToken = null)
+        {
+            var failed = Responses.Count < failures;
+            var response = new DisposalTrackingResponse(failed ? HttpStatusCode.ServiceUnavailable : HttpStatusCode.OK)
+            {
+                RequestMessage = request,
+                Content = failed
+                    ? new StringContent("request failed please retry", System.Text.Encoding.UTF8, "text/plain")
+                    : new StringContent("{\"retries\":3}", System.Text.Encoding.UTF8, "application/json")
+            };
+            if (failed && retryAfterMs > 0)
+            {
+                response.Headers.Add("retry-after-ms", retryAfterMs.ToString());
+            }
+            Responses.Add(response);
+            return Task.FromResult<HttpResponseMessage>(response);
+        }
+    }
+
     [Fact]
     public async Task RetriesTimeout()
     {

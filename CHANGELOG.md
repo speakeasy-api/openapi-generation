@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.970.4] - 2026-12-10
+### :bug: Bug Fixes
+- [`b4cecf5`](https://github.com/speakeasy-api/openapi-generation/commit/b4cecf58f30f1419bccea574c391c025cc26f185) - **csharp**: add fix flags for AfterSuccess on error responses and truncated sentinel streams ([#277](https://github.com/speakeasy-api/openapi-generation/pull/277)) *(commit by [@2ynn](https://github.com/2ynn))*
+
+
+## [v2.970.3] - 2026-12-10
+### :bug: Bug Fixes
+- [`93f49d5`](https://github.com/speakeasy-api/openapi-generation/commit/93f49d56b478cd4a438097bcccc3b8573ccc783a) - **csharp**: dispose retried responses and fix runtime edge cases ([#276](https://github.com/speakeasy-api/openapi-generation/pull/276)) *(commit by [@2ynn](https://github.com/2ynn))*
+
+
 ## [v2.970.2] - 2026-12-09
 ### :bug: Bug Fixes
 - [`3e300c5`](https://github.com/speakeasy-api/openapi-generation/commit/3e300c5f13cbde96ee3c3e39fc0e2e100925b4ad) - **php**: preserve JSON objects in object and array unions ([#274](https://github.com/speakeasy-api/openapi-generation/pull/274)) *(commit by [@AshGodfrey](https://github.com/AshGodfrey))*
@@ -21308,3 +21318,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [v2.970.0]: https://github.com/speakeasy-api/openapi-generation/compare/v2.969.14...v2.970.0
 [v2.970.1]: https://github.com/speakeasy-api/openapi-generation/compare/v2.970.0...v2.970.1
 [v2.970.2]: https://github.com/speakeasy-api/openapi-generation/compare/v2.970.1...v2.970.2
+[v2.970.3]: https://github.com/speakeasy-api/openapi-generation/compare/v2.970.2...v2.970.3
+[v2.970.4]: https://github.com/speakeasy-api/openapi-generation/compare/v2.970.3...v2.970.4
