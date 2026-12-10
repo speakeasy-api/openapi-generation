@@ -47,7 +47,7 @@ const supportedFeatures = {
   openEnums: "0.2.1",
   allowReserved: "0.2.1",
   serverEvents: "0.3.0",
-  serverEventsSentinels: "0.2.1",
+  serverEventsSentinels: "0.2.2",
   modelNamespaces: "0.1.3",
   tests: "0.1.6",
   mockServer: "0.1.4",
