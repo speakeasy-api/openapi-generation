@@ -6,7 +6,7 @@ management:
   speakeasyVersion: internal
   generationVersion: internal
   releaseVersion: 0.0.1
-  configChecksum: c90863008f0932498a48591c0dc864a0
+  configChecksum: 0abcdf92e37e6c5c89f0fd41e8dcb6cf
 features:
   php:
     additionalProperties: 0.1.1
@@ -36,7 +36,7 @@ features:
     openEnums: 0.1.0
     pagination: 0.1.5
     responseFormat: 0.1.0
-    retries: 0.1.4
+    retries: 0.1.5
     serverIDs: 2.81.1
     unions: 0.1.12
     webhooks: 1.0.0
@@ -886,9 +886,9 @@ trackedFiles:
   src/Tag1.php:
     last_write_checksum: sha1:0242b106b00291a2b4bad594ac0182abe7b20d90
   src/Tag2.php:
-    last_write_checksum: sha1:0e0aa374e9a15772b67cb3dae201b7838779e2e4
+    last_write_checksum: sha1:1818c7ee51b211882b62413ababd0013d45d1fc3
   src/Tag3.php:
-    last_write_checksum: sha1:249f703b22bd5df87ac9bc5f41edaa0a8c338bda
+    last_write_checksum: sha1:c4512a9c639a32124029473f3d80def8a3e1068a
   src/TaggedError1.php:
     last_write_checksum: sha1:1db222c35507fcc6af019eedd5c593554221ca1a
   src/TaggedError1Throwable.php:

@@ -3,6 +3,7 @@ generation:
   fixes:
     nameOverrideFeb2026: true
     openSingleValueEnumsOct2026: true
+    binaryContentMediaTypeDec2026: true
   sdkClassName: SDK
   tests:
     generateTests: true
