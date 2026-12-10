@@ -83,6 +83,24 @@ final class RetryTest extends TestCase
         $this->assertCount(1, $mock);
     }
 
+    function testPerCallBackoffOverridesSdkNone()
+    {
+        $mock = new MockHandler([
+            new Response(503),
+            new Response(200, ['Content-Type' => 'application/json'], '{"retries":1}'),
+        ]);
+        $sdk = \OpenAPI\OpenAPI\SDK::builder()
+            ->setClient(new Client(['handler' => HandlerStack::create($mock)]))
+            ->setRetryConfig(new Retry\RetryConfigNone())
+            ->build();
+        $options = Utils\Options::builder()->setRetryConfig(new Retry\RetryConfigBackoff(1, 50, 1.1, 1000, false))->build();
+
+        $response = $sdk->retries->retriesGet(requestId: 'per-call-backoff', options: $options);
+
+        $this->assertSame(200, $response->httpMeta->response->getStatusCode());
+        $this->assertCount(0, $mock);
+    }
+
     function testGlobalRetryConfigSuccess()
     {
         CommonHelpers::recordTest('retries-global-config-success');
