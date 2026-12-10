@@ -15,9 +15,9 @@ features:
     additionalProperties: 0.0.3
     bigint: 0.2.1
     constsAndDefaults: 0.0.3
-    core: 3.15.34
+    core: 3.15.36
     customSecuritySchemes: 0.1.0
-    decimal: 0.1.0
+    decimal: 0.1.1
     deprecations: 2.81.2
     docs: 0.5.5
     enums: 2.83.3
@@ -42,7 +42,7 @@ features:
     openEnums: 0.2.1
     pagination: 0.2.12
     responseFormat: 0.0.4
-    retries: 0.0.5
+    retries: 0.0.6
     sdkHooks: 0.3.1
     serverEvents: 0.3.0
     serverEventsSentinels: 0.2.0

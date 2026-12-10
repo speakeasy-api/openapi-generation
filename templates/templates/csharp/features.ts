@@ -1,6 +1,6 @@
 //@ts-ignore
 const supportedFeatures = {
-  core: "3.15.34",
+  core: "3.15.36",
   getRequestBodies: "2.81.1",
   flattening: "2.81.3",
   methodArguments: "0.2.1",
@@ -20,7 +20,7 @@ const supportedFeatures = {
   ignores: "2.81.1",
   typeOverrides: "2.81.1",
   bigint: "0.2.1",
-  decimal: "0.1.0",
+  decimal: "0.1.1",
   multiLevelTagging: "2.86.1",
   //downloadStreams: "0.0.1",
   docs: "0.5.5",
@@ -40,7 +40,7 @@ const supportedFeatures = {
   globalSecurityFlattening: "0.1.0",
   globalSecurityCallbacks: "0.1.0",
   intellisenseMarkdownSupport: "0.1.0",
-  retries: "0.0.5",
+  retries: "0.0.6",
   errorUnions: "0.1.1",
   sliceUnions: "0.1.0",
   customSecuritySchemes: "0.1.0",
