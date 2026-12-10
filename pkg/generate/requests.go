@@ -460,7 +460,7 @@ func (g *Generator) handleRequestBody(ctx context.Context, contextStack ast.Cont
 			}
 		}
 
-		rawBody := !contenttypes.IsJSON(contentType) && !contenttypes.IsMultipart(contentType) && !contenttypes.IsURLEncoded(contentType)
+		rawBody := !contenttypes.IsJSON(mediaType) && !contenttypes.IsMultipart(mediaType) && !contenttypes.IsURLEncoded(mediaType)
 
 		if schema != nil {
 			typ, _, _ := openapi.GetResolvedType(ctx, resolvedSchema)

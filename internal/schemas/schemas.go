@@ -1039,7 +1039,14 @@ func (s *Schemas) handleObject(ctx context.Context, params Params, nullable bool
 				if params.Encoding.Len() > 0 {
 					encoding, ok := params.Encoding.Get(origPropName)
 					// If a contentType is specified, we treat JSON as a special case and handle it accordingly
-					if ok && encoding.ContentType != nil && contenttypes.IsJSON(pointer.Value(encoding.ContentType)) {
+					encodingContentType := ""
+					if ok {
+						encodingContentType = pointer.Value(encoding.ContentType)
+					}
+					if s.Config.Generation.Fixes.BinaryContentMediaTypeDec2026 {
+						encodingContentType = strings.ToLower(encodingContentType)
+					}
+					if contenttypes.IsJSON(encodingContentType) {
 						propParams.SerializationMethod = ast.SerializationMethodJSON
 					}
 					// otherwise, we continue with the default multipart serialization
@@ -1988,7 +1995,11 @@ func (s *Schemas) handleAnyOfOneOf(ctx context.Context, params Params, nullable 
 			node:   node,
 		})
 		if len(ss.GetSchema().GetType()) > 0 {
-			memberFormats = append(memberFormats, ss.GetSchema().GetFormat())
+			memberFormat := ss.GetSchema().GetFormat()
+			if s.isBinaryContentBody(params, ss.GetSchema()) {
+				memberFormat = "binary"
+			}
+			memberFormats = append(memberFormats, memberFormat)
 		}
 
 		if firstTypedSchema == nil && len(ss.GetSchema().GetType()) > 0 {
@@ -2184,6 +2195,9 @@ func (s *Schemas) handleAnyOfOneOf(ctx context.Context, params Params, nullable 
 					mergedSchema = firstResolvedSchema.ShallowCopy()
 				}
 				mergedSchema.Format = widestFormat(lastType, memberFormats)
+				if mergedSchema.Format == nil && s.isBinaryContentBody(params, mergedSchema) {
+					mergedSchema.ContentMediaType = nil
+				}
 			case sharedFormat != "" && !valuesFitFormat(lastType, sharedFormat, untypedMemberValues):
 				if mergedSchema.IsReference() {
 					mergedSchema = firstResolvedSchema.ShallowCopy()
@@ -2645,6 +2659,12 @@ func isBinaryContentString(schema *oas3.Schema) bool {
 		!contenttypes.IsCSV(mediaType)
 }
 
+func (s *Schemas) isBinaryContentBody(params Params, schema *oas3.Schema) bool {
+	return s.Config.Generation.Fixes.BinaryContentMediaTypeDec2026 &&
+		isBinaryContentString(schema) &&
+		(params.SerializationMethod == ast.SerializationMethodMultipart || params.RawBody && params.Depth <= 1)
+}
+
 func (s *Schemas) handleString(ctx context.Context, params Params, nullable bool) (*ast.FieldDef, error) {
 	js := params.Schema.MustGetResolvedSchema()
 	schema := js.GetSchema()
@@ -2655,7 +2675,7 @@ func (s *Schemas) handleString(ctx context.Context, params Params, nullable bool
 	format := ""
 
 	schemaFormat := schema.GetFormat()
-	if s.Config.Generation.Fixes.BinaryContentMediaTypeDec2026 && isBinaryContentString(schema) && (params.SerializationMethod == ast.SerializationMethodMultipart || params.RawBody && params.Depth <= 1) {
+	if s.isBinaryContentBody(params, schema) {
 		schemaFormat = "binary"
 	}
 

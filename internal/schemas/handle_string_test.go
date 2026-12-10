@@ -494,11 +494,14 @@ func TestHandleString_BinaryContentMediaTypeMultipart(t *testing.T) {
 		fixes         *config.Fixes
 		multipartFile bool
 	}{
-		{name: "Enabled", schemaYAML: "contentMediaType: application/octet-stream", fixes: enabled, multipartFile: true},
-		{name: "Disabled", schemaYAML: "contentMediaType: application/octet-stream", multipartFile: false},
-		{name: "TextMediaType", schemaYAML: "contentMediaType: text/plain", fixes: enabled, multipartFile: false},
-		{name: "ContentEncoding", schemaYAML: "contentMediaType: image/png\n  contentEncoding: base64", fixes: enabled, multipartFile: false},
-		{name: "ExplicitFormat", schemaYAML: "contentMediaType: image/png\n  format: uuid", fixes: enabled, multipartFile: false},
+		{name: "Enabled", schemaYAML: "type: string\n  contentMediaType: application/octet-stream", fixes: enabled, multipartFile: true},
+		{name: "Disabled", schemaYAML: "type: string\n  contentMediaType: application/octet-stream", multipartFile: false},
+		{name: "TextMediaType", schemaYAML: "type: string\n  contentMediaType: text/plain", fixes: enabled, multipartFile: false},
+		{name: "ContentEncoding", schemaYAML: "type: string\n  contentMediaType: image/png\n  contentEncoding: base64", fixes: enabled, multipartFile: false},
+		{name: "ExplicitFormat", schemaYAML: "type: string\n  contentMediaType: image/png\n  format: uuid", fixes: enabled, multipartFile: false},
+		{name: "AnyOfBinaryContentThenFormatted", schemaYAML: "anyOf:\n    - type: string\n      contentMediaType: image/png\n    - type: string\n      format: uri", fixes: enabled, multipartFile: false},
+		{name: "AnyOfFormattedThenBinaryContent", schemaYAML: "anyOf:\n    - type: string\n      format: uri\n    - type: string\n      contentMediaType: image/png", fixes: enabled, multipartFile: false},
+		{name: "AnyOfBinaryContentMembers", schemaYAML: "anyOf:\n    - type: string\n      contentMediaType: image/png\n    - type: string\n      contentMediaType: image/jpeg", fixes: enabled, multipartFile: true},
 	}
 
 	for _, tt := range tests {
@@ -506,7 +509,7 @@ func TestHandleString_BinaryContentMediaTypeMultipart(t *testing.T) {
 			t.Parallel()
 
 			common, err := testutils.SetupTestEnvironment(testutils.TestEnvironmentOptions{
-				OpenAPIYAML:  testutils.CreateOpenAPIDoc("TestSchema:\n  type: string\n  " + tt.schemaYAML),
+				OpenAPIYAML:  testutils.CreateOpenAPIDoc("TestSchema:\n  " + tt.schemaYAML),
 				Fixes:        tt.fixes,
 				MockFeatures: testutils.NewMockFeaturesConfig().WithSupportAllFeatures(),
 			})

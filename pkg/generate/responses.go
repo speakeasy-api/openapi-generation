@@ -252,7 +252,7 @@ func (g *Generator) handleResponses(
 				parentComponentDescription = resp.GetDescription()
 			}
 
-			rawBody := !contenttypes.IsJSON(contentType) && !contenttypes.IsEventStream(contentType) && !contenttypes.IsJsonL(contentType) && !contenttypes.IsJsonSeq(contentType)
+			rawBody := !contenttypes.IsJSON(mediaType) && !contenttypes.IsEventStream(mediaType) && !contenttypes.IsJsonL(mediaType) && !contenttypes.IsJsonSeq(mediaType)
 
 			if typ == "string" {
 				t, err := g.schemas.HandleSchema(ctx, schemas.Params{
