@@ -91,6 +91,79 @@ final class OpenEnumsAdditionalTest extends TestCase
         JSON::createSerializer()->deserialize('"future"', Shared\Priority::class, 'json');
     }
 
+    public function testMapAndListUnionPreservesKeysInEitherDeclarationOrder(): void
+    {
+        $serializer = JSON::createSerializer();
+        $map = 'array<string,'.Shared\Color::class.'|string>';
+        foreach ([$map.'|array<string>', 'array<string>|'.$map] as $type) {
+            $json = '{"primary":"red","secondary":"future"}';
+            $values = $serializer->deserialize($json, $type, 'json');
+            self::assertSame(['primary' => Shared\Color::Red, 'secondary' => 'future'], $values);
+            self::assertSame($json, $serializer->serialize($values, 'json', null, $type));
+            self::assertSame(['red', 'future'], $serializer->deserialize('["red","future"]', $type, 'json'));
+        }
+    }
+
+    public function testMixedNullableMapsKeepTheTypeOfEveryEntry(): void
+    {
+        $serializer = JSON::createSerializer();
+        foreach (['int' => 7, 'bool' => false, 'float' => 2.5] as $member => $value) {
+            $type = 'array<string,'.Shared\Color::class.'|'.$member.'>|null';
+            foreach ([['first' => $value, 'second' => 'purple'], ['first' => 'purple', 'second' => $value]] as $map) {
+                $json = json_encode($map, JSON_THROW_ON_ERROR);
+                $decoded = $serializer->deserialize($json, $type, 'json');
+                self::assertSame($map, $decoded);
+                self::assertSame($json, $serializer->serialize($decoded, 'json', null, $type));
+            }
+        }
+    }
+
+    public function testListMemberMustAcceptEveryItem(): void
+    {
+        $serializer = JSON::createSerializer();
+        $enum = Shared\Color::class;
+        $type = 'array<'.$enum.'>|array<'.$enum.'|bool>';
+        foreach (['["future",true]', '[true,"future"]', '["red",false]'] as $json) {
+            $values = $serializer->deserialize($json, $type, 'json');
+            self::assertSame($json, $serializer->serialize($values, 'json', null, $type));
+        }
+    }
+
+    public function testDateTimeUnionPreservesStringsOutsideTheWireFormat(): void
+    {
+        $serializer = JSON::createSerializer();
+        $type = Shared\Color::class.'|\DateTime';
+        foreach (['', 'tomorrow', '2024-01-02', '2024-02-30T03:04:05Z'] as $value) {
+            $json = json_encode($value, JSON_THROW_ON_ERROR);
+            self::assertSame($value, $serializer->deserialize($json, $type, 'json'));
+        }
+        $stamp = '2024-01-02T03:04:05.123+02:30';
+        self::assertEquals(new \DateTime($stamp), $serializer->deserialize(json_encode($stamp, JSON_THROW_ON_ERROR), $type, 'json'));
+    }
+
+    public function testNestedUnionPreservesWholeValuedFloats(): void
+    {
+        $serializer = JSON::createSerializer();
+        $type = 'array<'.Shared\HeroWidth::class.'|float>|string';
+        $json = '[480.0,480,2160.0]';
+        $values = $serializer->deserialize($json, $type, 'json');
+        self::assertSame([480.0, Shared\HeroWidth::FourHundredAndEighty, 2160.0], $values);
+        self::assertSame($json, $serializer->serialize($values, 'json', null, $type));
+    }
+
+    public function testObjectUnionCountsSuppliedOptionalWireProperties(): void
+    {
+        $serializer = JSON::createSerializer();
+        $type = Shared\SmartUnionOpenEnumsCat::class.'|'.OpenEnumCatWithDisplayName::class;
+        foreach (['bat', 'cat'] as $kind) {
+            $json = '{"kind":"'.$kind.'","display_name":"Milo"}';
+            $cat = $serializer->deserialize($json, $type, 'json');
+            self::assertInstanceOf(OpenEnumCatWithDisplayName::class, $cat);
+            self::assertSame('Milo', $cat->displayName);
+            self::assertEquals(json_decode($json), json_decode($serializer->serialize($cat, 'json')));
+        }
+    }
+
     public function testOpenEnumRequiresItsBackingType(): void
     {
         $this->expectException(\TypeError::class);
@@ -149,4 +222,10 @@ final class OpenEnumsAdditionalTest extends TestCase
         self::assertInstanceOf(Shared\SmartUnionOpenEnumsAndSizeCatWithName::class, $res->json);
         self::assertSame('bat', $res->json->kind);
     }
+}
+
+final class OpenEnumCatWithDisplayName extends Shared\SmartUnionOpenEnumsCat
+{
+    #[\Speakeasy\Serializer\Annotation\SerializedName('display_name')]
+    public ?string $displayName = null;
 }
