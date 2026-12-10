@@ -368,7 +368,7 @@ final class UnionHandler implements SubscribingHandlerInterface
         $bestSize = -1;
         $exceptions = '';
         $fieldCount = is_array($data) ? count($data) : 0;
-        if (is_array($data)) {
+        if (is_array($data) && $this->hasOpenEnum($type, true)) {
             $type['params'] = $this->membersForCollection($type['params'], $data);
         }
         $json = json_encode($data, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION);

@@ -129,6 +129,16 @@ final class OpenEnumsAdditionalTest extends TestCase
         }
     }
 
+    public function testCollectionUnionWithoutEnumsKeepsListsOfAnyValue(): void
+    {
+        $serializer = JSON::createSerializer();
+        $type = 'string|float|array<string, mixed>|array<string>|null';
+        $json = '[{"a":1},2]';
+        $values = $serializer->deserialize($json, $type, 'json');
+        self::assertSame([['a' => 1], 2], $values);
+        self::assertSame($json, $serializer->serialize($values, 'json', null, $type));
+    }
+
     public function testDateTimeUnionPreservesStringsOutsideTheWireFormat(): void
     {
         $serializer = JSON::createSerializer();
