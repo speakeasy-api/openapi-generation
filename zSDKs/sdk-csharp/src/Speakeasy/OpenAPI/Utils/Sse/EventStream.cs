@@ -159,6 +159,11 @@ namespace Speakeasy.OpenAPI.Utils.Sse
                 _streamEnded = true;
                 throw;
             }
+            catch (IOException ex) when (_sentinel != null && (cancellationToken?.IsCancellationRequested ?? false))
+            {
+                _streamEnded = true;
+                throw new OperationCanceledException("The operation was canceled.", ex, cancellationToken.GetValueOrDefault());
+            }
             catch (IOException ex) when (_sentinel != null)
             {
                 _streamEnded = true;

@@ -45,9 +45,11 @@ public class EventStreamSentinelAdditionalShould
     private sealed class BlockingReadStream : MemoryStream
     {
         private readonly TaskCompletionSource<bool> _readBlocked = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly bool _cancelledReadThrowsIOException;
 
-        public BlockingReadStream(string contents) : base(Encoding.UTF8.GetBytes(contents))
+        public BlockingReadStream(string contents, bool cancelledReadThrowsIOException = false) : base(Encoding.UTF8.GetBytes(contents))
         {
+            _cancelledReadThrowsIOException = cancelledReadThrowsIOException;
         }
 
         public Task ReadBlocked => _readBlocked.Task;
@@ -69,7 +71,14 @@ public class EventStreamSentinelAdditionalShould
         private async Task<int> BlockUntilCancelled(CancellationToken cancellationToken)
         {
             _readBlocked.TrySetResult(true);
-            await Task.Delay(Timeout.Infinite, cancellationToken);
+            try
+            {
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+            }
+            catch (OperationCanceledException e) when (_cancelledReadThrowsIOException)
+            {
+                throw new IOException("The read was aborted.", e);
+            }
             return 0;
         }
     }
@@ -134,13 +143,15 @@ public class EventStreamSentinelAdditionalShould
         }
     }
 
-    [Fact]
-    public async Task CancelledReadBeforeSentinel()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CancelledReadBeforeSentinel(bool cancelledReadThrowsIOException)
     {
         foreach (var read in Readers)
         {
             using var cts = new CancellationTokenSource();
-            var body = new BlockingReadStream("data: {\"content\":\"Hello\"}\n\n");
+            var body = new BlockingReadStream("data: {\"content\":\"Hello\"}\n\n", cancelledReadThrowsIOException);
             var content = new StreamContent(body);
             content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("text/event-stream");
             using var stream = await OpenStream(content);
