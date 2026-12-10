@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.972.1] - 2026-12-10
+### :wrench: Chores
+- [`f84b110`](https://github.com/speakeasy-api/openapi-generation/commit/f84b110169d8cb20d74f04e75bd1f49dd0b27755) - drop the Laravel advisory exceptions from PHP CI ([#280](https://github.com/speakeasy-api/openapi-generation/pull/280)) *(commit by [@2ynn](https://github.com/2ynn))*
+
+
 ## [v2.972.0] - 2026-12-10
 ### :bee: New Features
 - [`bd288df`](https://github.com/speakeasy-api/openapi-generation/commit/bd288df27fc86524fa01d933f4510e4b276d668d) - **php**: support forward-compatible backed enums ([#275](https://github.com/speakeasy-api/openapi-generation/pull/275)) *(commit by [@AshGodfrey](https://github.com/AshGodfrey))*
@@ -21350,3 +21355,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [v2.971.1]: https://github.com/speakeasy-api/openapi-generation/compare/v2.971.0...v2.971.1
 [v2.971.2]: https://github.com/speakeasy-api/openapi-generation/compare/v2.971.1...v2.971.2
 [v2.972.0]: https://github.com/speakeasy-api/openapi-generation/compare/v2.971.2...v2.972.0
+[v2.972.1]: https://github.com/speakeasy-api/openapi-generation/compare/v2.972.0...v2.972.1
