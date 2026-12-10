@@ -5,6 +5,6 @@ targets:
     - php
 type: feat
 bump: patch
-description: preserve unknown backing values for open enums in PHP SDKs
+description: add opt-in support for open enums in PHP SDKs with php.enableOpenEnums
 author: AshGodfrey
 date: "2026-12-09"

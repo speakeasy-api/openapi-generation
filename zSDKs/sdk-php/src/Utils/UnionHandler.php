@@ -143,6 +143,193 @@ final class UnionHandler implements SubscribingHandlerInterface
             return $context->getNavigator()->accept($data, $finalType);
         }
 
+        return $this->deserializeOpenEnumUnion($data, $type, $context);
+    }
+
+    /**
+     * @param  array<string, mixed>  $type
+     * @return bool
+     */
+    private function paramsLookLikeUnionDiscriminator(array $type): bool
+    {
+        // Discriminated unions are encoded as a fixed [null, field, map] triple:
+        //   params[0] = null sentinel
+        //   params[1] = discriminator field name
+        //   params[2] = mapping of discriminator value -> FQCN
+        return count($type['params']) === 3 && $type['params'][0] === null;
+    }
+
+    /**
+     * @param  mixed  $data
+     * @param  array<string, mixed>  $type
+     * @param  Context  $context
+     */
+    private function matchSimpleType(mixed $data, array $type, Context $context): mixed
+    {
+        foreach ($type['params'] as $possibleType) {
+            if ($this->isPrimitiveType($possibleType['name']) && ! $this->testPrimitive($data, $possibleType['name'])) {
+                continue;
+            }
+
+            try {
+                return $context->getNavigator()->accept($data, $possibleType);
+            } catch (NonVisitableTypeException $e) {
+                continue;
+            } catch (PropertyMissingException $e) {
+                continue;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  mixed  $data
+     * @param  array<string, mixed>  $type
+     * @param  Context  $context
+     */
+    private function matchArrayType(mixed $data, array $type, Context $context): mixed
+    {
+
+        foreach ($type['params'] as $possibleType) {
+            $isNotArray = $possibleType['name'] != 'array';
+            $isNotListArray = $possibleType['name'] == 'array' && count($possibleType['params']) > 1 && $possibleType['params'][0]['name'] != 'integer';
+
+            if ($isNotArray || $isNotListArray) {
+                continue;
+            } else {
+                if (count($possibleType['params']) == 2) {
+                    $possibleValueType = $possibleType['params'][1];
+                } else {
+                    $possibleValueType = $possibleType['params'][0];
+                }
+                if ($this->matchesCollectionItem($possibleValueType, $data[0])) {
+                    return $context->getNavigator()->accept($data, $possibleType);
+                }
+            }
+        }
+
+        $resolvedType = [
+            'name' => 'array',
+            'params' => [],
+        ];
+
+        return $context->getNavigator()->accept($data, $resolvedType);
+    }
+
+    /**
+     * @param  mixed  $data
+     * @param  array<string, mixed>  $type
+     * @param  Context  $context
+     */
+    private function matchAssociativeArrayType(mixed $data, array $type, Context $context): mixed
+    {
+        $keyType = gettype(array_key_first($data));
+        $value = $data[array_key_first($data)];
+        $valueType = gettype($value);
+        foreach ($type['params'] as $possibleType) {
+            $isNotArray = $possibleType['name'] != 'array';
+            $isNotAssociativeArray = $possibleType['name'] == 'array' && (count($possibleType['params']) < 2 || $possibleType['params'][0]['name'] != 'string');
+
+            if ($isNotArray || $isNotAssociativeArray) {
+                continue;
+            } else {
+                $possibleValueType = $possibleType['params'][1];
+
+                if ($valueType == 'object') {
+                    $valueType = get_class($value);
+                }
+                if ($this->matchesCollectionItem($possibleValueType, $value)) {
+                    return $context->getNavigator()->accept($data, $possibleType);
+                }
+            }
+        }
+
+        $resolvedType = [
+            'name' => 'array',
+            'params' => [
+                ['name' => $keyType, 'params' => []],
+                ['name' => $valueType, 'params' => []],
+            ],
+        ];
+
+        return $context->getNavigator()->accept($data, $resolvedType);
+    }
+
+    /**
+     * @param  string  $type
+     * @return bool
+     */
+    private function isPrimitiveType(string $type): bool
+    {
+        return in_array($type, ['int', 'integer', 'float', 'double', 'bool', 'boolean', 'string']);
+    }
+
+    /**
+     * @param  mixed  $data
+     * @param  string  $type
+     * @return bool
+     */
+    private function testPrimitive(mixed $data, string $type): bool
+    {
+        switch ($type) {
+            case 'integer':
+            case 'int':
+                return (string) (int) $data === (string) $data;
+
+            case 'double':
+            case 'float':
+                return (string) (float) $data === (string) $data;
+
+            case 'bool':
+            case 'boolean':
+                return (string) (bool) $data === (string) $data;
+
+            case 'string':
+                return (string) $data === (string) $data;
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  array<string, mixed>  $type
+     * @return array<string, mixed>
+     */
+    private function reorderTypes(array $type): array
+    {
+        if ($type['params']) {
+            uasort($type['params'], function ($a, $b) {
+                if (\class_exists($a['name']) && \class_exists($b['name'])) {
+                    /** always try BigInteger before trying BigDecimal */
+                    if ($a['name'] == '\Brick\Math\BigInteger' && $b['name'] == '\Brick\Math\BigDecimal') {
+                        return -1;
+                    }
+
+                    return $this->requiredPropertyCount($b['name']) <=> $this->requiredPropertyCount($a['name']);
+                }
+
+                if (\class_exists($a['name'])) {
+                    return 1;
+                }
+
+                if (\class_exists($b['name'])) {
+                    return -1;
+                }
+
+                $order = ['null' => 0, 'true' => 1, 'false' => 2, 'bool' => 3, 'int' => 4, 'float' => 5, 'string' => 6];
+
+                return ($order[$a['name']] ?? 7) <=> ($order[$b['name']] ?? 7);
+            });
+        }
+
+        return $type;
+    }
+
+
+    /** @param array<string, mixed> $type */
+    private function deserializeOpenEnumUnion(mixed $data, array $type, DeserializationContext $context): mixed
+    {
         $hasOpenEnum = $this->hasOpenEnum($type);
         if ($hasOpenEnum && (is_string($data) || is_int($data))) {
             $acceptsUnknown = false;
@@ -260,111 +447,6 @@ final class UnionHandler implements SubscribingHandlerInterface
         };
     }
 
-    /**
-     * @param  array<string, mixed>  $type
-     * @return bool
-     */
-    private function paramsLookLikeUnionDiscriminator(array $type): bool
-    {
-        // Discriminated unions are encoded as a fixed [null, field, map] triple:
-        //   params[0] = null sentinel
-        //   params[1] = discriminator field name
-        //   params[2] = mapping of discriminator value -> FQCN
-        return count($type['params']) === 3 && $type['params'][0] === null;
-    }
-
-    /**
-     * @param  mixed  $data
-     * @param  array<string, mixed>  $type
-     * @param  Context  $context
-     */
-    private function matchSimpleType(mixed $data, array $type, Context $context): mixed
-    {
-        foreach ($type['params'] as $possibleType) {
-            if ($this->isPrimitiveType($possibleType['name']) && ! $this->testPrimitive($data, $possibleType['name'])) {
-                continue;
-            }
-
-            try {
-                return $context->getNavigator()->accept($data, $possibleType);
-            } catch (NonVisitableTypeException $e) {
-                continue;
-            } catch (PropertyMissingException $e) {
-                continue;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * @param  mixed  $data
-     * @param  array<string, mixed>  $type
-     * @param  Context  $context
-     */
-    private function matchArrayType(mixed $data, array $type, Context $context): mixed
-    {
-        foreach ($type['params'] as $possibleType) {
-            $isNotArray = $possibleType['name'] != 'array';
-            $isNotListArray = $possibleType['name'] == 'array' && count($possibleType['params']) > 1 && $possibleType['params'][0]['name'] != 'integer';
-
-            if ($isNotArray || $isNotListArray) {
-                continue;
-            } else {
-                if (count($possibleType['params']) == 2) {
-                    $possibleValueType = $possibleType['params'][1];
-                } else {
-                    $possibleValueType = $possibleType['params'][0];
-                }
-                if ($this->matchesCollectionItem($possibleValueType, $data[0])) {
-                    return $context->getNavigator()->accept($data, $possibleType);
-                }
-            }
-        }
-
-        $resolvedType = [
-            'name' => 'array',
-            'params' => [],
-        ];
-
-        return $context->getNavigator()->accept($data, $resolvedType);
-    }
-
-    /**
-     * @param  mixed  $data
-     * @param  array<string, mixed>  $type
-     * @param  Context  $context
-     */
-    private function matchAssociativeArrayType(mixed $data, array $type, Context $context): mixed
-    {
-        $keyType = gettype(array_key_first($data));
-        $value = $data[array_key_first($data)];
-        foreach ($type['params'] as $possibleType) {
-            $isNotArray = $possibleType['name'] != 'array';
-            $isNotAssociativeArray = $possibleType['name'] == 'array' && (count($possibleType['params']) < 2 || $possibleType['params'][0]['name'] != 'string');
-
-            if ($isNotArray || $isNotAssociativeArray) {
-                continue;
-            } else {
-                $possibleValueType = $possibleType['params'][1];
-
-                if ($this->matchesCollectionItem($possibleValueType, $value)) {
-                    return $context->getNavigator()->accept($data, $possibleType);
-                }
-            }
-        }
-
-        $resolvedType = [
-            'name' => 'array',
-            'params' => [
-                ['name' => $keyType, 'params' => []],
-                ['name' => is_object($value) ? $value::class : gettype($value), 'params' => []],
-            ],
-        ];
-
-        return $context->getNavigator()->accept($data, $resolvedType);
-    }
-
     /** @param array<string, mixed> $type */
     private function matchesCollectionItem(array $type, mixed $value): bool
     {
@@ -386,77 +468,6 @@ final class UnionHandler implements SubscribingHandlerInterface
 
         return $type['name'] === 'mixed' || $type['name'] === $actualType;
     }
-
-    /**
-     * @param  string  $type
-     * @return bool
-     */
-    private function isPrimitiveType(string $type): bool
-    {
-        return in_array($type, ['int', 'integer', 'float', 'double', 'bool', 'boolean', 'string']);
-    }
-
-    /**
-     * @param  mixed  $data
-     * @param  string  $type
-     * @return bool
-     */
-    private function testPrimitive(mixed $data, string $type): bool
-    {
-        switch ($type) {
-            case 'integer':
-            case 'int':
-                return (string) (int) $data === (string) $data;
-
-            case 'double':
-            case 'float':
-                return (string) (float) $data === (string) $data;
-
-            case 'bool':
-            case 'boolean':
-                return (string) (bool) $data === (string) $data;
-
-            case 'string':
-                return (string) $data === (string) $data;
-        }
-
-        return false;
-    }
-
-    /**
-     * @param  array<string, mixed>  $type
-     * @return array<string, mixed>
-     */
-    private function reorderTypes(array $type): array
-    {
-        if ($type['params']) {
-            uasort($type['params'], function ($a, $b) {
-                if (\class_exists($a['name']) && \class_exists($b['name'])) {
-                    /** always try BigInteger before trying BigDecimal */
-                    if ($a['name'] == '\Brick\Math\BigInteger' && $b['name'] == '\Brick\Math\BigDecimal') {
-                        return -1;
-                    }
-
-                    return $this->requiredPropertyCount($b['name']) <=> $this->requiredPropertyCount($a['name']);
-                }
-
-                if (\class_exists($a['name'])) {
-                    return 1;
-                }
-
-                if (\class_exists($b['name'])) {
-                    return -1;
-                }
-
-                $order = ['null' => 0, 'true' => 1, 'false' => 2, 'bool' => 3, 'int' => 4, 'float' => 5, 'string' => 6];
-
-                return ($order[$a['name']] ?? 7) <=> ($order[$b['name']] ?? 7);
-            });
-        }
-
-        return $type;
-    }
-
 
     /** @param class-string $class */
     private function requiredPropertyCount(string $class): int

@@ -6,7 +6,7 @@ management:
   speakeasyVersion: internal
   generationVersion: internal
   releaseVersion: 0.1.0
-  configChecksum: 18fadae7b70b5322d8d286af41463689
+  configChecksum: 03c03d2d23b138d5f5f078ee85d1b52b
 features:
   php:
     additionalProperties: 0.1.1
@@ -1014,7 +1014,7 @@ trackedFiles:
   src/Utils/SpeakeasyMetadata.php:
     last_write_checksum: sha1:2589987f8d12f35ddd430503c0803806c1e639e0
   src/Utils/UnionHandler.php:
-    last_write_checksum: sha1:cd9d90b7fdefd4722e74a74e35f6e700448b989e
+    last_write_checksum: sha1:5d0a6e82222e50664483816c02c8cb940c659093
   src/Utils/UnionMatchContext.php:
     last_write_checksum: sha1:0c5376211d8a7e0492b4fca8b5968f46147e0637
   src/Utils/Utils.php:

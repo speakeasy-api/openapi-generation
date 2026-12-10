@@ -1445,7 +1445,7 @@ func (s *Schemas) handleEnum(ctx context.Context, params Params, nullable bool) 
 	}
 
 	var isOpen bool
-	if s.Subsystem.Features.IsFeatureSupported(ctx, features.FeatureOpenEnums) {
+	if s.Subsystem.Features.IsFeatureSupported(ctx, features.FeatureOpenEnums) && s.Subsystem.Config.OpenEnumsEnabled() {
 		open, err := s.Subsystem.Extensions.IsOpenEnum(schema)
 		if err != nil {
 			return nil, err

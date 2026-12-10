@@ -65,6 +65,7 @@ class PhpDocTypeParser implements ParserInterface
             ];
         } elseif (\is_a($type, \phpDocumentor\Reflection\Types\Object_::class)) {
             $className = $type->__toString();
+            {{- if .Global.Config.EnableOpenEnums}}
             if (enum_exists($className)) {
                 $enum = new \ReflectionEnum($className);
 
@@ -75,6 +76,22 @@ class PhpDocTypeParser implements ParserInterface
                     'open' => $enum->implementsInterface(OpenEnum::class),
                 ];
             }
+            {{- else}}
+            if (class_exists($className)) {
+                $objectClass = new \ReflectionClass($className);
+                if ($objectClass->isEnum()) {
+                    return [
+                        'name' => 'enum',
+                        'params' => [
+                            [
+                                'name' => $objectClass->getName(),
+                                'params' => [],
+                            ],
+                        ],
+                    ];
+                }
+            }
+            {{- end}}
         } elseif (\is_a($type, \phpDocumentor\Reflection\Types\Null_::class)) {
             return [
                 'name' => 'NULL',

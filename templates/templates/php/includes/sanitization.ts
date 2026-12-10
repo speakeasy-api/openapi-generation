@@ -330,8 +330,7 @@ function sanitizeUnionType(
     return "array<string, mixed>";
   }
   const isCircular = detectCircularUnion(typeDef);
-  const associatedTypes = new Set<string>();
-  for (const member of typeDef.AssociatedTypes) {
+  const members = typeDef.AssociatedTypes.flatMap((member) => {
     const type = sanitizeType(
       member,
       false,
@@ -340,14 +339,17 @@ function sanitizeUnionType(
       qualification,
       isCircular ? typesToShallowEmbed.add(typeDef.Name) : typesToShallowEmbed,
     );
-    if (qualification === Qualification.TYPE || member.Enum?.Open) {
-      for (const part of type.split("|")) associatedTypes.add(part);
-    } else {
-      associatedTypes.add(type);
+    if (
+      context.Global.Config.EnableOpenEnums &&
+      (qualification === Qualification.TYPE || member.Enum?.Open)
+    ) {
+      return type.split("|");
     }
-  }
+    return [type];
+  });
+  const associatedTypes = [...new Set(members)];
   if (
-    associatedTypes.has("mixed") &&
+    associatedTypes.includes("mixed") &&
     qualification !== Qualification.DOCSTRING
   ) {
     return "mixed";
@@ -361,9 +363,9 @@ function sanitizeUnionType(
         t.Type.toString() === "map" && t.ItemType.Type.toString() === "any",
     )
   ) {
-    associatedTypes.add("\\stdClass");
+    associatedTypes.push("\\stdClass");
   }
-  return Array.from(associatedTypes).join("|");
+  return associatedTypes.join("|");
 }
 registerTemplateFunc("sanitizeUnionType", sanitizeUnionType);
 
