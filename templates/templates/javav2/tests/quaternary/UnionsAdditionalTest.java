@@ -7,6 +7,8 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import com.fasterxml.jackson.databind.annotation.JsonPOJOBuilder;
 import com.fasterxml.jackson.databind.exc.InvalidTypeIdException;
 import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import org.junit.jupiter.api.Test;
@@ -21,6 +23,7 @@ import org.openapis.quaternary.openapi.models.operations.SmartUnionEmptyStringRe
 import org.openapis.quaternary.openapi.models.operations.SmartUnionNestedUnionVsFlatStructRequestBody;
 import org.openapis.quaternary.openapi.models.operations.SmartUnionNestedVsFlatOuterA;
 import org.openapis.quaternary.openapi.models.operations.SmartUnionPrefersFewerUnmatchedFieldsRequestBody;
+import org.openapis.quaternary.openapi.models.operations.SmartUnionThreeWayFieldDiscriminationRequestBody;
 import org.openapis.quaternary.openapi.models.operations.UnionBigIntStrDecimalRequestBody;
 import org.openapis.quaternary.openapi.models.shared.ArrObjValue;
 import org.openapis.quaternary.openapi.models.shared.BooleanSerializationTest;
@@ -36,6 +39,7 @@ import org.openapis.quaternary.openapi.models.shared.SmartUnionFewerUnmatchedB;
 import org.openapis.quaternary.openapi.models.shared.SmartUnionNestedStructsA;
 import org.openapis.quaternary.openapi.models.shared.SmartUnionNestedVsFlatInnerZ;
 import org.openapis.quaternary.openapi.models.shared.SmartUnionOpenEnumsCat;
+import org.openapis.quaternary.openapi.models.shared.SmartUnionThreeWayB;
 import org.openapis.quaternary.openapi.models.shared.Vehicle;
 import org.openapis.quaternary.openapi.utils.BigIntegerString;
 import org.openapis.quaternary.openapi.utils.Deserializers;
@@ -342,6 +346,60 @@ public class UnionsAdditionalTest {
                 .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
                 .readTree(json).get("value").decimalValue();
         assertEquals(0, new BigDecimal(number).compareTo(result));
+    }
+
+    @Test
+    void breaksPopulatedFieldTiesByCountingCoercions() throws Exception {
+        // A declares a,b; B declares a,c; C declares b,c. All three need a
+        // conversion, but A would convert both of its fields to strings.
+        Object value = mapper.readValue("{\"a\":1,\"b\":2,\"c\":\"three\"}",
+                SmartUnionThreeWayFieldDiscriminationRequestBody.class).value();
+        assertInstanceOf(SmartUnionThreeWayB.class, value);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"-0", "-0.0", "-0e2"})
+    void preservesSignedZeroInQuotedFloatingPointValues(String decimal) throws Exception {
+        String json = mapper.writeValueAsString(decimal);
+        assertEquals(Double.doubleToRawLongBits(-0d), Double.doubleToRawLongBits(mapper.readValue(json, double.class)));
+        assertEquals(Float.floatToRawIntBits(-0f), Float.floatToRawIntBits(mapper.readValue(json, float.class)));
+    }
+
+    // Large generated models use this Jackson builder contract after exceeding
+    // the JVM constructor parameter limit.
+    @JsonDeserialize(builder = BuilderRecord.Builder.class)
+    static class BuilderRecord {
+        final String label;
+
+        BuilderRecord(String label) {
+            this.label = java.util.Objects.requireNonNull(label);
+        }
+
+        @JsonPOJOBuilder(withPrefix = "")
+        public static class Builder {
+            private String label;
+
+            @JsonProperty("label")
+            @Deserializers.ZeroDefault
+            public Builder label(String value) {
+                label = java.util.Objects.requireNonNull(value);
+                return this;
+            }
+
+            public BuilderRecord build() {
+                return new BuilderRecord(label);
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "{\"label\":null}"})
+    void defaultsBuilderPropertiesOnlyWhenTheReaderEnablesLaxMode(String json) throws Exception {
+        assertEquals("", mapper.readValue(json, BuilderRecord.class).label);
+        assertThrows(JsonMappingException.class, () -> mapper.readerFor(BuilderRecord.class)
+                .withAttribute(Deserializers.LAX_COERCION, false).readValue(json));
+        assertEquals("present", mapper.readValue("{\"label\":\"present\"}", BuilderRecord.class).label);
+        assertThrows(NullPointerException.class, () -> new BuilderRecord.Builder().build());
     }
 
     static class ApplicationModel {

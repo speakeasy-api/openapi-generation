@@ -816,6 +816,27 @@ function templateConstructorRequiredArgs(
   return out.join(",");
 }
 
+function hasLaxZeroDefault(field: FieldDef): boolean {
+  return (
+    isLaxMode() &&
+    !canFieldBeNull(field) &&
+    [
+      "string",
+      "boolean",
+      "integer",
+      "int32",
+      "number",
+      "float32",
+      "bigint",
+      "decimal",
+      "date",
+      "date-time",
+    ].includes(field.Type.Type.toString())
+  );
+}
+
+registerTemplateFunc("hasLaxZeroDefault", hasLaxZeroDefault);
+
 function templateConstructorParams(
   fields: FieldDef[],
   {
@@ -841,22 +862,7 @@ function templateConstructorParams(
     const property = `@${javaImportJacksonAnn("JsonProperty")}("${propertyName(
       field,
     )}") `;
-    if (
-      isLaxMode() &&
-      !canFieldBeNull(field) &&
-      [
-        "string",
-        "boolean",
-        "integer",
-        "int32",
-        "number",
-        "float32",
-        "bigint",
-        "decimal",
-        "date",
-        "date-time",
-      ].includes(field.Type.Type.toString())
-    ) {
+    if (hasLaxZeroDefault(field)) {
       return (
         property + `@${javaImportLocal("utils.Deserializers")}.ZeroDefault `
       );

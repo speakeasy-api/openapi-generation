@@ -81,9 +81,9 @@ public class OneOfDeserializer<T> extends StdDeserializer<T> {
         JsonNode tree = mapper.reader().with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS).readTree(json);
         boolean lax = Deserializers.isLaxCoercion(ctxt);
         boolean requireTyped = Boolean.TRUE.equals(ctxt.getAttribute(REQUIRE_TYPED_MEMBER));
-        T result = deserializeOneOf(mapper, tree, typeReferences, cls, json, false, lax || requireTyped);
+        T result = deserializeOneOf(mapper, tree, typeReferences, cls, json, false, lax || requireTyped, ctxt);
         if (result == null && lax) {
-            result = deserializeOneOf(mapper, tree, typeReferences, cls, json, true, false);
+            result = deserializeOneOf(mapper, tree, typeReferences, cls, json, true, false, ctxt);
         }
         if (result != null) {
             return result;
@@ -100,7 +100,8 @@ public class OneOfDeserializer<T> extends StdDeserializer<T> {
 
     private static <T> T deserializeOneOf(ObjectMapper mapper, TreeNode tree,
 {{- if isLaxMode }}
-            List<TypeReferenceWithShape> typeReferences, Class<T> cls, String json, boolean lax, boolean requireTyped)
+            List<TypeReferenceWithShape> typeReferences, Class<T> cls, String json, boolean lax, boolean requireTyped,
+            DeserializationContext ctxt)
             throws JsonProcessingException {
 {{- else }}
             List<TypeReferenceWithShape> typeReferences, Class<T> cls) throws JsonProcessingException {
@@ -119,7 +120,9 @@ public class OneOfDeserializer<T> extends StdDeserializer<T> {
                 // Jackson very permissive with readValue so we will tighten things up a bit
 {{- if isLaxMode }}
                 if (lax || matchPossible(jt, json)) {
+                    Deserializers.Coercions coercions = lax ? new Deserializers.Coercions() : null;
                     Object o = mapper.readerFor(jt)
+                            .withAttribute(Deserializers.Coercions.class, coercions)
                             .withAttribute(Deserializers.LAX_COERCION, lax)
                             .withAttribute(REQUIRE_TYPED_MEMBER, requireTyped)
                             .readValue(json);
@@ -132,7 +135,14 @@ public class OneOfDeserializer<T> extends StdDeserializer<T> {
                     TypedObject typed = TypedObject.of(o, c.shape(), (TypeReference<Object>) c.typeReference());
                     T v = newInstance(cls, typed);
 {{- if isUnionStrategyPopulatedFields }}
+{{- if isLaxMode }}
+                    Match<T> match = new Match<>(c, v, tree);
+                    match.coercions = coercions == null ? 0 : coercions.count;
+                    match.inexact = match.coercions;
+                    matches.add(match);
+{{- else }}
                     matches.add(new Match<>(c, v, tree));
+{{- end }}
 {{- else }}
                     matches.add(new Match<>(c, v));
 {{- end }}
@@ -146,6 +156,14 @@ public class OneOfDeserializer<T> extends StdDeserializer<T> {
         }
 
 {{- if isUnionStrategyPopulatedFields }}
+{{- if isLaxMode }}
+        matches = applyMatchPreferences(matches, json);
+        if (!matches.isEmpty()) {
+            Match<T> best = matches.get(0);
+            Deserializers.Coercions.add(ctxt, best.coercions);
+            return best.value;
+        }
+{{- else }}
         // Short-circuit if single match
         if (matches.size() == 1) {
             return matches.get(0).value;
@@ -156,6 +174,7 @@ public class OneOfDeserializer<T> extends StdDeserializer<T> {
         if (!matches.isEmpty()) {
             return matches.get(0).value;
         }
+{{- end }}
 {{- else }}
         matches = applyMatchPreferences(matches, json);
 
@@ -200,8 +219,11 @@ public class OneOfDeserializer<T> extends StdDeserializer<T> {
         final TypeReferenceWithShape typeReference;
         final T value;
         private final TreeNode tree;
+{{- if isLaxMode }}
+        private int coercions;      // Scalar conversions to propagate to an enclosing union
+{{- end }}
         private int matched = 0;    // Count of matched fields (includes inexact)
-        private int inexact = 0;    // Count of fields with unknown/unrecognized enum values
+        private int inexact = 0;    // {{if isLaxMode}}Scalar conversions and unrecognized enum values{{else}}Count of fields with unknown/unrecognized enum values{{end}}
         private int unmatched = 0;  // Count of struct fields not found in raw JSON
 
         Match(TypeReferenceWithShape typeReference, T value, TreeNode tree) {

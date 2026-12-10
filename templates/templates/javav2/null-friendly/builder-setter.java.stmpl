@@ -23,6 +23,9 @@
     {{- range $i, $setter := (getBuilderMetadata (parameterForField $field $isAsync)).setters}}
     {{- templateCommentsForField $field 2}}
         {{- if and $useBuilderDeser (eq $i 0)}}
+        {{- if hasLaxZeroDefault $field}}
+        @{{javaImportLocal "utils.Deserializers"}}.ZeroDefault
+        {{- end}}
         @{{javaImport "com.fasterxml.jackson.annotation.JsonProperty"}}("{{propertyName $field}}")
         {{- end}}
         public Builder {{sanitizeFieldName $field.Name}}({{javaImport $setter.paramType}} {{sanitizeFieldName $field.Name}}) {

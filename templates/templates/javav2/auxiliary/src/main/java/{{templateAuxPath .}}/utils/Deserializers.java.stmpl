@@ -15,6 +15,9 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 {{- if isLaxMode }}
 import java.time.ZoneOffset;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.Map;
 {{- end }}
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -97,7 +100,7 @@ public final class Deserializers {
     public static final String LAX_COERCION = Deserializers.class.getName() + ".laxCoercion";
 
     @Retention(RetentionPolicy.RUNTIME)
-    @Target(ElementType.PARAMETER)
+    @Target({ElementType.PARAMETER, ElementType.METHOD})
     public @interface ZeroDefault {}
 
     static final JsonDeserializer<BigInteger> STRING_BIG_INTEGER = new ArbitraryPrecisionDeserializer<>(BigInteger.class, true);
@@ -113,6 +116,19 @@ public final class Deserializers {
 
     public static boolean isLaxCoercion(DeserializationContext ctxt) {
         return Boolean.TRUE.equals(ctxt.getAttribute(LAX_COERCION));
+    }
+
+    // An ObjectReader for one union candidate owns this counter. Nested unions
+    // contribute only the conversions of the member they actually select.
+    static final class Coercions {
+        int count;
+
+        static void add(DeserializationContext ctxt, int amount) {
+            Coercions current = (Coercions) ctxt.getAttribute(Coercions.class);
+            if (current != null) {
+                current.count += amount;
+            }
+        }
     }
 
     private static Boolean coerceBoolean(JsonParser p, DeserializationContext ctxt) throws IOException {
@@ -173,6 +189,10 @@ public final class Deserializers {
         BigDecimal d = coerceDecimal(p, ctxt);
         if (d == null) {
             return null;
+        }
+        // BigDecimal does not retain a sign for zero.
+        if (d.signum() == 0 && p.getText().trim().startsWith("-")) {
+            return -0.0d;
         }
         double v = singlePrecision ? d.floatValue() : d.doubleValue();
         return Double.isInfinite(v) ? null : Double.valueOf(v);
@@ -249,19 +269,32 @@ public final class Deserializers {
                     if (type == BigInteger.class && !lax) {
                         return type.cast(new BigInteger(value));
                     }
-                    return convert(new BigDecimal(value));
+                    T result = convert(new BigDecimal(value));
+                    if (!stringShape || (type == BigInteger.class
+                            && (value.indexOf('.') >= 0 || value.indexOf('e') >= 0 || value.indexOf('E') >= 0))) {
+                        Coercions.add(ctxt, 1);
+                    }
+                    return result;
                 } catch (NumberFormatException | ArithmeticException e) {
                     return type.cast(ctxt.handleWeirdStringValue(type, value, "Expected an exact %s", type.getSimpleName()));
                 }
             }
             if (type == BigInteger.class && p.hasToken(JsonToken.VALUE_NUMBER_INT)) {
-                return type.cast(p.getBigIntegerValue());
+                T result = type.cast(p.getBigIntegerValue());
+                if (stringShape) {
+                    Coercions.add(ctxt, 1);
+                }
+                return result;
             }
             if (type == BigInteger.class && !lax) {
                 return type.cast(ctxt.handleUnexpectedToken(type, p));
             }
             try {
-                return convert(p.getDecimalValue());
+                T result = convert(p.getDecimalValue());
+                if (stringShape || type == BigInteger.class) {
+                    Coercions.add(ctxt, 1);
+                }
+                return result;
             } catch (ArithmeticException e) {
                 return ctxt.reportInputMismatch(type, "Expected a whole number");
             }
@@ -351,6 +384,9 @@ public final class Deserializers {
             ValueInstantiator instantiator = builder.getValueInstantiator();
             SettableBeanProperty[] args = instantiator == null ? null : instantiator.getFromObjectArguments(config);
             if (args == null) {
+                if (beanDesc.findPOJOBuilderConfig() != null && instantiator != null) {
+                    configureBuilderDefaults(builder, instantiator);
+                }
                 return builder;
             }
             for (int i = 0; i < args.length; i++) {
@@ -370,6 +406,43 @@ public final class Deserializers {
                 args[i] = replacement;
             }
             return builder;
+        }
+
+        // Large generated models use setters on a Jackson builder instead of creator arguments.
+        private static void configureBuilderDefaults(BeanDeserializerBuilder builder, ValueInstantiator instantiator) {
+            Map<SettableBeanProperty, Object> defaults = new LinkedHashMap<>();
+            Iterator<SettableBeanProperty> properties = builder.getProperties();
+            while (properties.hasNext()) {
+                SettableBeanProperty property = properties.next();
+                if (property.getAnnotation(ZeroDefault.class) != null) {
+                    Object zero = zeroValue(property.getType().getRawClass());
+                    if (zero != null) {
+                        defaults.put(property, zero);
+                    }
+                }
+            }
+            if (defaults.isEmpty()) {
+                return;
+            }
+            for (Map.Entry<SettableBeanProperty, Object> entry : defaults.entrySet()) {
+                SettableBeanProperty property = entry.getKey();
+                builder.addOrReplaceProperty(property.withNullProvider(
+                        new ZeroValueProvider(property.getType(), entry.getValue())), true);
+            }
+            builder.setValueInstantiator(new ValueInstantiator.Delegating(instantiator) {
+                private static final long serialVersionUID = 1L;
+
+                @Override
+                public Object createUsingDefault(DeserializationContext ctxt) throws IOException {
+                    Object instance = super.createUsingDefault(ctxt);
+                    if (isLaxCoercion(ctxt)) {
+                        for (Map.Entry<SettableBeanProperty, Object> entry : defaults.entrySet()) {
+                            entry.getKey().set(instance, entry.getValue());
+                        }
+                    }
+                    return instance;
+                }
+            });
         }
     }
 
@@ -420,6 +493,7 @@ public final class Deserializers {
 {{- if isLaxMode }}
                 Boolean coerced = coerceBoolean(p, ctxt);
                 if (coerced != null) {
+                    Coercions.add(ctxt, 1);
                     return coerced;
                 }
 {{- end }}
@@ -448,6 +522,7 @@ public final class Deserializers {
 {{- if isLaxMode }}
                 Double coerced = coerceFloating(p, ctxt, false);
                 if (coerced != null) {
+                    Coercions.add(ctxt, 1);
                     return coerced;
                 }
 {{- end }}
@@ -476,6 +551,7 @@ public final class Deserializers {
 {{- if isLaxMode }}
                 Double coerced = coerceFloating(p, ctxt, true);
                 if (coerced != null) {
+                    Coercions.add(ctxt, 1);
                     return coerced.floatValue();
                 }
 {{- end }}
@@ -502,6 +578,7 @@ public final class Deserializers {
 {{- if isLaxMode }}
                 Long coerced = coerceIntegral(p, ctxt, Integer.MIN_VALUE, Integer.MAX_VALUE);
                 if (coerced != null) {
+                    Coercions.add(ctxt, 1);
                     return coerced.intValue();
                 }
 {{- end }}
@@ -551,6 +628,7 @@ public final class Deserializers {
 {{- if isLaxMode }}
                 Long coerced = coerceIntegral(p, ctxt, Long.MIN_VALUE, Long.MAX_VALUE);
                 if (coerced != null) {
+                    Coercions.add(ctxt, 1);
                     return coerced;
                 }
 {{- end }}
@@ -600,6 +678,7 @@ public final class Deserializers {
 {{- if isLaxMode }}
                 Long coerced = coerceIntegral(p, ctxt, Short.MIN_VALUE, Short.MAX_VALUE);
                 if (coerced != null) {
+                    Coercions.add(ctxt, 1);
                     return coerced.shortValue();
                 }
 {{- end }}
@@ -626,6 +705,7 @@ public final class Deserializers {
 {{- if isLaxMode }}
                 String coerced = coerceString(p, ctxt);
                 if (coerced != null) {
+                    Coercions.add(ctxt, 1);
                     return coerced;
                 }
 {{- end }}

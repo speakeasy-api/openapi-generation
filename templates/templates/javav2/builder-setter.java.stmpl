@@ -76,6 +76,9 @@
     {{- end}}
     {{- "\n"}}{{- templateCommentsForField . 2}}
         {{- if $useBuilderDeser}}
+        {{- if hasLaxZeroDefault .}}
+        @{{javaImportLocal "utils.Deserializers"}}.ZeroDefault
+        {{- end}}
         @{{javaImport "com.fasterxml.jackson.annotation.JsonProperty"}}("{{propertyName .}}")
         {{- end}}
         public Builder {{sanitizeFieldName .Name}}({{javaImportField . $isAsync}} {{sanitizeFieldName .Name}}) {
