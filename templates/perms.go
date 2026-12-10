@@ -1047,7 +1047,6 @@ var fileMode = map[string]fs.FileMode{
 	"templates/javav2/tests/quaternary/AuthAdditionalTest.java":                                                    0o644,
 	"templates/javav2/tests/quaternary/Helpers.java":                                                               0o644,
 	"templates/javav2/tests/quaternary/JsonlAdditionalTest.java":                                                   0o644,
-	"templates/javav2/tests/quaternary/LaxModeRegressionTest.java":                                                 0o644,
 	"templates/javav2/tests/quaternary/UnionsAdditionalTest.java":                                                  0o644,
 	"templates/javav2/tests/resources":                                                                             0o20000000755,
 	"templates/javav2/tests/resources/java25-refresh":                                                              0o20000000755,

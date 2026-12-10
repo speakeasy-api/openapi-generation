@@ -31,6 +31,7 @@ import com.fasterxml.jackson.databind.DeserializationConfig;
 {{- end }}
 import com.fasterxml.jackson.databind.DeserializationContext;
 {{- if isLaxMode }}
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JavaType;
 {{- end }}
 import com.fasterxml.jackson.databind.JsonDeserializer;
@@ -79,12 +80,12 @@ public final class Deserializers {
         m.addDeserializer(LocalDate.class, Deserializers.LOCAL_DATE_STRICT);
         m.addDeserializer(String.class, Deserializers.STRING_STRICT);
 {{- if isLaxMode }}
-        m.addDeserializer(boolean.class, BOOLEAN_STRICT);
-        m.addDeserializer(short.class, SHORT_STRICT);
-        m.addDeserializer(int.class, INTEGER_STRICT);
-        m.addDeserializer(long.class, LONG_STRICT);
-        m.addDeserializer(float.class, FLOAT_STRICT);
-        m.addDeserializer(double.class, DOUBLE_STRICT);
+        m.addDeserializer(boolean.class, new PrimitiveDeserializer<>(boolean.class, BOOLEAN_STRICT));
+        m.addDeserializer(short.class, new PrimitiveDeserializer<>(short.class, SHORT_STRICT));
+        m.addDeserializer(int.class, new PrimitiveDeserializer<>(int.class, INTEGER_STRICT));
+        m.addDeserializer(long.class, new PrimitiveDeserializer<>(long.class, LONG_STRICT));
+        m.addDeserializer(float.class, new PrimitiveDeserializer<>(float.class, FLOAT_STRICT));
+        m.addDeserializer(double.class, new PrimitiveDeserializer<>(double.class, DOUBLE_STRICT));
         m.addDeserializer(BigInteger.class, new ArbitraryPrecisionDeserializer<>(BigInteger.class, false));
         m.addDeserializer(BigDecimal.class, new ArbitraryPrecisionDeserializer<>(BigDecimal.class, false));
         m.setDeserializerModifier(new LaxRequiredPropertyModifier());
@@ -103,6 +104,8 @@ public final class Deserializers {
     static final JsonDeserializer<BigDecimal> STRING_BIG_DECIMAL = new ArbitraryPrecisionDeserializer<>(BigDecimal.class, true);
 
     private static final int MAX_COERCED_NUMBER_LENGTH = 100;
+    private static final int MAX_ARBITRARY_PRECISION_LENGTH = 1000;
+    private static final int MAX_BIG_INTEGER_SCALE = 100_000;
 
     public static ObjectMapper enableLaxCoercion(ObjectMapper mapper) {
         return mapper.setConfig(mapper.getDeserializationConfig().withAttribute(LAX_COERCION, Boolean.TRUE));
@@ -193,7 +196,20 @@ public final class Deserializers {
     static String copyJson(JsonParser p) throws IOException {
         StringWriter text = new StringWriter();
         try (JsonGenerator generator = p.getCodec().getFactory().createGenerator(text)) {
-            generator.copyCurrentStructureExact(p);
+            int depth = 0;
+            do {
+                JsonToken t = p.currentToken();
+                if (t.isNumeric()) {
+                    generator.writeNumber(p.getText());
+                } else {
+                    generator.copyCurrentEvent(p);
+                }
+                if (t.isStructStart()) {
+                    depth++;
+                } else if (t.isStructEnd()) {
+                    depth--;
+                }
+            } while (depth > 0 && p.nextToken() != null);
         }
         return text.toString();
     }
@@ -226,12 +242,14 @@ public final class Deserializers {
             }
             if (text) {
                 String value = p.getText().trim();
-                p.streamReadConstraints().validateFPLength(value.length());
                 try {
+                    if (value.length() > MAX_ARBITRARY_PRECISION_LENGTH) {
+                        throw new NumberFormatException();
+                    }
                     if (type == BigInteger.class && !lax) {
                         return type.cast(new BigInteger(value));
                     }
-                    return convert(new BigDecimal(value), p);
+                    return convert(new BigDecimal(value));
                 } catch (NumberFormatException | ArithmeticException e) {
                     return type.cast(ctxt.handleWeirdStringValue(type, value, "Expected an exact %s", type.getSimpleName()));
                 }
@@ -243,18 +261,46 @@ public final class Deserializers {
                 return type.cast(ctxt.handleUnexpectedToken(type, p));
             }
             try {
-                return convert(p.getDecimalValue(), p);
+                return convert(p.getDecimalValue());
             } catch (ArithmeticException e) {
                 return ctxt.reportInputMismatch(type, "Expected a whole number");
             }
         }
 
-        private T convert(BigDecimal value, JsonParser p) throws IOException {
+        private T convert(BigDecimal value) {
             if (type == BigDecimal.class) {
                 return type.cast(value);
             }
-            p.streamReadConstraints().validateBigIntegerScale(value.scale());
+            if (Math.abs((long) value.scale()) > MAX_BIG_INTEGER_SCALE) {
+                throw new ArithmeticException();
+            }
             return type.cast(value.toBigIntegerExact());
+        }
+    }
+
+    private static final class PrimitiveDeserializer<T> extends StdDeserializer<T> {
+        private static final long serialVersionUID = 1L;
+        private final JsonDeserializer<T> delegate;
+        private final T zero;
+
+        @SuppressWarnings("unchecked")
+        PrimitiveDeserializer(Class<T> primitive, JsonDeserializer<T> delegate) {
+            super(primitive);
+            this.delegate = delegate;
+            this.zero = (T) zeroValue(primitive);
+        }
+
+        @Override
+        public T deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
+            return delegate.deserialize(p, ctxt);
+        }
+
+        @Override
+        public T getNullValue(DeserializationContext ctxt) throws JsonMappingException {
+            if (ctxt.isEnabled(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)) {
+                return ctxt.reportInputMismatch(this, "Cannot map `null` into type `%s`", handledType().getName());
+            }
+            return zero;
         }
     }
 
