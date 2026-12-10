@@ -31,16 +31,17 @@ final class OpenEnumsAdditionalTest extends TestCase
         CommonHelpers::recordTest('open-enums-round-trip-string-union');
         $serializer = JSON::createSerializer();
         foreach ([
-            ['stringOrNumber' => '0', 'integerOrNumber' => 0, 'stringOrBoolean' => false],
+            ['stringOrNumber' => '0', 'integerOrNumber' => 0, 'stringOrBoolean' => false, 'stringOrNull' => 'future'],
             ['stringOrNumber' => 2.75, 'integerOrNumber' => 3.5, 'stringOrBoolean' => ''],
-            ['stringOrNumber' => 'known', 'integerOrNumber' => 2, 'stringOrBoolean' => true],
+            ['stringOrNumber' => 'known', 'integerOrNumber' => 2, 'stringOrBoolean' => true, 'stringOrNull' => 'known'],
         ] as $wire) {
             $json = json_encode($wire, JSON_THROW_ON_ERROR);
             $model = $serializer->deserialize($json, Shared\OpenEnumScalarUnions::class, 'json');
             self::assertSame($wire['stringOrNumber'] === 'known' ? Shared\OpenEnumScalarString::Known : $wire['stringOrNumber'], $model->stringOrNumber);
             self::assertSame($wire['integerOrNumber'] === 2 ? Shared\OpenEnumScalarInteger::Two : $wire['integerOrNumber'], $model->integerOrNumber);
             self::assertSame($wire['stringOrBoolean'], $model->stringOrBoolean);
-            self::assertNull($model->stringOrNull);
+            $stringOrNull = $wire['stringOrNull'] ?? null;
+            self::assertSame($stringOrNull === 'known' ? Shared\OpenEnumScalarString::Known : $stringOrNull, $model->stringOrNull);
             $actual = json_decode($serializer->serialize($model, 'json'), true, flags: JSON_THROW_ON_ERROR);
             ksort($actual);
             ksort($wire);
@@ -101,6 +102,25 @@ final class OpenEnumsAdditionalTest extends TestCase
             self::assertSame(['primary' => Shared\Color::Red, 'secondary' => 'future'], $values);
             self::assertSame($json, $serializer->serialize($values, 'json', null, $type));
             self::assertSame(['red', 'future'], $serializer->deserialize('["red","future"]', $type, 'json'));
+        }
+    }
+
+    public function testCollectionUnionKeepsUnknownValuesBesidePrimitiveCollections(): void
+    {
+        $serializer = JSON::createSerializer();
+        $enum = Shared\Color::class;
+        foreach (['int' => [1, 2], 'float' => [1.5, 2.5], 'bool' => [true, false]] as $member => $primitives) {
+            $list = 'array<'.$enum.'>|array<'.$member.'>';
+            $json = '["red","future"]';
+            $values = $serializer->deserialize($json, $list, 'json');
+            self::assertSame([Shared\Color::Red, 'future'], $values);
+            self::assertSame($json, $serializer->serialize($values, 'json', null, $list));
+            self::assertSame($primitives, $serializer->deserialize(json_encode($primitives, JSON_THROW_ON_ERROR), $list, 'json'));
+            $map = 'array<string,'.$enum.'>|array<string,'.$member.'>';
+            $json = '{"primary":"red","secondary":"future"}';
+            $values = $serializer->deserialize($json, $map, 'json');
+            self::assertSame(['primary' => Shared\Color::Red, 'secondary' => 'future'], $values);
+            self::assertSame($json, $serializer->serialize($values, 'json', null, $map));
         }
     }
 

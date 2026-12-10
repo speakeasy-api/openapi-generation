@@ -368,7 +368,8 @@ final class UnionHandler implements SubscribingHandlerInterface
         $bestSize = -1;
         $exceptions = '';
         $fieldCount = is_array($data) ? count($data) : 0;
-        if (is_array($data) && $this->hasOpenEnum($type, true)) {
+        $checkCollectionItems = is_array($data) && $this->hasOpenEnum($type, true);
+        if ($checkCollectionItems) {
             $type['params'] = $this->membersForCollection($type['params'], $data);
         }
         $json = json_encode($data, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION);
@@ -390,6 +391,9 @@ final class UnionHandler implements SubscribingHandlerInterface
                 }
             }
             if ($hasOpenEnum && $possibleType['name'] === 'enum') {
+                continue;
+            }
+            if ($checkCollectionItems && $possibleType['name'] === 'array' && ! $this->primitiveItemsMatchWireType($possibleType, $data)) {
                 continue;
             }
             if ($acceptsUnknown && ($possibleType['name'] === 'array' || $this->isPrimitiveType($typeToTry))) {
@@ -510,6 +514,25 @@ final class UnionHandler implements SubscribingHandlerInterface
         $useList = array_is_list($data) && array_filter($members, $this->isListMember(...));
 
         return array_filter($members, fn (array $member): bool => $member['name'] !== 'array' || $this->isListMember($member) === $useList);
+    }
+
+    /**
+     * @param  array<string, mixed>  $type
+     * @param  array<array-key, mixed>  $data
+     */
+    private function primitiveItemsMatchWireType(array $type, array $data): bool
+    {
+        $item = $type['params'][1]['name'] ?? $type['params'][0]['name'] ?? null;
+        if (! is_string($item) || ! $this->isPrimitiveType($item)) {
+            return true;
+        }
+        foreach ($data as $entry) {
+            if (! $this->matchesWireType($entry, $item)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** @param array<string, mixed> $type */
