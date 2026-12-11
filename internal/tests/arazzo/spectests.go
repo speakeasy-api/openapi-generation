@@ -14,7 +14,7 @@ import (
 	"github.com/speakeasy-api/openapi/arazzo"
 	"github.com/speakeasy-api/openapi/sequencedmap"
 	config "github.com/speakeasy-api/sdk-gen-config"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 type generateTestsFromSpecOptions struct {

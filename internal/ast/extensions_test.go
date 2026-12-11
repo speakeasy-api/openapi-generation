@@ -6,7 +6,7 @@ import (
 	"github.com/speakeasy-api/openapi-generation/v2/internal/extensions"
 	openapiExtensions "github.com/speakeasy-api/openapi/extensions"
 	"github.com/stretchr/testify/require"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 // yamlToOAExtensions is a helper function that converts a YAML string to OAExtensions

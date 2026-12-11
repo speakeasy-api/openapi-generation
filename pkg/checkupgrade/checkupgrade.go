@@ -14,7 +14,7 @@ import (
 	"github.com/speakeasy-api/openapi-generation/v2/pkg/generate"
 	"github.com/speakeasy-api/openapi-generation/v2/pkg/templates"
 	config "github.com/speakeasy-api/sdk-gen-config"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 // ConfigDifference represents a single configuration value that differs from the newSDK default

@@ -4,7 +4,7 @@ import (
 	"github.com/speakeasy-api/openapi-generation/v2/internal/validation/sanitization"
 	"github.com/speakeasy-api/openapi/jsonschema/oas3"
 	"github.com/speakeasy-api/openapi/openapi"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 type nameReference struct {

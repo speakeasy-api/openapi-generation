@@ -13,7 +13,7 @@ import (
 	"github.com/speakeasy-api/openapi-generation/v2/internal/types"
 	"github.com/speakeasy-api/openapi-generation/v2/pkg/logging"
 	config "github.com/speakeasy-api/sdk-gen-config"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 const fixedGenerationKeyPrefix = "generation."

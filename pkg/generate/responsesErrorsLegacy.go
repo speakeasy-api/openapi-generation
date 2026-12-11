@@ -7,7 +7,7 @@ import (
 	"github.com/speakeasy-api/openapi-generation/v2/internal/ast"
 	"github.com/speakeasy-api/openapi-generation/v2/internal/features"
 	"github.com/speakeasy-api/openapi-generation/v2/pkg/errors"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 // Deprecated: use g.subsystem.Config.Generation.Fixes.SharedErrorComponentsApr2025

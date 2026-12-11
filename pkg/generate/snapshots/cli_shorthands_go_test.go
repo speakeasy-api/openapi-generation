@@ -18,7 +18,7 @@ import (
 	"github.com/speakeasy-api/openapi-generation/v2/pkg/logging"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap/zapcore"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 const cliShorthandGenYaml = `cli:

@@ -9,7 +9,7 @@ import (
 	config "github.com/speakeasy-api/sdk-gen-config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 // TestFilterErrors tests the FilterErrors method without any lint.yaml configuration

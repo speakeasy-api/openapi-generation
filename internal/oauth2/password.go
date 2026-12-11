@@ -9,7 +9,7 @@ import (
 	"github.com/speakeasy-api/openapi-generation/v2/internal/register"
 	oas "github.com/speakeasy-api/openapi/openapi"
 	"github.com/speakeasy-api/openapi/yml"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 func NewPasswordFields(ctx context.Context, register *register.Register, schemeKey string, scheme *oas.SecurityScheme, flow *oas.OAuthFlow, example *yaml.Node) ast.Fields {

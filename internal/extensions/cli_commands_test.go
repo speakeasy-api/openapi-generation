@@ -3480,11 +3480,7 @@ commands:
     jq: .id
 	`)
 	require.NoError(t, err)
-	// The access itself distributes over the stream union. The remaining
-	// warning is a schemaexec normalization gap: the concrete nested
-	// type: [string, null] field is widened to an unconstrained schema.
 	require.Equal(t, []string{
-		`command "say": jq projection ".data" cannot be statically verified — unknown (unconstrained) schema at $.oneOf[0].properties.delta.oneOf[0].properties.text; it will only be checked at runtime`,
 		`command "invite": jq projection ".id" cannot be statically verified — operation "CreateNote" declares no 2xx application/json response schema; it will only be checked at runtime`,
 	}, warnings)
 	require.Len(t, manifest.Commands, 2)

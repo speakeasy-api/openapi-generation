@@ -11,7 +11,7 @@ import (
 
 	generationtelemetry "github.com/speakeasy-api/generation-context/telemetry"
 	"github.com/speakeasy-api/speakeasy-client-sdk-go/v3/pkg/models/shared"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 
 	"github.com/hashicorp/go-version"
 	"github.com/speakeasy-api/openapi-generation/v2/pkg/logging"
