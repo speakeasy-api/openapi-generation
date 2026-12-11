@@ -460,7 +460,7 @@ function templatePagination(op: Operation): string {
     next nil
   else
     next_cursor = next_cursor[0]
-    if next_cursor.nil?
+    if next_cursor.nil? || (next_cursor.is_a?(String) && next_cursor.strip.empty?)
       next nil
     end
   end\n`;
