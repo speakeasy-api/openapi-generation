@@ -174,7 +174,7 @@ class BaseSDK:
 
         timeout = timeout_ms / 1000 if timeout_ms is not None else None
 
-        return client.build_request(
+        built_request = client.build_request(
             method,
             url,
             params=query_params,
@@ -184,6 +184,8 @@ class BaseSDK:
             headers=headers,
             timeout=timeout if timeout is not None else httpx.USE_CLIENT_DEFAULT,
         )
+        serialized_request_body.track_stream_position(built_request)
+        return built_request
 
     def do_request(
         self,
@@ -237,7 +239,9 @@ class BaseSDK:
             return http_res
 
         if retry_config is not None:
-            http_res = utils.retry(do, utils.Retries(retry_config[0], retry_config[1]))
+            http_res = utils.retry(
+                do, utils.Retries(retry_config[0], retry_config[1], request)
+            )
         else:
             http_res = do()
 
@@ -417,7 +421,7 @@ class AsyncBaseSDK:
 
         timeout = timeout_ms / 1000 if timeout_ms is not None else None
 
-        return client.build_request(
+        built_request = client.build_request(
             method,
             url,
             params=query_params,
@@ -427,6 +431,8 @@ class AsyncBaseSDK:
             headers=headers,
             timeout=timeout if timeout is not None else httpx.USE_CLIENT_DEFAULT,
         )
+        serialized_request_body.track_stream_position(built_request)
+        return built_request
 
     async def do_request_async(
         self,
@@ -487,7 +493,7 @@ class AsyncBaseSDK:
 
         if retry_config is not None:
             http_res = await utils.retry_async(
-                do, utils.Retries(retry_config[0], retry_config[1])
+                do, utils.Retries(retry_config[0], retry_config[1], request)
             )
         else:
             http_res = await do()

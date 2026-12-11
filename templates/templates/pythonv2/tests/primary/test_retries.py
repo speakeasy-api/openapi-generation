@@ -27,6 +27,62 @@ def test_retries_after_connection_reset():
     record_test("retries-retry-connection-errors-reset")
 
 
+def test_retries_after_connection_closed_before_response():
+    sends = []
+    request_id = str(uuid.uuid4())
+    with httpx.Client(event_hooks={"request": [sends.append]}) as client:
+        res = SDK(client=client).retries.retries_get_retry_connection_errors(
+            fault_settings='{"reject_count": 1}',
+            num_retries=1,
+            request_id=request_id,
+            request_id_query_parameter=request_id,
+        )
+
+    assert len(sends) == 2
+    assert res.http_meta.response.status_code == 200
+    assert res.retries is not None
+    assert res.retries.retries == 1
+    record_test("retries-retry-connection-errors-reject")
+
+
+@pytest.mark.asyncio()
+async def test_retries_after_connection_closed_before_response_async():
+    sends = []
+
+    async def record_send(request):
+        sends.append(request)
+
+    request_id = str(uuid.uuid4())
+    async with httpx.AsyncClient(event_hooks={"request": [record_send]}) as client:
+        res = await SDK(async_client=client).retries.retries_get_retry_connection_errors_async(
+            fault_settings='{"reject_count": 1}',
+            num_retries=1,
+            request_id=request_id,
+            request_id_query_parameter=request_id,
+        )
+
+    assert len(sends) == 2
+    assert res.http_meta.response.status_code == 200
+    assert res.retries is not None
+    assert res.retries.retries == 1
+
+
+def test_connection_closed_before_response_propagates_when_disabled():
+    sends = []
+    request_id = str(uuid.uuid4())
+    with httpx.Client(event_hooks={"request": [sends.append]}) as client:
+        with pytest.raises(httpx.RemoteProtocolError):
+            SDK(client=client).retries.retries_get_retry_connection_errors(
+                fault_settings='{"reject_count": 1}',
+                num_retries=1,
+                request_id=request_id,
+                request_id_query_parameter=request_id,
+                retries=RetryConfig("backoff", BackoffStrategy(1, 50, 1.1, 1000), False),
+            )
+
+    assert len(sends) == 1
+
+
 def test_retries_succeeds():
     record_test("retries-succeeds")
 
