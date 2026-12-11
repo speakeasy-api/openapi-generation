@@ -75,6 +75,7 @@ java:
   inferUnionDiscriminators: true
   inputModelSuffix: input
   languageVersion: 17
+  laxMode: strict
   license:
     name: Test License
     shortName: test-1

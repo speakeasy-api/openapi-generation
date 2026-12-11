@@ -27,6 +27,9 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
  *   <li>Disables {@code FAIL_ON_EMPTY_BEANS}</li>
  *   <li>Enables {@code FAIL_ON_NULL_FOR_PRIMITIVES}</li>
  *   <li>Restricts field visibility to annotated fields only</li>
+{{- if isLaxMode }}
+ *   <li>Enables lax scalar coercion (see {@link Deserializers#enableLaxCoercion})</li>
+{{- end }}
  * </ul>
  *
  * <pre>{@code
@@ -64,6 +67,9 @@ public class {{templateJacksonModuleClassName}} extends Module {
                   .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
                   .enable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
                   .setVisibility(PropertyAccessor.ALL, JsonAutoDetect.Visibility.NONE);
+{{- if isLaxMode }}
+            Deserializers.enableLaxCoercion(mapper);
+{{- end }}
         }
     }
 }

@@ -84,8 +84,12 @@ public class BigIntegerString {
         @Override
         public BigIntegerString deserialize(JsonParser p, DeserializationContext ctxt)
                 throws IOException, JacksonException {
+{{- if isLaxMode }}
+            return new BigIntegerString(Deserializers.STRING_BIG_INTEGER.deserialize(p, ctxt));
+{{- else }}
             String s = p.readValueAs(String.class);
             return new BigIntegerString(new BigInteger(s));
+{{- end }}
         }
     }
 }
