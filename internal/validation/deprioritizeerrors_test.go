@@ -116,9 +116,10 @@ paths:
         '500':
           description: Internal Server Error`,
 			},
-			// New linter doesn't validate this case (treating additionalProperties as a property name is technically valid)
+			// A boolean property schema is only valid from OpenAPI 3.1; for 3.0 documents it is reported as a warning
 			wantErrs: []string{
 				"validation hint: [line 1:1] generator-retries - retries should be configured - consider adding `x-speakeasy-retries` extension globally or per-operation",
+				"validation warn: [line 18:39] validation-type-mismatch - schema.properties.additionalProperties expected `object`, got `boolean`",
 			},
 		},
 	}

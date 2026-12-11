@@ -6,9 +6,9 @@ require (
 	github.com/iancoleman/strcase v0.3.0
 	github.com/speakeasy-api/generation-context v1.1.0
 	github.com/speakeasy-api/openapi-generation/v2 v2.0.0-00010101000000-000000000000
-	github.com/speakeasy-api/sdk-gen-config v1.62.1-0.20261207132151-44f7f9480147
+	github.com/speakeasy-api/sdk-gen-config v1.64.0
 	go.uber.org/zap v1.28.0
-	gopkg.in/yaml.v3 v3.0.1
+	go.yaml.in/yaml/v3 v3.0.6
 )
 
 require (
@@ -39,7 +39,7 @@ require (
 	github.com/goccy/go-json v0.10.6 // indirect
 	github.com/google/go-cmp v0.7.0 // indirect
 	github.com/google/go-dap v0.12.0 // indirect
-	github.com/google/pprof v0.0.0-20250317173921-a4b03ec1a45e // indirect
+	github.com/google/pprof v0.0.0-20250403155104-27863c87afa6 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.29.0 // indirect
 	github.com/hashicorp/go-version v1.9.0 // indirect
@@ -63,10 +63,10 @@ require (
 	github.com/sourcegraph/jsonrpc2 v0.2.2 // indirect
 	github.com/speakeasy-api/easytemplate v0.12.6 // indirect
 	github.com/speakeasy-api/git-diff-parser v0.2.0 // indirect
-	github.com/speakeasy-api/jq v0.13.0 // indirect
-	github.com/speakeasy-api/jsonpath v0.6.3 // indirect
-	github.com/speakeasy-api/openapi v1.24.1 // indirect
-	github.com/speakeasy-api/openapi/openapi/linter/customrules v0.0.0-20260206023826-2483fb8e98b4 // indirect
+	github.com/speakeasy-api/jq v0.14.0 // indirect
+	github.com/speakeasy-api/jsonpath v0.7.1 // indirect
+	github.com/speakeasy-api/openapi v1.28.1 // indirect
+	github.com/speakeasy-api/openapi/openapi/linter/customrules v0.0.0-20261127070750-038521073aee // indirect
 	github.com/speakeasy-api/speakeasy-client-sdk-go/v3 v3.26.7 // indirect
 	github.com/speakeasy-api/versioning-reports v0.7.0 // indirect
 	github.com/spewerspew/spew v0.0.0-20230513223542-89b69fbbe2bd // indirect
@@ -88,13 +88,13 @@ require (
 	go.opentelemetry.io/otel/trace v1.45.0 // indirect
 	go.opentelemetry.io/proto/otlp v1.11.0 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
-	golang.org/x/crypto v0.54.0 // indirect
-	golang.org/x/mod v0.38.0 // indirect
-	golang.org/x/net v0.57.0 // indirect
-	golang.org/x/sync v0.22.0 // indirect
-	golang.org/x/sys v0.47.0 // indirect
-	golang.org/x/text v0.41.0 // indirect
-	golang.org/x/tools v0.48.0 // indirect
+	golang.org/x/crypto v0.58.0 // indirect
+	golang.org/x/mod v0.42.0 // indirect
+	golang.org/x/net v0.61.0 // indirect
+	golang.org/x/sync v0.25.0 // indirect
+	golang.org/x/sys v0.49.0 // indirect
+	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/tools v0.52.0 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20260803160001-6ac0973c030d // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20260803160001-6ac0973c030d // indirect
 	google.golang.org/grpc v1.83.0 // indirect

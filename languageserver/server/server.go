@@ -18,7 +18,7 @@ import (
 	"github.com/speakeasy-api/openapi/pointer"
 	"github.com/tliron/glsp"
 	protocol "github.com/tliron/glsp/protocol_3_16"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 type Server struct {

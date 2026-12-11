@@ -5,7 +5,7 @@ import (
 
 	"github.com/speakeasy-api/openapi/extensions"
 	"github.com/stretchr/testify/require"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 func TestHandleTransformExtension(t *testing.T) {

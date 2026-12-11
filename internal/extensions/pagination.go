@@ -11,7 +11,7 @@ import (
 	"github.com/speakeasy-api/openapi-generation/v2/internal/resolution"
 	"github.com/speakeasy-api/openapi-generation/v2/pkg/errors"
 	"github.com/speakeasy-api/openapi/openapi"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 // simpleTokens is the set of tokens which are allowed in a simple JSONPath

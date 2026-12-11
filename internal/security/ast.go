@@ -21,7 +21,7 @@ import (
 	"github.com/speakeasy-api/openapi-generation/v2/internal/schemas"
 	"github.com/speakeasy-api/openapi-generation/v2/pkg/errors"
 	"github.com/speakeasy-api/openapi-generation/v2/pkg/logging"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 type addSecurityFieldOpts struct {

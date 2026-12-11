@@ -346,7 +346,7 @@ commands:
     jq: .name
 `)
 	require.NoError(t, err)
-	require.Equal(t, []string{`command "show-value": jq projection ".name" cannot be statically verified — property access on non-object type at $; it will only be checked at runtime`}, warnings)
+	require.Equal(t, []string{`command "show-value": jq projection ".name" can fail on valid responses — cannot read field "name" when the response is an array`}, warnings)
 }
 
 func TestCLIProjectionLintIterableTypeSet(t *testing.T) {
@@ -361,7 +361,29 @@ commands:
     jq: '.[]'
 `)
 	require.NoError(t, err)
-	require.Equal(t, []string{`command "show-value": jq projection ".[]" cannot be statically verified — iteration over unknown type at $; it will only be checked at runtime`}, warnings)
+	require.Equal(t, []string{`command "show-value": jq projection ".[]" can fail on valid responses — cannot iterate when the response is a string`}, warnings)
+}
+
+func TestCLIProjectionLintSafeTypeSetAccess(t *testing.T) {
+	for _, tc := range []struct {
+		types string
+		jq    string
+	}{
+		{"[object, array]", ".name?"},
+		{"[array, string]", ".[]?"},
+		{"[object, 'null']", ".name"},
+	} {
+		t.Run(tc.types+tc.jq, func(t *testing.T) {
+			spec := cliProjectionEdgeSpecPrefix + "                type: " + tc.types + `
+                properties:
+                  name: {type: string}
+                items: {type: string}
+`
+			warnings, err := decodeCLIProjectionTest(t, spec, "version: 1\ncommands:\n  show-value:\n    op: GetValue\n    jq: '"+tc.jq+"'\n")
+			require.NoError(t, err)
+			require.Empty(t, warnings)
+		})
+	}
 }
 
 func TestCLIProjectionLintReferenceSiblings(t *testing.T) {

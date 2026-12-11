@@ -24,7 +24,7 @@ import (
 	"github.com/speakeasy-api/openapi/sequencedmap"
 	config "github.com/speakeasy-api/sdk-gen-config"
 	"go.uber.org/zap/zapcore"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 
 	generationtelemetry "github.com/speakeasy-api/generation-context/telemetry"
 	"github.com/speakeasy-api/openapi-generation/v2/internal/analytics"

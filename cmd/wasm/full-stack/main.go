@@ -23,7 +23,7 @@ import (
 	"github.com/speakeasy-api/openapi-generation/v2/pkg/mode"
 	config "github.com/speakeasy-api/sdk-gen-config"
 	"go.uber.org/zap"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 // version is set at build time via -ldflags

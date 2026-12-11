@@ -14,7 +14,7 @@ import (
 	"github.com/speakeasy-api/openapi/expression"
 	"github.com/speakeasy-api/openapi/jsonpointer"
 	"github.com/speakeasy-api/openapi/validation"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 type getOpAssertionsOpts struct {

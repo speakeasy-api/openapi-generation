@@ -8,7 +8,7 @@ import (
 	"slices"
 
 	"github.com/speakeasy-api/openapi-generation/v2/templates"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 const (

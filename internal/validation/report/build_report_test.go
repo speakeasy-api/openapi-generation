@@ -12,7 +12,7 @@ import (
 
 	"github.com/speakeasy-api/openapi/validation"
 	"github.com/stretchr/testify/require"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 func TestHTMLReportGenerateReportEscapesUntrustedContent(t *testing.T) {

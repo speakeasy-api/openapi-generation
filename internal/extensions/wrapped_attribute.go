@@ -3,7 +3,7 @@ package extensions
 import (
 	"fmt"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 // Handles parsing of the x-speakeasy-wrapped-attribute extension from the

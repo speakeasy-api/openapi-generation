@@ -5,7 +5,7 @@ import (
 
 	"github.com/speakeasy-api/openapi-generation/v2/pkg/oas"
 	protocol "github.com/tliron/glsp/protocol_3_16"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 func TestLookupDefinition(t *testing.T) {

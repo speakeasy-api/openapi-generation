@@ -13,7 +13,7 @@ import (
 	"github.com/speakeasy-api/openapi/expression"
 	"github.com/speakeasy-api/openapi/jsonpointer"
 	"github.com/speakeasy-api/openapi/validation"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 type resolveExpressionOpts struct {
@@ -266,7 +266,10 @@ func handleOutputExpression(ctx context.Context, opts handleOutputExpressionOpts
 
 	for id, o := range opts.step.Outputs.All() {
 		if id == opts.outputID {
-			outputExpression = o
+			if e := o.GetExpression(); e != nil {
+				outputExpression = *e
+			}
+
 			break
 		}
 	}

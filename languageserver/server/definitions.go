@@ -10,7 +10,7 @@ import (
 	"github.com/speakeasy-api/openapi/openapi"
 	"github.com/speakeasy-api/openapi/pointer"
 	protocol "github.com/tliron/glsp/protocol_3_16"
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v3"
 )
 
 //go:embed definitions.yaml
