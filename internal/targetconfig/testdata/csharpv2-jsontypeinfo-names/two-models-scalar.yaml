@@ -1,0 +1,55 @@
+openapi: 3.1.0
+info:
+  title: JsonTypeInfo names
+  version: 0.0.1
+servers:
+  - url: http://localhost:35123
+paths:
+  /times:
+    post:
+      operationId: createTimes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TimeHolder"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimeHolder"
+components:
+  schemas:
+    date_Time:
+      x-speakeasy-name-override: Time
+      x-speakeasy-model-namespace: date
+      description: >-
+        Object whose model namespace and name concatenate to the name of the
+        date-time scalar type.
+      type: object
+      properties:
+        zone:
+          type: string
+    qualified_Time:
+      x-speakeasy-name-override: Time
+      x-speakeasy-model-namespace: widgetsModelsDate
+      description: >-
+        Object whose model namespace and name spell the qualified name of the
+        other Time object.
+      type: object
+      properties:
+        offset:
+          type: string
+    TimeHolder:
+      type: object
+      properties:
+        dateTime:
+          $ref: "#/components/schemas/date_Time"
+        qualifiedTime:
+          $ref: "#/components/schemas/qualified_Time"
+        at:
+          type: string
+          format: date-time

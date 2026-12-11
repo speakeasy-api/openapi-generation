@@ -1,0 +1,82 @@
+openapi: 3.1.0
+security:
+  - apiKeyAuth: []
+  - oauth2: []
+  - clientCredentials: [read, write]
+  - customSchemeAppId: []
+  - basicHttp: []
+  - accessToken: []
+  - {}
+paths:
+  /anything/jsonEncodedParams/array:
+    get:
+      operationId: jsonEncodedArrayQueryParam
+      description: >-
+        Exercises a query parameter serialized as JSON (`content:
+        application/json`) whose schema is an array of int32. No request or
+        response body uses the same array type, so the parameter alone must
+        bring its JSON serialization support.
+      parameters:
+        - name: ids
+          in: query
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: integer
+                  format: int32
+      responses:
+        "204":
+          description: No content
+  /anything/jsonEncodedParams/string:
+    get:
+      operationId: jsonEncodedStringQueryParam
+      description: >-
+        Exercises a query parameter serialized as JSON whose schema is a plain
+        string: the value is sent as a quoted JSON string.
+      parameters:
+        - name: name
+          in: query
+          content:
+            application/json:
+              schema:
+                type: string
+      responses:
+        "204":
+          description: No content
+  /anything/jsonEncodedParams/values/{id}:
+    get:
+      operationId: jsonEncodedValueTypeParams
+      description: >-
+        Exercises JSON-serialized parameters whose schemas are value types: a
+        required int32 path parameter, a required boolean query parameter and
+        an optional nullable int64 query parameter, which is omitted when unset.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          content:
+            application/json:
+              schema:
+                type: integer
+                format: int32
+        - name: flag
+          in: query
+          required: true
+          content:
+            application/json:
+              schema:
+                type: boolean
+        - name: limit
+          in: query
+          content:
+            application/json:
+              schema:
+                type:
+                  - integer
+                  - "null"
+                format: int64
+      responses:
+        "204":
+          description: No content

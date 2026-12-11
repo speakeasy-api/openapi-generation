@@ -1,0 +1,40 @@
+configVersion: 2.0.0
+generation:
+  sdkClassName: SDK
+  usageSnippets:
+    optionalPropertyRendering: withExample
+  fixes:
+    nameResolutionDec2023: false
+    nameOverrideFeb2026: false
+    sharedErrorComponentsApr2025: true
+  tests:
+    generateTests: true
+    generateNewTests: false
+  auth:
+    oAuth2ClientCredentialsEnabled: true
+csharp:
+  templateVersion: v2
+  methodSignature: params-object
+  forwardCompatibleUnionsByDefault: tagged-only
+  # Ignored with templateVersion v2, which always formats.
+  version: 0.0.1
+  author: Speakeasy
+  dotnetVersion: net10.0
+  clientServerStatusCodesAsErrors: true
+  flattenGlobalSecurity: false
+  imports:
+    option: openapi
+    paths:
+      callbacks: Models/Callbacks
+      errors: Models/Errors
+      operations: Models/Operations
+      shared: Models/Shared
+      webhooks: Models/Webhooks
+  maxMethodParams: 6
+  packageName: hoisted-security
+  disableNamespacePascalCasingApr2024: false
+  responseFormat: flat
+  sourceDirectory: ""
+  httpClientPrefix: ""
+  useNodatime: true
+  bodyVariantOverloads: true

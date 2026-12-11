@@ -1,0 +1,3375 @@
+overlay: 1.0.0
+info:
+  title: C# Open Enum Union Test Overlay
+  version: 0.0.0
+  x-base-spec: ./tests/specs/uber.yaml
+actions:
+  - target: $.components.schemas
+    update:
+      NegativeBigIntegerInitializers:
+        x-speakeasy-include: true
+        description: >-
+          Big integer constants and defaults with negative values, in number
+          and string encodings.
+        type: object
+        properties:
+          constBigInt:
+            type: integer
+            format: bigint
+            const: -9007199254740991
+          constBigIntStr:
+            type: string
+            format: bigint
+            const: "-123456789012345678901"
+          defaultBigInt:
+            type: integer
+            format: bigint
+            default: -9007199254740991
+          defaultBigIntStr:
+            type: string
+            format: bigint
+            default: "-123456789012345678901"
+  - target: $.components.schemas
+    update:
+      gamma_IsolatedItem:
+        x-speakeasy-name-override: IsolatedItem
+        x-speakeasy-model-namespace: gamma
+        description: Object with the same name as an object in another model namespace.
+        type: object
+        properties:
+          id:
+            type: string
+        required:
+          - id
+      gamma_IsolatedStatus:
+        x-speakeasy-name-override: IsolatedStatus
+        x-speakeasy-model-namespace: gamma
+        x-speakeasy-unknown-values: disallow
+        description: Closed enum with the same name as an enum in another model namespace.
+        type: string
+        enum:
+          - enabled
+          - disabled
+      gamma_IsolatedHolder:
+        x-speakeasy-name-override: IsolatedHolder
+        x-speakeasy-model-namespace: gamma
+        description: >-
+          Holder with the same name as a holder in another model namespace, reached only from an operation of
+          its own namespace. Its properties hold same-named types in collections, as nullable enum items and as
+          an optional nullable reference.
+        type: object
+        properties:
+          items:
+            type: array
+            items:
+              $ref: "#/components/schemas/gamma_IsolatedItem"
+          itemsByKey:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/gamma_IsolatedItem"
+          statuses:
+            type: array
+            items:
+              oneOf:
+                - $ref: "#/components/schemas/gamma_IsolatedStatus"
+                - type: "null"
+          maybeItem:
+            oneOf:
+              - $ref: "#/components/schemas/gamma_IsolatedItem"
+              - type: "null"
+      delta_IsolatedItem:
+        x-speakeasy-name-override: IsolatedItem
+        x-speakeasy-model-namespace: delta
+        description: Object with the same name as an object in another model namespace.
+        type: object
+        properties:
+          id:
+            type: string
+        required:
+          - id
+      delta_IsolatedStatus:
+        x-speakeasy-name-override: IsolatedStatus
+        x-speakeasy-model-namespace: delta
+        x-speakeasy-unknown-values: disallow
+        description: Closed enum with the same name as an enum in another model namespace.
+        type: string
+        enum:
+          - enabled
+          - disabled
+      delta_IsolatedHolder:
+        x-speakeasy-name-override: IsolatedHolder
+        x-speakeasy-model-namespace: delta
+        description: >-
+          Holder with the same name as a holder in another model namespace, reached only from an operation of
+          its own namespace. Its properties hold same-named types in collections, as nullable enum items and as
+          an optional nullable reference.
+        type: object
+        properties:
+          items:
+            type: array
+            items:
+              $ref: "#/components/schemas/delta_IsolatedItem"
+          itemsByKey:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/delta_IsolatedItem"
+          statuses:
+            type: array
+            items:
+              oneOf:
+                - $ref: "#/components/schemas/delta_IsolatedStatus"
+                - type: "null"
+          maybeItem:
+            oneOf:
+              - $ref: "#/components/schemas/delta_IsolatedItem"
+              - type: "null"
+      UnionNullAlpha:
+        title: UnionNullAlpha
+        type: object
+        required: [kind, value]
+        properties:
+          kind:
+            type: string
+            enum: [alpha]
+          value:
+            type: string
+      UnionNullBeta:
+        title: UnionNullBeta
+        type: object
+        required: [kind, count]
+        properties:
+          kind:
+            type: string
+            enum: [beta]
+          count:
+            type: integer
+      UnionNullTaggedChoice:
+        title: UnionNullTaggedChoice
+        x-speakeasy-include: true
+        x-speakeasy-unknown-values: disallow
+        oneOf:
+          - $ref: "#/components/schemas/UnionNullAlpha"
+          - $ref: "#/components/schemas/UnionNullBeta"
+        discriminator:
+          propertyName: kind
+          mapping:
+            alpha: "#/components/schemas/UnionNullAlpha"
+            beta: "#/components/schemas/UnionNullBeta"
+      UnionNullTaggedItems:
+        title: UnionNullTaggedItems
+        type: object
+        required: [items]
+        properties:
+          items:
+            type: array
+            items:
+              $ref: "#/components/schemas/UnionNullTaggedChoice"
+      UnionNullNullableItem:
+        title: UnionNullNullableItem
+        type: object
+        nullable: true
+        properties:
+          marker:
+            type: string
+      UnionNullNullableItems:
+        title: UnionNullNullableItems
+        type: object
+        required: [items]
+        properties:
+          items:
+            type: array
+            items:
+              $ref: "#/components/schemas/UnionNullNullableItem"
+      UnionNullIntegerItems:
+        title: UnionNullIntegerItems
+        type: object
+        required: [items]
+        properties:
+          items:
+            type: array
+            items:
+              type: integer
+      UnionNullListChoice:
+        title: UnionNullListChoice
+        x-speakeasy-include: true
+        x-speakeasy-unknown-values: disallow
+        oneOf:
+          - $ref: "#/components/schemas/UnionNullTaggedItems"
+          - $ref: "#/components/schemas/UnionNullNullableItems"
+      UnionNullOpenListChoice:
+        title: UnionNullOpenListChoice
+        x-speakeasy-include: true
+        x-speakeasy-unknown-values: allow
+        oneOf:
+          - $ref: "#/components/schemas/UnionNullTaggedItems"
+          - $ref: "#/components/schemas/UnionNullIntegerItems"
+      UnionNullEvent:
+        title: UnionNullEvent
+        x-speakeasy-include: true
+        type: object
+        required: [data]
+        properties:
+          data:
+            $ref: "#/components/schemas/UnionNullTaggedChoice"
+      NullableColor:
+        description: Closed enum whose values include null.
+        type:
+          - string
+          - "null"
+        x-speakeasy-unknown-values: disallow
+        enum:
+          - null
+          - red
+          - green
+      NullableColorSelection:
+        description: A single nullable closed-enum value or a list of them.
+        oneOf:
+          - $ref: "#/components/schemas/NullableColor"
+          - type: array
+            items:
+              $ref: "#/components/schemas/NullableColor"
+      NullableColorMapSelection:
+        description: An integer or a map of nullable closed-enum values.
+        oneOf:
+          - type: integer
+          - type: object
+            additionalProperties:
+              $ref: "#/components/schemas/NullableColor"
+      NullableColorChoices:
+        type: object
+        description: Holds unions whose list and map members hold a closed enum with a null value.
+        properties:
+          selection:
+            $ref: "#/components/schemas/NullableColorSelection"
+          selectionByKey:
+            $ref: "#/components/schemas/NullableColorMapSelection"
+      NamespaceNamedProperties:
+        description: >-
+          Object whose property names match the first identifier of qualified names that its generated class uses
+          in attribute arguments and default values: the System namespace, the SDK root namespace (Openapi) and
+          the DateOnly and BigInteger types. Every property is optional, so each one carries a JSON ignore
+          condition, and the defaulted properties name an enum, an open enum, a date-time, a date and a big
+          integer from within the object's scope.
+        type: object
+        properties:
+          system:
+            type: string
+          openapi:
+            type: string
+          dateOnly:
+            type: string
+          bigInteger:
+            type: string
+          defaultedEnum:
+            type: string
+            enum: [float, base64]
+            default: float
+          defaultedOpenEnum:
+            type: string
+            x-speakeasy-unknown-values: allow
+            enum: [low, high]
+            default: high
+          defaultedDateTime:
+            type: string
+            format: date-time
+            default: "2020-01-01T00:00:00Z"
+          defaultedDate:
+            type: string
+            format: date
+            default: "2020-01-02"
+          defaultedBigInteger:
+            type: integer
+            format: bigint
+            default: 10
+  - target: $.paths
+    update:
+      /union-null-tagged:
+        get:
+          operationId: unionNullTagged
+          responses:
+            "200":
+              description: A collection containing closed tagged unions.
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/UnionNullTaggedItems"
+      /union-null-choice:
+        get:
+          operationId: unionNullChoice
+          responses:
+            "200":
+              description: A union of tagged and nullable item collections.
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/UnionNullListChoice"
+      /anything/nullableColorChoices:
+        post:
+          operationId: nullableColorChoicesPost
+          description: >
+            Sends unions whose list and map members hold a closed enum with a null value, and reads the echoed
+            unions and the raw request body back.
+          tags:
+            - unions
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/NullableColorChoices"
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      json:
+                        $ref: "#/components/schemas/NullableColorChoices"
+                      data:
+                        type: string
+                    required:
+                      - json
+                      - data
+      /namespace-named-properties:
+        post:
+          operationId: namespaceNamedProperties
+          description: Takes query parameters named like the System namespace and the SDK root namespace.
+          parameters:
+            - name: system
+              in: query
+              schema:
+                type: string
+            - name: openapi
+              in: query
+              schema:
+                type: string
+          requestBody:
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/NamespaceNamedProperties"
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/NamespaceNamedProperties"
+  - target: $.components.schemas
+    update:
+      ReservedMemberOpenEnum:
+        x-speakeasy-unknown-values: allow
+        type: string
+        description: >-
+          An open string enum whose values derive member names that the
+          open-enum class already declares (Value, Of, Values, ToString,
+          IsKnown, Equals, GetHashCode). VALUE_VALUE takes the first renamed
+          candidate, so VALUE must move on to the next one.
+        enum:
+          - VALUE
+          - VALUE_VALUE
+          - OF
+          - VALUES
+          - TO_STRING
+          - IS_KNOWN
+          - EQUALS
+          - GET_HASH_CODE
+          - standard
+      ReservedMemberOpenIntEnum:
+        x-speakeasy-unknown-values: allow
+        type: integer
+        description: >-
+          An open integer enum whose x-speakeasy-enums names match members the
+          open-enum class already declares.
+        enum:
+          - 1
+          - 2
+        x-speakeasy-enums:
+          - Value
+          - Of
+      OfValue:
+        x-speakeasy-unknown-values: allow
+        type: string
+        description: >-
+          An open enum named like the renamed form of its own reserved member,
+          so the renamed member must skip the class name.
+        enum:
+          - OF
+          - other
+      ReservedMemberOpenEnumHolder:
+        type: object
+        properties:
+          mode:
+            $ref: "#/components/schemas/ReservedMemberOpenEnum"
+          level:
+            $ref: "#/components/schemas/ReservedMemberOpenIntEnum"
+          kind:
+            $ref: "#/components/schemas/OfValue"
+  - target: $.paths
+    update:
+      /anything/reservedMemberOpenEnum:
+        get:
+          operationId: reservedMemberOpenEnumGet
+          description: >-
+            Returns open enums whose member names collide with members the
+            generated open-enum class declares; the member names must be
+            renamed so the SDK compiles.
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/ReservedMemberOpenEnumHolder"
+  - target: $['x-speakeasy-globals'].parameters
+    update:
+      - name: globalDefaultDay
+        description: A global date parameter with a schema default.
+        in: query
+        schema:
+          type: string
+          format: date
+          default: "2020-01-02"
+  - target: $.components.schemas
+    update:
+      DefaultArgMode:
+        x-speakeasy-unknown-values: allow
+        type: string
+        enum:
+          - standard
+          - fast
+        default: fast
+      DefaultArgLevel:
+        x-speakeasy-unknown-values: allow
+        type: integer
+        enum:
+          - 1
+          - 2
+          - 3
+        default: 2
+  - target: $.paths
+    update:
+      /anything/openEnumDefaultArgs/{pathMode}:
+        get:
+          operationId: openEnumDefaultArgs
+          description: >-
+            Path, query and header parameters typed as open enums with a
+            default; a call that omits them sends the defaults.
+          parameters:
+            - name: pathMode
+              in: path
+              required: true
+              schema:
+                $ref: "#/components/schemas/DefaultArgMode"
+            - name: mode
+              in: query
+              schema:
+                $ref: "#/components/schemas/DefaultArgMode"
+            - name: level
+              in: query
+              schema:
+                $ref: "#/components/schemas/DefaultArgLevel"
+            - name: X-Mode
+              in: header
+              schema:
+                $ref: "#/components/schemas/DefaultArgMode"
+          responses:
+            "200":
+              description: OK
+      /anything/nonConstantDefaultArgs:
+        get:
+          operationId: nonConstantDefaultArgs
+          description: >-
+            Query parameters with date, date-time and bigint defaults; a call
+            that omits them sends the defaults.
+          parameters:
+            - name: day
+              in: query
+              schema:
+                type: string
+                format: date
+                default: "2020-01-02"
+            - name: at
+              in: query
+              schema:
+                type: string
+                format: date-time
+                default: "2020-01-01T00:00:00Z"
+            - name: count
+              in: query
+              schema:
+                type: integer
+                format: bigint
+                default: 10
+          responses:
+            "200":
+              description: OK
+      /anything/requiredDateArgs:
+        get:
+          operationId: requiredDateArgs
+          description: >-
+            Two required date query parameters, the first with a default; the
+            parameters keep their declared order.
+          parameters:
+            - name: from
+              in: query
+              required: true
+              schema:
+                type: string
+                format: date
+                default: "2020-01-02"
+            - name: until
+              in: query
+              required: true
+              schema:
+                type: string
+                format: date
+          responses:
+            "200":
+              description: OK
+      /anything/globalDefaultDay:
+        get:
+          operationId: globalDefaultDay
+          description: >-
+            An optional date query parameter that is also a global parameter
+            with a schema default; an argument wins over the configured global
+            value, which wins over the schema default.
+          parameters:
+            - name: globalDefaultDay
+              in: query
+              schema:
+                type: string
+                format: date
+                default: "2020-01-02"
+          responses:
+            "200":
+              description: OK
+  - target: $.components.schemas
+    update:
+      GlobalDefaultShade:
+        type: string
+        enum:
+          - blue
+          - red
+        default: blue
+  - target: $['x-speakeasy-globals'].parameters
+    update:
+      - name: globalDefaultLabel
+        description: A global string parameter with a schema default.
+        in: query
+        schema:
+          type: string
+          default: plain
+      - name: globalDefaultCount
+        description: A global integer parameter with a schema default.
+        in: query
+        schema:
+          type: integer
+          default: 7
+      - name: globalDefaultShade
+        description: A global closed enum parameter with a schema default.
+        in: query
+        schema:
+          $ref: "#/components/schemas/GlobalDefaultShade"
+  - target: $.paths
+    update:
+      /anything/globalDefaults:
+        get:
+          operationId: globalDefaults
+          description: >-
+            Optional string, integer and closed enum query parameters that are
+            also global parameters with schema defaults; a non-null argument
+            wins over the configured global value, which wins over the schema
+            default.
+          parameters:
+            - name: globalDefaultLabel
+              in: query
+              schema:
+                type: string
+                default: plain
+            - name: globalDefaultCount
+              in: query
+              schema:
+                type: integer
+                default: 7
+            - name: globalDefaultShade
+              in: query
+              schema:
+                $ref: "#/components/schemas/GlobalDefaultShade"
+          responses:
+            "200":
+              description: OK
+      /anything/globalDefaultsRequest:
+        get:
+          operationId: globalDefaultsRequest
+          description: >-
+            The globalDefaults parameters plus enough optional parameters to
+            take a request object instead of flattened arguments; a property
+            left unset follows the same precedence as an omitted argument.
+          parameters:
+            - name: globalDefaultLabel
+              in: query
+              schema:
+                type: string
+                default: plain
+            - name: globalDefaultCount
+              in: query
+              schema:
+                type: integer
+                default: 7
+            - name: globalDefaultShade
+              in: query
+              schema:
+                $ref: "#/components/schemas/GlobalDefaultShade"
+            - name: filter
+              in: query
+              schema:
+                type: string
+            - name: sort
+              in: query
+              schema:
+                type: string
+            - name: page
+              in: query
+              schema:
+                type: integer
+          responses:
+            "200":
+              description: OK
+  - target: $['x-speakeasy-globals'].parameters
+    update:
+      - name: globalTier
+        description: A global parameter whose inline enum is generated in the request model namespace.
+        in: query
+        schema:
+          type: string
+          enum:
+            - basic
+            - premium
+  - target: $.paths
+    update:
+      /anything/globalTier:
+        get:
+          operationId: globalTierGet
+          description: >-
+            Takes a global parameter whose inline enum is generated in the
+            request model namespace, which the SDK configuration does not
+            otherwise reference.
+          parameters:
+            - name: globalTier
+              in: query
+              schema:
+                type: string
+                enum:
+                  - basic
+                  - premium
+          responses:
+            "200":
+              description: OK
+  - target: $.components.schemas
+    update:
+      CountedItem:
+        type: object
+        properties:
+          count:
+            type: integer
+          name:
+            type: string
+          note:
+            type: string
+      ObjectOrMap:
+        oneOf:
+          - $ref: "#/components/schemas/CountedItem"
+          - type: object
+            additionalProperties: true
+      NamedItem:
+        type: object
+        required:
+          - name
+        properties:
+          name:
+            type: string
+      ObjectOrMapWrapper:
+        type: object
+        required:
+          - value
+        properties:
+          value:
+            $ref: "#/components/schemas/ObjectOrMap"
+      NamedItemWrapper:
+        type: object
+        required:
+          - value
+        properties:
+          value:
+            $ref: "#/components/schemas/NamedItem"
+      NestedObjectChoice:
+        oneOf:
+          - $ref: "#/components/schemas/ObjectOrMapWrapper"
+          - $ref: "#/components/schemas/NamedItemWrapper"
+      CountedItemContainer:
+        type: object
+        properties:
+          value:
+            $ref: "#/components/schemas/CountedItem"
+          entries:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/CountedItem"
+      NamedItemContainer:
+        type: object
+        properties:
+          value:
+            $ref: "#/components/schemas/NamedItem"
+          entries:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/NamedItem"
+          alive:
+            type: boolean
+      ItemContainerChoice:
+        oneOf:
+          - $ref: "#/components/schemas/CountedItemContainer"
+          - $ref: "#/components/schemas/NamedItemContainer"
+      SelectionName:
+        type: object
+        properties:
+          name:
+            type: string
+      SelectionNameCopy:
+        type: object
+        properties:
+          name:
+            type: string
+      SelectionNameNote:
+        type: object
+        properties:
+          name:
+            type: string
+          note:
+            type: string
+      SelectionLooseItem:
+        type: object
+        properties:
+          item: {}
+      SelectionLooseItemWithExtras:
+        type: object
+        properties:
+          item: {}
+          first:
+            type: string
+          second:
+            type: string
+      SelectionTypedItem:
+        type: object
+        properties:
+          item:
+            $ref: "#/components/schemas/SelectionName"
+      SelectionKindPair:
+        type: object
+        properties:
+          value:
+            $ref: "#/components/schemas/KindChoice"
+          other:
+            $ref: "#/components/schemas/KindChoice"
+      SelectionMatchedOverOverflow:
+        description: The later variant matches more declared properties and has more undeclared ones.
+        oneOf:
+          - $ref: "#/components/schemas/SelectionLooseItem"
+          - $ref: "#/components/schemas/SelectionTypedItem"
+      SelectionOverflowOverMissing:
+        description: The later variant has fewer undeclared properties and more missing ones.
+        oneOf:
+          - $ref: "#/components/schemas/SelectionTypedItem"
+          - $ref: "#/components/schemas/SelectionLooseItemWithExtras"
+      SelectionMissingOverOrder:
+        description: The later variant has fewer missing properties.
+        oneOf:
+          - $ref: "#/components/schemas/SelectionNameNote"
+          - $ref: "#/components/schemas/SelectionName"
+      SelectionTie:
+        description: Variants with the same shape, resolved by declaration order.
+        oneOf:
+          - $ref: "#/components/schemas/SelectionName"
+          - $ref: "#/components/schemas/SelectionNameCopy"
+      SelectionTieReversed:
+        description: The variants of SelectionTie in the opposite declaration order.
+        oneOf:
+          - $ref: "#/components/schemas/SelectionNameCopy"
+          - $ref: "#/components/schemas/SelectionName"
+      SelectionKnownOverUnknown:
+        description: The later variant holds more unknown nested values than the earlier one, which is itself unknown.
+        oneOf:
+          - $ref: "#/components/schemas/KindChoice"
+          - $ref: "#/components/schemas/SelectionKindPair"
+      UnionSelectionOrder:
+        type: object
+        properties:
+          matchedOverOverflow:
+            $ref: "#/components/schemas/SelectionMatchedOverOverflow"
+          overflowOverMissing:
+            $ref: "#/components/schemas/SelectionOverflowOverMissing"
+          missingOverOrder:
+            $ref: "#/components/schemas/SelectionMissingOverOrder"
+          tie:
+            $ref: "#/components/schemas/SelectionTie"
+          tieReversed:
+            $ref: "#/components/schemas/SelectionTieReversed"
+          knownOverUnknown:
+            $ref: "#/components/schemas/SelectionKnownOverUnknown"
+      KindA:
+        type: object
+        required:
+          - kind
+        properties:
+          kind:
+            type: string
+            const: a
+          name:
+            type: string
+          mode:
+            type: string
+            default: fast
+      KindB:
+        type: object
+        required:
+          - kind
+        properties:
+          kind:
+            type: string
+            const: b
+          name:
+            type: string
+      KindChoice:
+        oneOf:
+          - $ref: "#/components/schemas/KindA"
+          - $ref: "#/components/schemas/KindB"
+          - type: string
+      KindChoiceReversed:
+        oneOf:
+          - $ref: "#/components/schemas/KindB"
+          - $ref: "#/components/schemas/KindA"
+          - type: string
+      ClosedKindChoice:
+        oneOf:
+          - title: ClosedKindA
+            type: object
+            required:
+              - kind
+            properties:
+              kind:
+                type: string
+                const: a
+          - title: ClosedKindB
+            type: object
+            required:
+              - kind
+            properties:
+              kind:
+                type: string
+                const: b
+          - type: string
+        x-speakeasy-unknown-values: disallow
+      KindOrMap:
+        oneOf:
+          - $ref: "#/components/schemas/KindA"
+          - $ref: "#/components/schemas/KindB"
+          - type: object
+            additionalProperties: true
+      OptionalKind:
+        type: object
+        properties:
+          kind:
+            type: string
+            const: c
+          name:
+            type: string
+      DefaultedKind:
+        type: object
+        required:
+          - kind
+        properties:
+          kind:
+            type: string
+            const: d
+            default: d
+      ConflictingDefaultKind:
+        type: object
+        required:
+          - kind
+        properties:
+          kind:
+            type: string
+            const: e
+            default: z
+      ConflictingDefaultKindOrMap:
+        oneOf:
+          - $ref: "#/components/schemas/ConflictingDefaultKind"
+          - type: object
+            additionalProperties: true
+      QuotedText:
+        type: object
+        required:
+          - text
+        properties:
+          text:
+            type: string
+            const: "say \"hi\" \\ é"
+      QuotedTextOrMap:
+        oneOf:
+          - $ref: "#/components/schemas/QuotedText"
+          - type: object
+            additionalProperties: true
+      FlagOn:
+        type: object
+        required:
+          - flag
+        properties:
+          flag:
+            type: boolean
+            const: true
+      FlagOff:
+        type: object
+        required:
+          - flag
+        properties:
+          flag:
+            type: boolean
+            const: false
+      FlagChoice:
+        oneOf:
+          - $ref: "#/components/schemas/FlagOn"
+          - $ref: "#/components/schemas/FlagOff"
+          - type: object
+            additionalProperties: true
+      LevelZero:
+        type: object
+        required:
+          - level
+        properties:
+          level:
+            type: integer
+            const: 0
+      LevelOne:
+        type: object
+        required:
+          - level
+        properties:
+          level:
+            type: integer
+            const: 1
+      LevelChoice:
+        oneOf:
+          - $ref: "#/components/schemas/LevelZero"
+          - $ref: "#/components/schemas/LevelOne"
+          - type: object
+            additionalProperties: true
+      RatioLow:
+        type: object
+        required:
+          - ratio
+        properties:
+          ratio:
+            type: number
+            const: 1.5
+      RatioHigh:
+        type: object
+        required:
+          - ratio
+        properties:
+          ratio:
+            type: number
+            const: 2.5
+      RatioChoice:
+        oneOf:
+          - $ref: "#/components/schemas/RatioLow"
+          - $ref: "#/components/schemas/RatioHigh"
+          - type: object
+            additionalProperties: true
+      KindHolderA:
+        type: object
+        properties:
+          child:
+            $ref: "#/components/schemas/KindA"
+          items:
+            type: array
+            items:
+              $ref: "#/components/schemas/KindA"
+          entries:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/KindA"
+          maybe:
+            oneOf:
+              - type: "null"
+              - $ref: "#/components/schemas/KindA"
+      KindHolderB:
+        type: object
+        properties:
+          child:
+            $ref: "#/components/schemas/KindB"
+          items:
+            type: array
+            items:
+              $ref: "#/components/schemas/KindB"
+          entries:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/KindB"
+          maybe:
+            oneOf:
+              - type: "null"
+              - $ref: "#/components/schemas/KindB"
+      KindHolderChoice:
+        oneOf:
+          - $ref: "#/components/schemas/KindHolderA"
+          - $ref: "#/components/schemas/KindHolderB"
+          - type: object
+            additionalProperties: true
+      KindNodeA:
+        type: object
+        required:
+          - kind
+        properties:
+          kind:
+            type: string
+            const: a
+          next:
+            $ref: "#/components/schemas/KindNodeA"
+      KindNodeB:
+        type: object
+        required:
+          - kind
+        properties:
+          kind:
+            type: string
+            const: b
+          next:
+            $ref: "#/components/schemas/KindNodeB"
+      KindNodeChoice:
+        oneOf:
+          - $ref: "#/components/schemas/KindNodeA"
+          - $ref: "#/components/schemas/KindNodeB"
+          - type: object
+            additionalProperties: true
+      RichKindA:
+        type: object
+        required:
+          - kind
+        properties:
+          kind:
+            type: string
+            const: a
+          name:
+            type: string
+          note:
+            type: string
+      LeanKindB:
+        type: object
+        required:
+          - kind
+        properties:
+          kind:
+            type: string
+            const: b
+      InnerKindChoice:
+        oneOf:
+          - $ref: "#/components/schemas/RichKindA"
+          - $ref: "#/components/schemas/LeanKindB"
+          - type: string
+      InnerKindWrapper:
+        type: object
+        required:
+          - value
+        properties:
+          value:
+            $ref: "#/components/schemas/InnerKindChoice"
+      LooseNote:
+        type: object
+        properties:
+          name:
+            type: string
+          note:
+            type: string
+      LooseNoteWrapper:
+        type: object
+        required:
+          - value
+        properties:
+          value:
+            $ref: "#/components/schemas/LooseNote"
+          alive:
+            type: boolean
+      WrappedKindChoice:
+        oneOf:
+          - $ref: "#/components/schemas/InnerKindWrapper"
+          - $ref: "#/components/schemas/LooseNoteWrapper"
+      TagData:
+        type: object
+        properties:
+          a:
+            type: string
+          b:
+            type: string
+      Rich:
+        type: object
+        required:
+          - id
+        properties:
+          id:
+            type: string
+          name:
+            type: string
+          meta:
+            $ref: "#/components/schemas/TagData"
+      RichOrMap:
+        oneOf:
+          - $ref: "#/components/schemas/Rich"
+          - type: object
+            additionalProperties: true
+      FallbackWrapper:
+        type: object
+        required:
+          - value
+        properties:
+          value:
+            $ref: "#/components/schemas/RichOrMap"
+      Loose:
+        type: object
+        required:
+          - name
+        properties:
+          name:
+            type: string
+          meta:
+            type: object
+            additionalProperties: true
+      TypedWrapper:
+        type: object
+        required:
+          - value
+        properties:
+          value:
+            $ref: "#/components/schemas/Loose"
+          alive:
+            type: boolean
+      WrapperChoice:
+        oneOf:
+          - $ref: "#/components/schemas/FallbackWrapper"
+          - $ref: "#/components/schemas/TypedWrapper"
+      OpenKindHolder:
+        type: object
+        required:
+          - value
+        properties:
+          value:
+            $ref: "#/components/schemas/KindChoice"
+      OpenKindHolderOrMap:
+        oneOf:
+          - $ref: "#/components/schemas/OpenKindHolder"
+          - type: object
+            additionalProperties: true
+      TaggedLevelA:
+        type: object
+        required:
+          - tag
+          - level
+        properties:
+          tag:
+            type: string
+          level:
+            type: integer
+            const: 1
+      TaggedLevelB:
+        type: object
+        required:
+          - tag
+          - level
+        properties:
+          tag:
+            type: string
+          level:
+            type: integer
+            const: 2
+      TaggedLevel:
+        oneOf:
+          - $ref: "#/components/schemas/TaggedLevelA"
+          - $ref: "#/components/schemas/TaggedLevelB"
+        discriminator:
+          propertyName: tag
+          mapping:
+            a: "#/components/schemas/TaggedLevelA"
+            b: "#/components/schemas/TaggedLevelB"
+      TaggedLevelHolder:
+        type: object
+        required:
+          - item
+        properties:
+          item:
+            $ref: "#/components/schemas/TaggedLevel"
+      TaggedLevelHolderOrMap:
+        oneOf:
+          - $ref: "#/components/schemas/TaggedLevelHolder"
+          - type: object
+            additionalProperties: true
+      LevelDetailOne:
+        type: object
+        required:
+          - level
+        properties:
+          level:
+            type: integer
+            const: 1
+      LevelDetailTwo:
+        type: object
+        required:
+          - level
+        properties:
+          level:
+            type: integer
+            const: 2
+      KindChoiceListHolder:
+        type: object
+        properties:
+          kinds:
+            type: array
+            items:
+              $ref: "#/components/schemas/InnerKindChoice"
+          riches:
+            type: array
+            items:
+              $ref: "#/components/schemas/RichOrMap"
+      LooseListHolder:
+        type: object
+        properties:
+          kinds:
+            type: array
+            items:
+              $ref: "#/components/schemas/LooseNote"
+          riches:
+            type: array
+            items:
+              $ref: "#/components/schemas/Loose"
+          alive:
+            type: boolean
+      ListHolderChoice:
+        oneOf:
+          - $ref: "#/components/schemas/KindChoiceListHolder"
+          - $ref: "#/components/schemas/LooseListHolder"
+      KindChoiceMapHolder:
+        type: object
+        properties:
+          kinds:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/InnerKindChoice"
+          riches:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/RichOrMap"
+      LooseMapHolder:
+        type: object
+        properties:
+          kinds:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/LooseNote"
+          riches:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/Loose"
+          alive:
+            type: boolean
+      MapHolderChoice:
+        oneOf:
+          - $ref: "#/components/schemas/KindChoiceMapHolder"
+          - $ref: "#/components/schemas/LooseMapHolder"
+      Stamped:
+        type: object
+        required:
+          - at
+        properties:
+          at:
+            type: string
+            format: date-time
+            const: "2020-01-01T00:00:00Z"
+          day:
+            type: string
+            format: date
+            const: "2020-01-02"
+      StampedOrMap:
+        oneOf:
+          - $ref: "#/components/schemas/Stamped"
+          - type: object
+            additionalProperties: true
+      CodedFailureA:
+        type: object
+        required:
+          - code
+          - detail
+        properties:
+          code:
+            type: integer
+            const: 7
+          detail:
+            $ref: "#/components/schemas/LevelDetailOne"
+      CodedFailureB:
+        type: object
+        required:
+          - code
+          - detail
+        properties:
+          code:
+            type: integer
+            const: 7
+          detail:
+            $ref: "#/components/schemas/LevelDetailTwo"
+      ConstUnionChoices:
+        type: object
+        properties:
+          kind:
+            $ref: "#/components/schemas/KindChoice"
+          kindReversed:
+            $ref: "#/components/schemas/KindChoiceReversed"
+          closedKind:
+            $ref: "#/components/schemas/ClosedKindChoice"
+          kindOrMap:
+            $ref: "#/components/schemas/KindOrMap"
+          optionalKind:
+            $ref: "#/components/schemas/OptionalKind"
+          defaultedKind:
+            $ref: "#/components/schemas/DefaultedKind"
+          conflictingDefault:
+            $ref: "#/components/schemas/ConflictingDefaultKindOrMap"
+          quotedText:
+            $ref: "#/components/schemas/QuotedTextOrMap"
+          flag:
+            $ref: "#/components/schemas/FlagChoice"
+          level:
+            $ref: "#/components/schemas/LevelChoice"
+          ratio:
+            $ref: "#/components/schemas/RatioChoice"
+          holder:
+            $ref: "#/components/schemas/KindHolderChoice"
+          node:
+            $ref: "#/components/schemas/KindNodeChoice"
+          wrappedKind:
+            $ref: "#/components/schemas/WrappedKindChoice"
+          wrapper:
+            $ref: "#/components/schemas/WrapperChoice"
+          openHolder:
+            $ref: "#/components/schemas/OpenKindHolderOrMap"
+          taggedLevel:
+            $ref: "#/components/schemas/TaggedLevelHolderOrMap"
+          listHolder:
+            $ref: "#/components/schemas/ListHolderChoice"
+          mapHolder:
+            $ref: "#/components/schemas/MapHolderChoice"
+          stamped:
+            $ref: "#/components/schemas/StampedOrMap"
+      WorkItemStatus:
+        type: string
+        description: A closed enum whose wire values differ from their member names.
+        enum:
+          - in-progress
+          - done
+      WorkItemPriority:
+        type: string
+        description: An open enum whose wire values differ from their member names.
+        x-speakeasy-unknown-values: allow
+        enum:
+          - low-priority
+          - high-priority
+      WorkItemFilter:
+        type: object
+        properties:
+          statuses:
+            type: array
+            items:
+              $ref: "#/components/schemas/WorkItemStatus"
+      WidgetUpload:
+        type: object
+        properties:
+          label:
+            type: string
+          widgetImage:
+            type: string
+            format: binary
+      WidgetForm:
+        type: object
+        properties:
+          label:
+            type: string
+          count:
+            type: integer
+      ConstKindWithIntegerExtras:
+        type: object
+        description: Integer additional properties next to a constant declared property.
+        properties:
+          kind:
+            type: string
+            const: widget
+        additionalProperties:
+          type: integer
+      DecimalExtras:
+        type: object
+        description: Additional properties typed as decimal numbers.
+        properties:
+          label:
+            type: string
+        additionalProperties:
+          type: number
+          format: decimal
+      BigIntStringListExtras:
+        type: object
+        description: Additional properties typed as lists of big integers sent as JSON strings.
+        properties:
+          label:
+            type: string
+        additionalProperties:
+          type: array
+          items:
+            type: string
+            format: bigint
+      StringMapExtras:
+        type: object
+        description: Additional properties typed as maps of strings.
+        properties:
+          label:
+            type: string
+        additionalProperties:
+          type: object
+          additionalProperties:
+            type: string
+      AnyMapExtras:
+        type: object
+        description: Additional properties typed as maps of free-form values.
+        properties:
+          label:
+            type: string
+        additionalProperties:
+          type: object
+          additionalProperties: true
+      UntypedExtras:
+        type: object
+        description: Free-form additional properties next to a declared property.
+        properties:
+          normalField:
+            type: string
+        additionalProperties: true
+      ExtrasNode:
+        type: object
+        description: Additional properties typed as the containing schema, next to a declared child of the same schema.
+        properties:
+          label:
+            type: string
+          child:
+            $ref: "#/components/schemas/ExtrasNode"
+        additionalProperties:
+          $ref: "#/components/schemas/ExtrasNode"
+      ExtrasListNode:
+        type: object
+        description: Additional properties typed as lists of the containing schema.
+        properties:
+          label:
+            type: string
+        additionalProperties:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExtrasListNode"
+      ExtrasUnionNode:
+        type: object
+        description: Additional properties typed as a union whose object member is the containing schema.
+        properties:
+          label:
+            type: string
+        additionalProperties:
+          $ref: "#/components/schemas/ExtrasUnionValue"
+      ExtrasUnionValue:
+        description: Either an object of the schema holding it as additional properties, or a string.
+        anyOf:
+          - $ref: "#/components/schemas/ExtrasUnionNode"
+          - type: string
+      AdditionalPropertiesShapes:
+        type: object
+        description: Holds one object of each additional-properties shape.
+        properties:
+          constKind:
+            $ref: "#/components/schemas/ConstKindWithIntegerExtras"
+          decimals:
+            $ref: "#/components/schemas/DecimalExtras"
+          bigIntLists:
+            $ref: "#/components/schemas/BigIntStringListExtras"
+          stringMaps:
+            $ref: "#/components/schemas/StringMapExtras"
+          anyMaps:
+            $ref: "#/components/schemas/AnyMapExtras"
+          untyped:
+            $ref: "#/components/schemas/UntypedExtras"
+          node:
+            $ref: "#/components/schemas/ExtrasNode"
+          listNode:
+            $ref: "#/components/schemas/ExtrasListNode"
+          unionNode:
+            $ref: "#/components/schemas/ExtrasUnionNode"
+      NestedDateTimeCollections:
+        description: Date-times nested two collections deep (a list of lists or a map of lists), or a boolean.
+        oneOf:
+          - type: array
+            items:
+              type: array
+              items:
+                type: string
+                format: date-time
+          - type: object
+            additionalProperties:
+              type: array
+              items:
+                type: string
+                format: date-time
+          - type: boolean
+      NestedBigIntCollections:
+        description: Big integers nested two collections deep (a list of lists or a map of lists), or a boolean.
+        oneOf:
+          - type: array
+            items:
+              type: array
+              items:
+                type: integer
+                format: bigint
+          - type: object
+            additionalProperties:
+              type: array
+              items:
+                type: integer
+                format: bigint
+          - type: boolean
+      NestedDecimalCollections:
+        description: Decimals nested two collections deep (a list of lists or a map of lists), or a boolean.
+        oneOf:
+          - type: array
+            items:
+              type: array
+              items:
+                type: number
+                format: decimal
+          - type: object
+            additionalProperties:
+              type: array
+              items:
+                type: number
+                format: decimal
+          - type: boolean
+      NestedFormatCollections:
+        type: object
+        description: Holds unions whose members nest formatted values two collections deep.
+        properties:
+          dateTimes:
+            $ref: "#/components/schemas/NestedDateTimeCollections"
+          bigInts:
+            $ref: "#/components/schemas/NestedBigIntCollections"
+          decimals:
+            $ref: "#/components/schemas/NestedDecimalCollections"
+  - target: $.paths
+    update:
+      /anything/nestedFormatCollections:
+        post:
+          operationId: nestedFormatCollectionsPost
+          description: >
+            Sends unions whose members nest date-times, big integers and decimals two collections deep, and reads
+            the echoed unions back.
+          tags:
+            - requestBodies
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/NestedFormatCollections"
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      json:
+                        $ref: "#/components/schemas/NestedFormatCollections"
+      /anything/additionalPropertiesShapes:
+        post:
+          operationId: additionalPropertiesShapesPost
+          description: >
+            Sends objects whose schemas declare additional properties of several value shapes and reads the echoed
+            objects back. Additional properties are sent and read as properties of each object.
+          tags:
+            - requestBodies
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/AdditionalPropertiesShapes"
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      json:
+                        $ref: "#/components/schemas/AdditionalPropertiesShapes"
+      /anything/optionalEnumListParams:
+        get:
+          operationId: optionalEnumListParamsGet
+          description: >
+            Every parameter is optional, so the request object is optional too.
+            Enum arrays and an enum-valued map are sent in query and header
+            parameters and must be serialized as enum wire values.
+          tags:
+            - parameters
+          parameters:
+            - name: statuses
+              in: query
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkItemStatus"
+            - name: priorities
+              in: query
+              explode: false
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkItemPriority"
+            - name: statusByKey
+              in: query
+              schema:
+                type: object
+                additionalProperties:
+                  $ref: "#/components/schemas/WorkItemStatus"
+            - name: filter
+              in: query
+              style: deepObject
+              schema:
+                $ref: "#/components/schemas/WorkItemFilter"
+            - name: X-Statuses
+              in: header
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkItemStatus"
+            - name: X-Priorities
+              in: header
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WorkItemPriority"
+          responses:
+            "200":
+              description: OK
+      /anything/isolatedNamespaceGamma:
+        post:
+          operationId: isolatedNamespaceGammaPost
+          description: >
+            Sends a model of the gamma model namespace whose type names also exist in another model namespace. No
+            other operation or model reaches the gamma models, so the same-named types of both namespaces must be
+            registered for JSON serialization under distinct names.
+          tags:
+            - requestBodies
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/gamma_IsolatedHolder"
+          responses:
+            "200":
+              description: OK
+      /anything/isolatedNamespaceDelta:
+        post:
+          operationId: isolatedNamespaceDeltaPost
+          description: >
+            Sends a model of the delta model namespace whose type names also exist in another model namespace. No
+            other operation or model reaches the delta models, so the same-named types of both namespaces must be
+            registered for JSON serialization under distinct names.
+          tags:
+            - requestBodies
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/delta_IsolatedHolder"
+          responses:
+            "200":
+              description: OK
+      /anything/nestedObjectChoice:
+        get:
+          operationId: nestedObjectChoiceGet
+          description: Returns competing object shapes with a nested object or free-form map.
+          tags:
+            - unions
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/NestedObjectChoice"
+      /anything/itemContainerChoice:
+        get:
+          operationId: itemContainerChoiceGet
+          description: Returns a union with competing object and dictionary value shapes.
+          tags:
+            - unions
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/ItemContainerChoice"
+      /anything/unionSelectionOrder:
+        get:
+          operationId: unionSelectionOrderGet
+          description: Returns undiscriminated unions whose variants differ in a single selection criterion.
+          tags:
+            - unions
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/UnionSelectionOrder"
+      /anything/constUnionChoices:
+        get:
+          operationId: constUnionChoicesGet
+          description: Returns unions whose object variants differ by constant property values.
+          tags:
+            - unions
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/ConstUnionChoices"
+            "400":
+              description: Bad Request
+              content:
+                application/json:
+                  schema:
+                    oneOf:
+                      - $ref: "#/components/schemas/CodedFailureA"
+                      - $ref: "#/components/schemas/CodedFailureB"
+      /anything/widgets/{widgetId}/optionalMultipart:
+        put:
+          operationId: optionalWrappedMultipartBody
+          description: >
+            A required path parameter places the multipart body in a request object. The body is optional: omitting it sends the request with no content.
+          tags:
+            - requestBodies
+          parameters:
+            - name: widgetId
+              in: path
+              required: true
+              schema:
+                type: string
+          requestBody:
+            required: false
+            content:
+              multipart/form-data:
+                schema:
+                  $ref: "#/components/schemas/WidgetUpload"
+          responses:
+            "200":
+              description: OK
+      /anything/widgets/{widgetId}/requiredMultipart:
+        put:
+          operationId: requiredWrappedMultipartBody
+          description: >
+            A required path parameter places the multipart body in a request object. The body is required: a null body is rejected before sending.
+          tags:
+            - requestBodies
+          parameters:
+            - name: widgetId
+              in: path
+              required: true
+              schema:
+                type: string
+          requestBody:
+            required: true
+            content:
+              multipart/form-data:
+                schema:
+                  $ref: "#/components/schemas/WidgetUpload"
+          responses:
+            "200":
+              description: OK
+      /anything/widgets/{widgetId}/optionalForm:
+        put:
+          operationId: optionalWrappedFormBody
+          description: >
+            A required path parameter places the form-urlencoded body in a request object. The body is optional: omitting it sends the request with no content.
+          tags:
+            - requestBodies
+          parameters:
+            - name: widgetId
+              in: path
+              required: true
+              schema:
+                type: string
+          requestBody:
+            required: false
+            content:
+              application/x-www-form-urlencoded:
+                schema:
+                  $ref: "#/components/schemas/WidgetForm"
+          responses:
+            "200":
+              description: OK
+      /anything/widgets/{widgetId}/requiredForm:
+        put:
+          operationId: requiredWrappedFormBody
+          description: >
+            A required path parameter places the form-urlencoded body in a request object. The body is required: a null body is rejected before sending.
+          tags:
+            - requestBodies
+          parameters:
+            - name: widgetId
+              in: path
+              required: true
+              schema:
+                type: string
+          requestBody:
+            required: true
+            content:
+              application/x-www-form-urlencoded:
+                schema:
+                  $ref: "#/components/schemas/WidgetForm"
+          responses:
+            "200":
+              description: OK
+      /anything/globals/locationMismatch/{globalQueryParam}/{globalHiddenHeaderParam}:
+        get:
+          operationId: globalsLocationMismatchGet
+          description: >
+            Parameters named like global parameters declared in another location: required path parameters named
+            like a query global and a header global, and an optional query parameter named like a path global. No
+            global value applies to them: the path parameters stay required and the query parameter is sent only
+            when set.
+          tags:
+            - globals
+          parameters:
+            - name: globalQueryParam
+              in: path
+              required: true
+              schema:
+                type: string
+            - name: globalHiddenHeaderParam
+              in: path
+              required: true
+              schema:
+                type: string
+            - name: globalOptionalPathParam
+              in: query
+              schema:
+                type: string
+          responses:
+            "200":
+              description: OK
+      /auth/customsecurity/customSchemeTypedFields:
+        get:
+          operationId: customSchemeTypedFields
+          description: >
+            A custom security scheme whose required fields are an integer, an enum, a boolean and a string, with an
+            optional integer field that has no default.
+          tags:
+            - authNew
+          servers:
+            - url: http://localhost:35456
+          security:
+            - customSchemeTypedFields: []
+          responses:
+            "200":
+              description: OK
+            "401":
+              description: Unsuccessful authentication.
+  - target: $.components.securitySchemes
+    update:
+      customSchemeTypedFields:
+        type: http
+        scheme: custom
+        x-speakeasy-custom-security-scheme:
+          usesScopes: false
+          schema:
+            type: object
+            properties:
+              accountId:
+                type: integer
+              accessLevel:
+                type: string
+                enum:
+                  - reader
+                  - editor
+              active:
+                type: boolean
+              token:
+                type: string
+              quota:
+                type: integer
+            required:
+              - accountId
+              - accessLevel
+              - active
+              - token
+  - target: $.components.schemas
+    update:
+      JsonEncodedPartKind:
+        type: string
+        enum:
+          - small
+          - large
+      JsonEncodedValueParts:
+        type: object
+        description: >-
+          Optional value-type fields (integer, boolean, number, enum, date and a nullable integer) sent as
+          JSON-encoded parts. An omitted field sends no part.
+        properties:
+          count:
+            type: integer
+            format: int64
+          enabled:
+            type: boolean
+          ratio:
+            type: number
+          kind:
+            $ref: "#/components/schemas/JsonEncodedPartKind"
+          startDate:
+            type: string
+            format: date
+          limit:
+            type: [integer, "null"]
+            format: int64
+  - target: $.paths
+    update:
+      /anything/jsonEncodedValueParts/multipart:
+        post:
+          operationId: jsonEncodedValuePartsMultipart
+          description: >
+            A multipart body whose optional value-type fields each declare an application/json part encoding.
+          tags:
+            - requestBodies
+          requestBody:
+            required: true
+            content:
+              multipart/form-data:
+                schema:
+                  $ref: "#/components/schemas/JsonEncodedValueParts"
+                encoding:
+                  count:
+                    contentType: application/json
+                  enabled:
+                    contentType: application/json
+                  ratio:
+                    contentType: application/json
+                  kind:
+                    contentType: application/json
+                  startDate:
+                    contentType: application/json
+                  limit:
+                    contentType: application/json
+          responses:
+            "200":
+              description: OK
+      /anything/jsonEncodedValueParts/form:
+        post:
+          operationId: jsonEncodedValuePartsForm
+          description: >
+            A form-urlencoded body whose optional value-type fields each declare an application/json encoding.
+          tags:
+            - requestBodies
+          requestBody:
+            required: true
+            content:
+              application/x-www-form-urlencoded:
+                schema:
+                  $ref: "#/components/schemas/JsonEncodedValueParts"
+                encoding:
+                  count:
+                    contentType: application/json
+                  enabled:
+                    contentType: application/json
+                  ratio:
+                    contentType: application/json
+                  kind:
+                    contentType: application/json
+                  startDate:
+                    contentType: application/json
+                  limit:
+                    contentType: application/json
+          responses:
+            "200":
+              description: OK
+  - target: $.components.schemas
+    update:
+      LegacyGadget:
+        description: Deprecated object referenced by properties, collections and unions that are not deprecated.
+        deprecated: true
+        type: object
+        required: [kind, name]
+        properties:
+          kind:
+            type: string
+          name:
+            type: string
+      ModernGadget:
+        type: object
+        required: [kind, name]
+        properties:
+          kind:
+            type: string
+          name:
+            type: string
+      LegacyGadgetKind:
+        description: Deprecated enum used by a query parameter and a list property that are not deprecated.
+        deprecated: true
+        type: string
+        x-speakeasy-unknown-values: disallow
+        enum:
+          - small
+          - large
+      GadgetChoice:
+        description: Union with a deprecated object member.
+        oneOf:
+          - $ref: "#/components/schemas/LegacyGadget"
+          - type: string
+      TaggedGadget:
+        description: Discriminated union with a deprecated object member.
+        oneOf:
+          - $ref: "#/components/schemas/LegacyGadget"
+          - $ref: "#/components/schemas/ModernGadget"
+        discriminator:
+          propertyName: kind
+          mapping:
+            legacy: "#/components/schemas/LegacyGadget"
+            modern: "#/components/schemas/ModernGadget"
+      GadgetCollection:
+        description: >-
+          Object whose properties are not deprecated but reference deprecated schemas: a list of a deprecated
+          object, a list of a deprecated enum, a map of a deprecated object, a union with a deprecated member and a
+          discriminated union with a deprecated member.
+        type: object
+        properties:
+          gadgets:
+            type: array
+            items:
+              $ref: "#/components/schemas/LegacyGadget"
+          kinds:
+            type: array
+            items:
+              $ref: "#/components/schemas/LegacyGadgetKind"
+          byName:
+            type: object
+            additionalProperties:
+              $ref: "#/components/schemas/LegacyGadget"
+          choice:
+            $ref: "#/components/schemas/GadgetChoice"
+          tagged:
+            $ref: "#/components/schemas/TaggedGadget"
+      GadgetMessageError:
+        description: Error whose inferred message property is deprecated.
+        type: object
+        properties:
+          message:
+            type: string
+            deprecated: true
+      NestedGadgetError:
+        description: Error whose nested error.message property is deprecated.
+        type: object
+        properties:
+          error:
+            type: object
+            properties:
+              message:
+                type: string
+                deprecated: true
+      LegacyGadgetDetail:
+        description: Deprecated object that carries the message of LegacyGadgetDetailError.
+        deprecated: true
+        type: object
+        properties:
+          message:
+            type: string
+      LegacyGadgetDetailError:
+        description: Error whose error property is a deprecated object holding the message.
+        type: object
+        properties:
+          error:
+            $ref: "#/components/schemas/LegacyGadgetDetail"
+  - target: $.paths
+    update:
+      /anything/gadgetCollection:
+        post:
+          operationId: gadgetCollectionPost
+          description: >
+            Sends an object whose properties reference deprecated schemas, with a query parameter whose schema is
+            a deprecated enum, and reads the echoed object and query arguments back.
+          tags:
+            - requestBodies
+          parameters:
+            - name: kind
+              in: query
+              schema:
+                $ref: "#/components/schemas/LegacyGadgetKind"
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/GadgetCollection"
+          responses:
+            "400":
+              description: Error whose message property is deprecated.
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/GadgetMessageError"
+            "409":
+              description: Error whose error property is a deprecated object.
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/LegacyGadgetDetailError"
+            "422":
+              description: Error whose nested message property is deprecated.
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/NestedGadgetError"
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      json:
+                        $ref: "#/components/schemas/GadgetCollection"
+                      args:
+                        type: object
+                        additionalProperties:
+                          type: string
+                    required:
+                      - json
+                      - args
+      /anything/gadgetSecurity/basic:
+        get:
+          operationId: gadgetSecurityBasic
+          description: Operation secured only by a deprecated HTTP basic scheme.
+          tags:
+            - auth
+          security:
+            - legacyGadgetBasic: []
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      headers:
+                        type: object
+                        additionalProperties:
+                          type: string
+                    required:
+                      - headers
+      /anything/gadgetSecurity/composite:
+        get:
+          operationId: gadgetSecurityComposite
+          description: Operation secured by a deprecated HTTP basic scheme combined with an API key scheme.
+          tags:
+            - auth
+          security:
+            - legacyGadgetBasic: []
+              apiKeyAuthNew: []
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      headers:
+                        type: object
+                        additionalProperties:
+                          type: string
+                    required:
+                      - headers
+  - target: $.components.securitySchemes
+    update:
+      legacyGadgetBasic:
+        description: Deprecated HTTP basic scheme.
+        deprecated: true
+        type: http
+        scheme: basic
+  - target: $.components.schemas
+    update:
+      InheritedMemberNames:
+        type: object
+        description: >-
+          An object whose property names match members every generated class
+          inherits from the base object type (Equals, GetHashCode, ToString,
+          GetType, MemberwiseClone, ReferenceEquals).
+        properties:
+          equals:
+            type: string
+          getHashCode:
+            type: integer
+          toString:
+            type: string
+          getType:
+            type: string
+          memberwiseClone:
+            type: boolean
+          referenceEquals:
+            type: string
+          kind:
+            $ref: "#/components/schemas/InheritedMemberOpenEnum"
+      InheritedMemberOpenEnum:
+        x-speakeasy-unknown-values: allow
+        type: string
+        description: >-
+          An open enum whose values derive member names inherited from the base
+          object type.
+        enum:
+          - GET_TYPE
+          - MEMBERWISE_CLONE
+          - REFERENCE_EQUALS
+          - standard
+      InheritedMemberNamesError:
+        type: object
+        description: >-
+          An error payload whose property names match members of the base
+          object type and of the base exception type.
+        properties:
+          message:
+            type: string
+          source:
+            type: string
+          helpLink:
+            type: string
+          stackTrace:
+            type: string
+          equals:
+            type: string
+          getType:
+            type: string
+      GetTypeValue:
+        type: object
+        description: >-
+          An object named like the renamed form of its only property, which
+          matches an inherited object member, so the renamed property must not
+          take the class name.
+        properties:
+          getType:
+            type: string
+      InheritedMemberNameVariant:
+        type: object
+        description: >-
+          A union variant discriminated by a property named like an inherited
+          object member.
+        required:
+          - getType
+        properties:
+          getType:
+            type: string
+      InheritedMemberNameChoice:
+        description: >-
+          A discriminated union whose discriminator property matches an
+          inherited object member and whose first variant class is named like
+          the renamed form of that property, so the factory must set the
+          discriminator through the variant's renamed property.
+        oneOf:
+          - $ref: "#/components/schemas/GetTypeValue"
+          - $ref: "#/components/schemas/InheritedMemberNameVariant"
+        discriminator:
+          propertyName: getType
+          mapping:
+            first: "#/components/schemas/GetTypeValue"
+            second: "#/components/schemas/InheritedMemberNameVariant"
+      MemberwiseClone:
+        type: object
+        description: >-
+          A union variant whose class name matches an inherited object member.
+        required:
+          - getType
+        properties:
+          getType:
+            type: string
+      MemberwiseCloneValue:
+        description: >-
+          A discriminated union named like the renamed form of its variant
+          MemberwiseClone, so the variant property must not take the union
+          class name.
+        oneOf:
+          - $ref: "#/components/schemas/MemberwiseClone"
+          - $ref: "#/components/schemas/InheritedMemberNameVariant"
+        discriminator:
+          propertyName: getType
+          mapping:
+            clone: "#/components/schemas/MemberwiseClone"
+            variant: "#/components/schemas/InheritedMemberNameVariant"
+      GetHashCode:
+        type: object
+        description: >-
+          An error union variant whose class name matches an inherited object
+          member.
+        required:
+          - kind
+        properties:
+          kind:
+            type: string
+          detail:
+            type: string
+      InheritedMemberNameProblem:
+        type: object
+        description: The second variant of an error union.
+        required:
+          - kind
+        properties:
+          kind:
+            type: string
+          code:
+            type: integer
+      GetHashCodeValuePayload:
+        description: >-
+          An error response that is a discriminated union with a variant named
+          like an inherited object member, and whose own name equals that
+          variant's renamed payload property, so the property must not take the
+          union class name.
+        oneOf:
+          - $ref: "#/components/schemas/GetHashCode"
+          - $ref: "#/components/schemas/InheritedMemberNameProblem"
+        discriminator:
+          propertyName: kind
+          mapping:
+            hash: "#/components/schemas/GetHashCode"
+            problem: "#/components/schemas/InheritedMemberNameProblem"
+  - target: $.paths
+    update:
+      /anything/inheritedMemberNameChoice:
+        post:
+          operationId: inheritedMemberNameChoicePost
+          description: >-
+            Sends a discriminated union whose variants are named like inherited
+            object members or their renamed forms, and reads the echoed request
+            back. The error response is a discriminated union with such a
+            variant.
+          tags:
+            - equals
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/InheritedMemberNameChoice"
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      json:
+                        $ref: "#/components/schemas/InheritedMemberNameChoice"
+                      clone:
+                        $ref: "#/components/schemas/MemberwiseCloneValue"
+                      data:
+                        type: string
+                    required:
+                      - json
+                      - data
+            "422":
+              description: Validation error
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/GetHashCodeValuePayload"
+      /anything/inheritedMemberNameClass:
+        post:
+          operationId: inheritedMemberNameClassPost
+          description: >-
+            Sends an object whose class name equals the renamed form of its
+            only property and reads the echoed request back.
+          tags:
+            - equals
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/GetTypeValue"
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      json:
+                        $ref: "#/components/schemas/GetTypeValue"
+                      data:
+                        type: string
+                    required:
+                      - json
+                      - data
+      /anything/inheritedMemberNames:
+        post:
+          operationId: inheritedMemberNamesPost
+          description: >-
+            Sends a body and a query parameter whose names match inherited
+            object members, under a tag with such a name, and reads the echoed
+            request back.
+          tags:
+            - equals
+          parameters:
+            - name: toString
+              in: query
+              schema:
+                type: string
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/InheritedMemberNames"
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      json:
+                        $ref: "#/components/schemas/InheritedMemberNames"
+                      args:
+                        type: object
+                        properties:
+                          toString:
+                            type: string
+                      data:
+                        type: string
+                    required:
+                      - json
+                      - args
+                      - data
+            "422":
+              description: Validation error
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/InheritedMemberNamesError"
+  - target: $.components.schemas
+    update:
+      ActivityNote:
+        x-speakeasy-name-override: ActivityNote
+        type: object
+        required:
+          - type
+        properties:
+          type:
+            type: string
+            const: note
+          text:
+            type: string
+      ActivityOutput:
+        x-speakeasy-name-override: ActivityOutput
+        type: object
+        required:
+          - type
+        properties:
+          type:
+            type: string
+            const: output
+          summary:
+            type: string
+      ActivityStep:
+        oneOf:
+          - $ref: "#/components/schemas/ActivityNote"
+          - $ref: "#/components/schemas/ActivityOutput"
+        x-speakeasy-unknown-values: allow
+      ActivityOrContentList:
+        description: >
+          Lists of two open discriminated unions. An item whose discriminator value only the second union maps
+          reads as Unknown in the first, so the list of the second union is selected.
+        oneOf:
+          - type: array
+            items:
+              $ref: "#/components/schemas/ActivityStep"
+          - type: array
+            items:
+              $ref: "#/components/schemas/SimpleContent"
+      EnvelopeStepHolder:
+        x-speakeasy-name-override: EnvelopeStepHolder
+        type: object
+        required:
+          - step
+        properties:
+          step:
+            $ref: "#/components/schemas/ActivityStep"
+      EnvelopeItem:
+        x-speakeasy-name-override: EnvelopeItem
+        oneOf:
+          - type: string
+          - type: integer
+          - $ref: "#/components/schemas/EnvelopeStepHolder"
+        x-speakeasy-unknown-values: allow
+      EnvelopeBox:
+        x-speakeasy-name-override: EnvelopeBox
+        type: object
+        required:
+          - kind
+          - item
+        properties:
+          kind:
+            type: string
+            const: box
+          item:
+            $ref: "#/components/schemas/EnvelopeItem"
+      EnvelopeOther:
+        x-speakeasy-name-override: EnvelopeOther
+        type: object
+        required:
+          - kind
+        properties:
+          kind:
+            type: string
+            const: other
+      Envelope:
+        x-speakeasy-name-override: Envelope
+        oneOf:
+          - $ref: "#/components/schemas/EnvelopeBox"
+          - $ref: "#/components/schemas/EnvelopeOther"
+        discriminator:
+          propertyName: kind
+          mapping:
+            box: "#/components/schemas/EnvelopeBox"
+            other: "#/components/schemas/EnvelopeOther"
+        x-speakeasy-unknown-values: allow
+      EnvelopeRecord:
+        x-speakeasy-name-override: EnvelopeRecord
+        type: object
+        required:
+          - kind
+          - item
+        properties:
+          kind:
+            type: string
+          item: {}
+      EnvelopeOrRecordList:
+        description: >
+          Lists whose first alternative nests unions several levels deep: a discriminated union whose variant holds an
+          undiscriminated union, whose object variant holds another discriminated union. An Unknown value at any of
+          those levels makes the list of records the better fit.
+        oneOf:
+          - type: array
+            items:
+              $ref: "#/components/schemas/Envelope"
+          - type: array
+            items:
+              $ref: "#/components/schemas/EnvelopeRecord"
+  - target: $.paths
+    update:
+      /anything/activityOrContentList:
+        get:
+          operationId: activityOrContentListGet
+          description: Returns a union of lists of discriminated unions.
+          tags:
+            - unions
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/ActivityOrContentList"
+      /anything/envelopeOrRecordList:
+        get:
+          operationId: envelopeOrRecordListGet
+          description: Returns a union of lists whose items nest discriminated and undiscriminated unions.
+          tags:
+            - unions
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/EnvelopeOrRecordList"
+  - target: $.components.schemas
+    update:
+      OffsetFreeDateTimeDefaults:
+        type: object
+        description: >-
+          An object whose date-time default and const values have no UTC
+          offset. Such values are sent as UTC with the same date and time on
+          every machine.
+        properties:
+          defaultDateTime:
+            type: string
+            format: date-time
+            default: "2024-01-02T03:04:05"
+          constDateTime:
+            type: string
+            format: date-time
+            const: "2024-01-02T03:04:05"
+  - target: $.paths
+    update:
+      /anything/offsetFreeDateTimeDefaults:
+        post:
+          operationId: offsetFreeDateTimeDefaultsPost
+          description: >-
+            Sends an optional date-time query parameter and a body whose
+            default and const date-time values have no UTC offset.
+          tags:
+            - generation
+          parameters:
+            - name: at
+              in: query
+              schema:
+                type: string
+                format: date-time
+                default: "2024-01-02T03:04:05"
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/OffsetFreeDateTimeDefaults"
+          responses:
+            "204":
+              description: No content
+  - target: $.components.schemas
+    update:
+      StampedFailure:
+        type: object
+        description: >-
+          An error response with a required date-time constant, an optional
+          date constant and an optional date-time constant with a non-zero UTC
+          offset, read into settable properties.
+        required:
+          - at
+        properties:
+          at:
+            type: string
+            format: date-time
+            const: "2020-01-01T00:00:00Z"
+          day:
+            type: string
+            format: date
+            const: "2020-01-02"
+          offsetAt:
+            type: string
+            format: date-time
+            const: "2020-01-01T03:00:00+03:00"
+          message:
+            type: string
+      PreciseConsts:
+        x-speakeasy-include: true
+        type: object
+        description: >-
+          Constants whose schema spelling is not the default write of their
+          type: a float with more digits than single precision keeps, and a
+          big integer string with leading zeros.
+        properties:
+          ratio:
+            type: number
+            format: float
+            const: 1.23456789
+          count:
+            type: string
+            format: bigint
+            const: "0007"
+      OffsetStamped:
+        x-speakeasy-include: true
+        type: object
+        description: >-
+          A date-time constant with a non-zero UTC offset, written with its
+          schema spelling in every time zone.
+        required:
+          - at
+        properties:
+          at:
+            type: string
+            format: date-time
+            const: "2020-01-01T03:00:00+03:00"
+      NullableOpenKindHolder:
+        x-speakeasy-include: true
+        type: object
+        description: >-
+          A required nullable open union, written as null when it carries a
+          JSON null.
+        required:
+          - value
+        properties:
+          value:
+            anyOf:
+              - $ref: "#/components/schemas/KindChoice"
+              - type: "null"
+      TaggedConstA:
+        type: object
+        required:
+          - kind
+          - level
+        properties:
+          kind:
+            type: string
+            const: a
+          level:
+            type: integer
+            const: 1
+          note:
+            type: ["string", "null"]
+            const: fixed
+      TaggedConstB:
+        type: object
+        required:
+          - kind
+        properties:
+          kind:
+            type: string
+            const: b
+      TaggedConstChoice:
+        x-speakeasy-include: true
+        description: >-
+          A discriminated union whose selected variant has a further required
+          constant and a nullable constant.
+        oneOf:
+          - $ref: "#/components/schemas/TaggedConstA"
+          - $ref: "#/components/schemas/TaggedConstB"
+        discriminator:
+          propertyName: kind
+          mapping:
+            a: "#/components/schemas/TaggedConstA"
+            b: "#/components/schemas/TaggedConstB"
+  - target: $.paths
+    update:
+      /anything/stampedFailure:
+        get:
+          operationId: stampedFailureGet
+          description: >-
+            Returns an error response whose date and date-time constants must
+            round-trip with their schema spelling.
+          tags:
+            - unions
+          responses:
+            "200":
+              description: OK
+            "409":
+              description: Conflict
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/StampedFailure"
+  - target: $.components.schemas
+    update:
+      Timer:
+        x-speakeasy-include: true
+        description: >-
+          An enum whose name matches a type from a namespace that consoles
+          import implicitly.
+        type: string
+        enum:
+          - started
+          - stopped
+      LabeledRecord:
+        x-speakeasy-include: true
+        description: >-
+          A discriminated union whose mapping keys differ from the display
+          labels set by x-speakeasy-discriminator: factory names derive from
+          the mapping keys.
+        oneOf:
+          - $ref: "#/components/schemas/LabeledNote"
+          - $ref: "#/components/schemas/LabeledPhoto"
+        discriminator:
+          propertyName: kind
+          mapping:
+            note.v1: "#/components/schemas/LabeledNote"
+            photo.v1: "#/components/schemas/LabeledPhoto"
+        x-speakeasy-discriminator:
+          note.v1: note
+          photo.v1: photo
+      LabeledNote:
+        x-speakeasy-name-override: LabeledNote
+        type: object
+        required:
+          - kind
+          - text
+        properties:
+          kind:
+            type: string
+          text:
+            type: string
+      LabeledPhoto:
+        x-speakeasy-name-override: LabeledPhoto
+        type: object
+        required:
+          - kind
+          - url
+        properties:
+          kind:
+            type: string
+          url:
+            type: string
+  - target: $.paths
+    update:
+      /delay/{seconds}#operationTimeout:
+        get:
+          operationId: cancelledRequestWithOperationTimeout
+          summary: Delay endpoint with an operation-level timeout
+          description: |-
+            Waits for the specified seconds before returning a response, like
+            cancelledRequest, but declares x-speakeasy-timeout on the operation.
+            Exercises the operation-level timeout extension: a call with no
+            per-call or SDK-wide timeout must fail once the extension's timeout
+            elapses, and a per-call or SDK-wide timeout must take precedence
+            over the extension.
+          x-speakeasy-timeout: 1000
+          servers:
+            - url: http://localhost:35456
+          tags:
+            - cancellation
+          parameters:
+            - name: seconds
+              in: path
+              required: true
+              description: Number of seconds to delay
+              schema:
+                type: integer
+                minimum: 0
+          responses:
+            "200":
+              description: Successful delayed response
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                      delay_seconds:
+                        type: integer
+                    required:
+                      - message
+                      - delay_seconds
+            "400":
+              description: Invalid delay seconds parameter
+  - target: $.components.schemas
+    update:
+      PageCursorStage:
+        x-speakeasy-include: true
+        description: An integer enum used as a pagination cursor.
+        type: integer
+        enum:
+          - 1
+          - 2
+          - 3
+  - target: $.paths
+    update:
+      /pagination/cursor#dateTimeCursor:
+        get:
+          operationId: paginationCursorDateTime
+          description: >-
+            Cursor pagination whose cursor is a date-time query parameter read
+            from the response body.
+          tags:
+            - pagination
+          parameters:
+            - name: cursor
+              in: query
+              schema:
+                type: string
+                format: date-time
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      next:
+                        type:
+                          - string
+                          - "null"
+                        format: date-time
+                      items:
+                        type: array
+                        items:
+                          type: integer
+          x-speakeasy-pagination:
+            type: cursor
+            inputs:
+              - name: cursor
+                in: parameters
+                type: cursor
+            outputs:
+              nextCursor: $.next
+              results: $.items
+      /pagination/cursor#enumCursor:
+        get:
+          operationId: paginationCursorEnum
+          description: >-
+            Cursor pagination whose cursor is an integer enum query parameter
+            read from the response body.
+          tags:
+            - pagination
+          parameters:
+            - name: cursor
+              in: query
+              schema:
+                $ref: "#/components/schemas/PageCursorStage"
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      next:
+                        $ref: "#/components/schemas/PageCursorStage"
+                      items:
+                        type: array
+                        items:
+                          type: integer
+          x-speakeasy-pagination:
+            type: cursor
+            inputs:
+              - name: cursor
+                in: parameters
+                type: cursor
+            outputs:
+              nextCursor: $.next
+              results: $.items
+      /pagination/cursor#bigintBodyCursor:
+        post:
+          operationId: paginationCursorBigIntBody
+          description: >-
+            Cursor pagination whose cursor is a big integer request body field
+            read from the response body.
+          tags:
+            - pagination
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  type: object
+                  properties:
+                    cursor:
+                      type: integer
+                      format: bigint
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      next:
+                        type: integer
+                        format: bigint
+                      items:
+                        type: array
+                        items:
+                          type: integer
+          x-speakeasy-pagination:
+            type: cursor
+            inputs:
+              - name: cursor
+                in: requestBody
+                type: cursor
+            outputs:
+              nextCursor: $.next
+              results: $.items
+  - target: $.components.schemas
+    update:
+      NullableItemsRecord:
+        x-speakeasy-include: true
+        type: object
+        properties:
+          name:
+            type: string
+  - target: $.paths
+    update:
+      /anything/nullableReferenceItems#json:
+        post:
+          operationId: nullableReferenceItemsJson
+          description: >-
+            Collections whose items are nullable strings or nullable objects,
+            sent as a JSON-encoded query parameter and a JSON body and returned
+            as a JSON map.
+          tags:
+            - requestBodies
+          parameters:
+            - name: filter
+              in: query
+              content:
+                application/json:
+                  schema:
+                    type: array
+                    items:
+                      type:
+                        - string
+                        - "null"
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  type: array
+                  items:
+                    oneOf:
+                      - $ref: "#/components/schemas/NullableItemsRecord"
+                      - type: "null"
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    additionalProperties:
+                      oneOf:
+                        - $ref: "#/components/schemas/NullableItemsRecord"
+                        - type: "null"
+      /anything/nullableReferenceItems#form:
+        post:
+          operationId: nullableReferenceItemsForm
+          description: >-
+            Form fields encoded as JSON whose values are collections of
+            nullable strings or nullable objects.
+          tags:
+            - requestBodies
+          requestBody:
+            required: true
+            content:
+              application/x-www-form-urlencoded:
+                schema:
+                  type: object
+                  properties:
+                    tags:
+                      type: array
+                      items:
+                        type:
+                          - string
+                          - "null"
+                    records:
+                      type: object
+                      additionalProperties:
+                        oneOf:
+                          - $ref: "#/components/schemas/NullableItemsRecord"
+                          - type: "null"
+                encoding:
+                  tags:
+                    contentType: application/json
+                  records:
+                    contentType: application/json
+          responses:
+            "200":
+              description: OK
+      /anything/nullableReferenceItems#multipart:
+        post:
+          operationId: nullableReferenceItemsMultipart
+          description: >-
+            Multipart parts encoded as JSON whose values are collections of
+            nullable strings or nullable objects.
+          tags:
+            - requestBodies
+          requestBody:
+            required: true
+            content:
+              multipart/form-data:
+                schema:
+                  type: object
+                  properties:
+                    tags:
+                      type: array
+                      items:
+                        type:
+                          - string
+                          - "null"
+                    records:
+                      type: array
+                      items:
+                        oneOf:
+                          - $ref: "#/components/schemas/NullableItemsRecord"
+                          - type: "null"
+                encoding:
+                  tags:
+                    contentType: application/json
+                  records:
+                    contentType: application/json
+          responses:
+            "200":
+              description: OK
+  - target: $.components.schemas
+    update:
+      ReferenceOrderChoice:
+        x-speakeasy-unknown-values: disallow
+        oneOf:
+          - type: string
+          - title: ReferenceOrderRecord
+            type: object
+            properties:
+              name:
+                type: string
+      ReferenceOrderHolder:
+        x-speakeasy-include: true
+        description: >-
+          References the same union first as a required non-nullable property,
+          then as a required nullable property: the nullable reference must
+          accept null whatever the declaration order.
+        type: object
+        required:
+          - first
+          - second
+        properties:
+          first:
+            $ref: "#/components/schemas/ReferenceOrderChoice"
+          second:
+            oneOf:
+              - $ref: "#/components/schemas/ReferenceOrderChoice"
+              - type: "null"
+  - target: $.paths
+    update:
+      /anything/unionParams:
+        get:
+          operationId: unionParams
+          description: >-
+            Union-typed header and deepObject query parameters serialize the
+            variant they hold with the parameter's style.
+          tags:
+            - parameters
+          parameters:
+            - name: X-Union-Header
+              in: header
+              required: true
+              schema:
+                title: UnionHeaderValue
+                oneOf:
+                  - type: string
+                  - type: array
+                    items:
+                      type: integer
+                  - title: UnionHeaderObject
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                      count:
+                        type: integer
+            - name: filter
+              in: query
+              style: deepObject
+              explode: true
+              required: true
+              schema:
+                title: UnionDeepObjectFilter
+                oneOf:
+                  - title: NameFilter
+                    type: object
+                    required:
+                      - name
+                    properties:
+                      name:
+                        type: string
+                  - title: RangeFilter
+                    type: object
+                    required:
+                      - min
+                      - max
+                    properties:
+                      min:
+                        type: integer
+                      max:
+                        type: integer
+          responses:
+            "200":
+              description: OK
+  - target: $.components.schemas
+    update:
+      JsonTokenType:
+        description: >-
+          Named like a System.Text.Json type: SDK classes must still refer to
+          the model unambiguously.
+        type: object
+        properties:
+          name:
+            type: string
+      FormSerializer:
+        description: >-
+          Named like an SDK utility type: SDK classes must still refer to the
+          model unambiguously.
+        type: object
+        properties:
+          name:
+            type: string
+      SDKBuilder:
+        description: >-
+          Named like a type declared by the SDK class: SDK classes must still
+          refer to the model, not to their own type.
+        type: object
+        properties:
+          name:
+            type: string
+  - target: $.paths
+    update:
+      /anything/sdkScopeTypeNames/jsonTokenType:
+        post:
+          operationId: sdkScopeTypeNameJsonTokenType
+          tags:
+            - requestBodies
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/JsonTokenType"
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/JsonTokenType"
+      /anything/sdkScopeTypeNames/formSerializer:
+        post:
+          operationId: sdkScopeTypeNameFormSerializer
+          tags:
+            - requestBodies
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/FormSerializer"
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/FormSerializer"
+      /anything/sdkScopeTypeNames/sdkBuilder:
+        post:
+          operationId: sdkScopeTypeNameSDKBuilder
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/SDKBuilder"
+          responses:
+            "200":
+              description: OK
+              content:
+                application/json:
+                  schema:
+                    $ref: "#/components/schemas/SDKBuilder"
+  - target: $.components.schemas
+    update:
+      Index:
+        description: Object named Index, used as a union member.
+        type: object
+        properties:
+          kind:
+            type: string
+            const: index
+          position:
+            type: integer
+        required:
+          - kind
+          - position
+      IndexLabel:
+        description: Object used next to Index in a discriminated union.
+        type: object
+        properties:
+          kind:
+            type: string
+            const: label
+          name:
+            type: string
+        required:
+          - kind
+          - name
+      IndexMemberUnions:
+        x-speakeasy-include: true
+        description: Undiscriminated and discriminated unions with a member named Index.
+        type: object
+        properties:
+          undiscriminated:
+            title: IndexUndiscriminatedUnion
+            oneOf:
+              - $ref: "#/components/schemas/Index"
+              - type: string
+          discriminated:
+            title: IndexDiscriminatedUnion
+            oneOf:
+              - $ref: "#/components/schemas/Index"
+              - $ref: "#/components/schemas/IndexLabel"
+            discriminator:
+              propertyName: kind
+              mapping:
+                index: "#/components/schemas/Index"
+                label: "#/components/schemas/IndexLabel"
+  - target: $.components.schemas
+    update:
+      date_Time:
+        x-speakeasy-name-override: Time
+        x-speakeasy-model-namespace: date
+        description: >-
+          Object whose model namespace and name concatenate to the name of the
+          date-time scalar type.
+        type: object
+        properties:
+          zone:
+            type: string
+        required:
+          - zone
+      MomentLabel:
+        description: Object used next to a date-time member in a union.
+        type: object
+        properties:
+          label:
+            type: string
+        required:
+          - label
+      ScalarNamedModelHolder:
+        x-speakeasy-include: true
+        description: >-
+          Holds a model whose model namespace and name spell a scalar type name,
+          next to a union with a date-time member.
+        type: object
+        properties:
+          time:
+            $ref: "#/components/schemas/date_Time"
+          moment:
+            title: ScalarNamedModelUnion
+            oneOf:
+              - $ref: "#/components/schemas/MomentLabel"
+              - type: string
+                format: date-time

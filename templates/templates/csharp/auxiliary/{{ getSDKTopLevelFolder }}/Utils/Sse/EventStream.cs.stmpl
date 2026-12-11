@@ -173,6 +173,13 @@ namespace {{getScopeNamespace "utils"}}.Sse
                 _streamEnded = true;
                 throw;
             }
+        {{- if .Global.Config.EnableCancellationToken}}
+            catch (IOException ex) when (_sentinel != null && (cancellationToken?.IsCancellationRequested ?? false))
+            {
+                _streamEnded = true;
+                throw new OperationCanceledException("The operation was canceled.", ex, cancellationToken.GetValueOrDefault());
+            }
+        {{- end}}
             catch (IOException ex) when (_sentinel != null)
             {
                 _streamEnded = true;

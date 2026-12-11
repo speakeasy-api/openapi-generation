@@ -17,10 +17,10 @@ public class CustomClientShould
         var sdk = new SDK(serverUrl: Helpers.HttpBinUrl, client: new Helpers.CustomHttpClient());
 
         var res = await sdk.CustomClient.CustomClientPostAsync(
-            "headerValue",
-            "pathValue",
-            "queryValue",
-            Helpers.CreateSimpleObject()
+            headerParam: "headerValue",
+            pathParam: "pathValue",
+            queryStringParam: "queryValue",
+            simpleObject: Helpers.CreateSimpleObject()
         );
 
         Assert.Equal(HttpStatusCode.OK, res.HttpMeta.Response.StatusCode);
@@ -68,7 +68,7 @@ public class CustomClientShould
     {
         public int Requests { get; private set; }
 
-        public override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken? cancellationToken = null)
+        public override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, SdkCancellationToken cancellationToken = default)
         {
             Requests++;
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)

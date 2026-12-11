@@ -1,0 +1,18 @@
+#nullable enable
+{{- if methodOptionsReferencesDeprecated .Local.Operation}}
+#pragma warning disable 0618
+{{- end}}
+namespace {{.Local.Namespace}}
+{
+{{templateMethodOptionsImports .Local.Operation}}
+
+    /// <summary>
+    /// Optional parameters of the <c>{{sanitizeMethodName .Local.Operation true}}</c> method.
+    /// </summary>
+    public {{templatePartialModifier}}class {{.Local.Name}}
+    {
+    {{- with templateMethodOptionsMembers .Local.Operation}}
+{{.}}
+    {{- end}}
+    }
+}

@@ -125,104 +125,30 @@ const cSharpReservedKeywords = [
   "BuildHttpRequestMessage",
 ];
 
-const cSharpReservedClasses = [
-  "Console",
-  "Enum",
-  "Environment",
-  "Exception",
-  "Object",
-  "Type",
-  "Uri",
-  "Version",
-  "NotImplementedException",
-  "SystemException",
-  "AccessViolationException",
-  "AggregateException",
-  "AppDomainUnloadedException",
-  "ApplicationException",
-  "ArgumentException",
-  "ArgumentNullException",
-  "ArgumentOutOfRangeException",
-  "ArithmeticException",
-  "ArrayTypeMismatchException",
-  "BadImageFormatException",
-  "CannotUnloadAppDomainException",
-  "ContextMarshalException",
-  "DataMisalignedException",
-  "DivideByZeroException",
-  "DllNotFoundException",
-  "DuplicateWaitObjectException",
-  "EntryPointNotFoundException",
-  "ExecutionEngineException",
-  "FieldAccessException",
-  "FormatException",
-  "IndexOutOfRangeException",
-  "InsufficientMemoryException",
-  "InvalidCastException",
-  "InvalidOperationException",
-  "InvalidProgramException",
-  "InvalidTimeZoneException",
-  "MemberAccessException",
-  "MethodAccessException",
-  "MissingFieldException",
-  "MissingMemberException",
-  "MissingMethodException",
-  "MulticastNotSupportedException",
-  "NotCancelableException",
-  "NotFiniteNumberException",
-  "NotImplementedException",
-  "NotSupportedException",
-  "NullReferenceException",
-  "ObjectDisposedException",
-  "OperationCanceledException",
-  "OutOfMemoryException",
-  "OverflowException",
-  "PlatformNotSupportedException",
-  "RankException",
-  "StackOverflowException",
-  "SystemException",
-  "TimeoutException",
-  "TimeZoneNotFoundException",
-  "TypeAccessException",
-  "TypeInitializationException",
-  "TypeLoadException",
-  "TypeUnloadedException",
-  "UnauthorizedAccessException",
-  "UriFormatException",
-  "Exception",
-  "ConstraintException",
-  "DataException",
-  "DBConcurrencyException",
-  "DeleteRowInaccessibleException",
-  "DuplicateNameException",
-  "EvaluateException",
-  "InRowChangingEventException",
-  "InvalidConstraintException",
-  "InvalidExpressionException",
-  "MissingPrimaryKeyException",
-  "NoNullAllowedException",
-  "OperationAbortedException",
-  "ReadOnlyException",
-  "RowNotInTableException",
-  "StrongTypingException",
-  "SyntaxErrorException",
-  "TypedDataSetGeneratorException",
-  "VersionNotFoundException",
-  "Exception",
-  "DirectoryNotFoundException",
-  "DriveNotFoundException",
-  "EndOfStreamException",
-  "File",
-  "FileFormatException",
-  "FileLoadException",
-  "FileNotFoundException",
-  "InternalBufferOverflowException",
-  "InvalidDataException",
-  "IOException",
-  "PathTooLongException",
-  "PipeException",
-  "SseEvent",
-  "OptionalNullable",
+const cSharpObjectMemberNames = [
+  "Equals",
+  "GetHashCode",
+  "GetType",
+  "MemberwiseClone",
+  "ReferenceEquals",
+  "ToString",
+];
+
+const cSharpSDKConfigMemberNames = [
+  ...cSharpObjectMemberNames,
+  "Clone",
+  "Create",
+  "Timeout",
+];
+
+const cSharpV2SDKParamNames = ["timeout"];
+
+const cSharpOpenEnumMemberNames = [
+  ...cSharpObjectMemberNames,
+  "IsKnown",
+  "Of",
+  "Value",
+  "Values",
 ];
 
 const cSharpAllowedXMLInlineTags = [
@@ -424,6 +350,10 @@ function sanitizeFieldName(name: string, className: string = ""): string {
   name = sanitizeName(name);
   name = caser().ToPascal(name);
 
+  if (isCsharpV2() && cSharpObjectMemberNames.includes(name)) {
+    name = `${name}Value`;
+  }
+
   if (className == name) {
     name = `${name}Value`;
   }
@@ -434,11 +364,85 @@ function sanitizeFieldName(name: string, className: string = ""): string {
 registerTemplateFunc("sanitizeFieldName", sanitizeFieldName);
 
 // @ts-ignore
+function sanitizeSDKConfigFieldName(name: string): string {
+  const fieldName = sanitizeClassName(name);
+  if (!isCsharpV2() || !cSharpSDKConfigMemberNames.includes(fieldName)) {
+    return sanitizeFieldName(name);
+  }
+
+  const fields = context.Global.AST.MainSDK.Globals?.Fields ?? [];
+  const occupied = new Set(
+    fields.map((field) => sanitizeClassName(field.Name)),
+  );
+  const allocated = new Map<string, string>();
+
+  for (const original of fields.map((field) => field.Name).sort()) {
+    const sanitized = sanitizeClassName(original);
+    if (!cSharpSDKConfigMemberNames.includes(sanitized)) continue;
+
+    const baseName = `${sanitized}Value`;
+    let candidate = baseName;
+    let suffix = 2;
+    while (occupied.has(candidate)) {
+      candidate = `${baseName}${suffix++}`;
+    }
+    occupied.add(candidate);
+    allocated.set(original, candidate);
+  }
+
+  return allocated.get(name) ?? `${fieldName}Value`;
+}
+
+registerTemplateFunc("sanitizeSDKConfigFieldName", sanitizeSDKConfigFieldName);
+
+// @ts-ignore
+function sanitizeSDKConfigFieldType(typeDef: TypeDef): string {
+  if (typeDef.IsCustomType()) {
+    return `${sanitizeClass(typeDef, "", true)}?`;
+  }
+
+  return sanitizeType(typeDef, true, "");
+}
+
+registerTemplateFunc("sanitizeSDKConfigFieldType", sanitizeSDKConfigFieldType);
+
+// @ts-ignore
 function sanitizeField(field: FieldDef, parent?: TypeDef): string {
   return sanitizeFieldName(field.Name, sanitizeClassName(parent?.Name ?? ""));
 }
 
 registerTemplateFunc("sanitizeField", sanitizeField);
+
+// @ts-ignore
+function sanitizeOwnedFieldName(name: string, owner?: TypeDef): string {
+  return sanitizeFieldName(
+    name,
+    isCsharpV2() ? sanitizeClassName(owner?.Name ?? "") : "",
+  );
+}
+
+registerTemplateFunc("sanitizeOwnedFieldName", sanitizeOwnedFieldName);
+
+// @ts-ignore
+function sanitizeUnionVariantFieldName(
+  variant: TypeDef,
+  union: TypeDef,
+): string {
+  const name = sanitizeUnionTypeName(variant);
+  if (!isUnionOfErrors(union)) {
+    return sanitizeOwnedFieldName(name, union);
+  }
+
+  const fieldName = `${sanitizeFieldName(name)}Payload`;
+  return isCsharpV2() && fieldName == sanitizeClassName(union.Name)
+    ? `${fieldName}Value`
+    : fieldName;
+}
+
+registerTemplateFunc(
+  "sanitizeUnionVariantFieldName",
+  sanitizeUnionVariantFieldName,
+);
 
 // @ts-ignore
 function sanitizePrivateFieldName(name: string): string {
@@ -450,8 +454,7 @@ function sanitizePrivateFieldName(name: string): string {
 
 registerTemplateFunc("sanitizePrivateFieldName", sanitizePrivateFieldName);
 
-// @ts-ignore
-function sanitizeMethodParamName(name: string): string {
+function sanitizeWireParamName(name: string): string {
   name = sanitizePrivateFieldName(name);
 
   if (cSharpReservedKeywords.includes(name)) {
@@ -461,7 +464,53 @@ function sanitizeMethodParamName(name: string): string {
   return name;
 }
 
+function allocateV2SDKParamName(name: string, siblings: string[]): string {
+  if (!isCsharpV2() || !cSharpV2SDKParamNames.includes(name)) {
+    return name;
+  }
+
+  const occupied = new Set(siblings.map(sanitizeWireParamName));
+  let candidate = `${name}Param`;
+  for (let i = 2; occupied.has(candidate); i++) {
+    candidate = `${name}Param${i}`;
+  }
+  return candidate;
+}
+
+// @ts-ignore
+function sanitizeMethodParamName(name: string, op?: Operation): string {
+  const sanitized = sanitizeWireParamName(name);
+  if (!op) {
+    return sanitized;
+  }
+
+  return allocateV2SDKParamName(
+    sanitized,
+    getMethodParameters(op).map((field) => field.Name),
+  );
+}
+
 registerTemplateFunc("sanitizeMethodParamName", sanitizeMethodParamName);
+
+// @ts-ignore
+function sanitizeSDKParamName(name: string): string {
+  const sdk = context.Global.AST.MainSDK;
+  return allocateV2SDKParamName(sanitizeWireParamName(name), [
+    ...(sdk.Globals?.Fields ?? []).map((field) => field.Name),
+    ...(sdk.Servers?.GetVariables() ?? []).map((variable) => variable.Name),
+  ]);
+}
+
+registerTemplateFunc("sanitizeSDKParamName", sanitizeSDKParamName);
+
+// @ts-ignore
+function sanitizeSDKArgumentName(name: string): string {
+  return isCsharpV2()
+    ? sanitizeSDKParamName(name)
+    : sanitizePrivateFieldName(name);
+}
+
+registerTemplateFunc("sanitizeSDKArgumentName", sanitizeSDKArgumentName);
 
 // @ts-ignore
 function sanitizeType(
@@ -507,14 +556,26 @@ function sanitizeTypeName(
     case "date":
       if (useNodatime()) {
         addUsageImport("NodaTime");
-        return "LocalDate";
+        return isCsharpV2() && !csharpV2ShortModelReferences
+          ? "global::NodaTime.LocalDate"
+          : "LocalDate";
       } else {
         addUsageImport("System");
-        return "DateOnly";
+        return systemType("DateOnly");
       }
     case "date-time":
-      return "DateTime";
+      return systemType("DateTime");
     case "event-stream":
+      if (isCsharpV2()) {
+        addUsageImport("System.Collections.Generic");
+        return `IAsyncEnumerable<${sanitizeItemType(
+          typeDef,
+          usageLocation,
+          containingClass,
+          isUsage,
+        )}>`;
+      }
+
       addUsageImport("Utils.Sse", true);
       return `EventStream<${sanitizeItemType(
         typeDef,
@@ -528,7 +589,7 @@ function sanitizeTypeName(
       return "int";
     case "bigint":
       addUsageImport("System.Numerics");
-      return "BigInteger";
+      return systemType("Numerics.BigInteger");
     case "number":
       return "double";
     case "float32":
@@ -560,9 +621,9 @@ function sanitizeTypeName(
       // easily, but "dynamic" is harder to serialize than "object"
       return "object";
     case "response":
-      return "HttpResponseMessage";
+      return systemType("Net.Http.HttpResponseMessage");
     case "request":
-      return "HttpRequestMessage";
+      return systemType("Net.Http.HttpRequestMessage");
     default:
       throw new Error(`Unknown type: ${typeDef.Type.toString()}`);
   }
@@ -634,7 +695,7 @@ registerTemplateFunc("getEnumName", getEnumName);
 function getEnumNamesFromValues(values: string[]): string[] {
   if (!values) return [];
   return disambiguateEnumNames(values, getEnumName).map((name) =>
-    sanitizeFieldName(name),
+    sanitizeClassName(name),
   );
 }
 
@@ -679,6 +740,10 @@ function sanitizeClass(
     className += sanitizeClassName(suffix);
   }
 
+  if (isCsharpV2() && !csharpV2ShortModelReferences) {
+    return `global::${csharpV2ModelNamespace(typeDef)}.${className}`;
+  }
+
   if (definition) {
     return `${getModelNamespace(typeDef.OutputLocation, true)}.${className}`;
   }
@@ -688,10 +753,9 @@ function sanitizeClass(
     (className == containingClass ||
       doesTypeConflict(className, typeDef.OutputLocation))
   ) {
-    return `${getModelNamespace(
-      typeDef.OutputLocation,
-      isUsage || usingGlobalImports() || hasNamespaceConflict(),
-    )}.${className}`;
+    const useFQN =
+      isUsage || usingGlobalImports() || hasNamespaceConflict() || isCsharpV2();
+    return `${getModelNamespace(typeDef.OutputLocation, useFQN)}.${className}`;
   }
 
   addUsageImportForType(typeDef);

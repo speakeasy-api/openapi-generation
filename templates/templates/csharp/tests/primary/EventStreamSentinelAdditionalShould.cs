@@ -27,7 +27,7 @@ public class EventStreamSentinelAdditionalShould
             _body = body;
         }
 
-        public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken? cancellationToken = null)
+        public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, SdkCancellationToken cancellationToken = default)
         {
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
@@ -45,9 +45,11 @@ public class EventStreamSentinelAdditionalShould
     private sealed class BlockingReadStream : MemoryStream
     {
         private readonly TaskCompletionSource<bool> _readBlocked = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly bool _cancelledReadThrowsIOException;
 
-        public BlockingReadStream(string contents) : base(Encoding.UTF8.GetBytes(contents))
+        public BlockingReadStream(string contents, bool cancelledReadThrowsIOException = false) : base(Encoding.UTF8.GetBytes(contents))
         {
+            _cancelledReadThrowsIOException = cancelledReadThrowsIOException;
         }
 
         public Task ReadBlocked => _readBlocked.Task;
@@ -69,25 +71,32 @@ public class EventStreamSentinelAdditionalShould
         private async Task<int> BlockUntilCancelled(CancellationToken cancellationToken)
         {
             _readBlocked.TrySetResult(true);
-            await Task.Delay(Timeout.Infinite, cancellationToken);
+            try
+            {
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+            }
+            catch (OperationCanceledException) when (_cancelledReadThrowsIOException)
+            {
+                throw new IOException("The read was aborted.");
+            }
             return 0;
         }
     }
 
-    private static Task<EventStream<ChatCompletionEvent>> OpenStream(string body)
+    private static Task<Compat.EventStreamReader<ChatCompletionEvent>> OpenStream(string body)
     {
         return OpenStream(new StringContent(body, Encoding.UTF8, "text/event-stream"));
     }
 
-    private static async Task<EventStream<ChatCompletionEvent>> OpenStream(HttpContent body)
+    private static async Task<Compat.EventStreamReader<ChatCompletionEvent>> OpenStream(HttpContent body)
     {
         var sdk = new SDK(client: new StaticEventStreamClient(body));
         var res = await sdk.Eventstreams.ChatSkipSentinelAsync(new ChatSkipSentinelRequestBody { Prompt = "Print test content" });
         Assert.NotNull(res.ChatCompletionEvent);
-        return res.ChatCompletionEvent!;
+        return Compat.Events(res.ChatCompletionEvent)!;
     }
 
-    private static async Task ReadWithNext(EventStream<ChatCompletionEvent> stream, List<ChatCompletionEvent> events, CancellationToken cancellationToken)
+    private static async Task ReadWithNext(Compat.EventStreamReader<ChatCompletionEvent> stream, List<ChatCompletionEvent> events, CancellationToken cancellationToken)
     {
         ChatCompletionEvent? e;
         while ((e = await stream.Next(cancellationToken)) != null)
@@ -96,7 +105,7 @@ public class EventStreamSentinelAdditionalShould
         }
     }
 
-    private static async Task ReadWithForeach(EventStream<ChatCompletionEvent> stream, List<ChatCompletionEvent> events, CancellationToken cancellationToken)
+    private static async Task ReadWithForeach(Compat.EventStreamReader<ChatCompletionEvent> stream, List<ChatCompletionEvent> events, CancellationToken cancellationToken)
     {
         await foreach (var e in stream.WithCancellation(cancellationToken))
         {
@@ -104,7 +113,21 @@ public class EventStreamSentinelAdditionalShould
         }
     }
 
-    private static readonly Func<EventStream<ChatCompletionEvent>, List<ChatCompletionEvent>, CancellationToken, Task>[] Readers = { ReadWithNext, ReadWithForeach };
+    private static async Task ReadWithNextWithoutToken(Compat.EventStreamReader<ChatCompletionEvent> stream, List<ChatCompletionEvent> events, CancellationToken cancellationToken)
+    {
+        ChatCompletionEvent? e;
+        while ((e = await stream.Next()) != null)
+        {
+            events.Add(e);
+        }
+    }
+
+    private static Task ReadWithNextAndNoneToken(Compat.EventStreamReader<ChatCompletionEvent> stream, List<ChatCompletionEvent> events, CancellationToken cancellationToken)
+    {
+        return ReadWithNext(stream, events, CancellationToken.None);
+    }
+
+    private static readonly Func<Compat.EventStreamReader<ChatCompletionEvent>, List<ChatCompletionEvent>, CancellationToken, Task>[] Readers = { ReadWithNext, ReadWithForeach };
 
     [Theory]
     [InlineData("data: {\"content\":\"Hello\"}\n\ndata: {\"content\":\" world\"}\n\n", new[] { "Hello", " world" }, false)]
@@ -134,13 +157,15 @@ public class EventStreamSentinelAdditionalShould
         }
     }
 
-    [Fact]
-    public async Task CancelledReadBeforeSentinel()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CancelledReadBeforeSentinel(bool cancelledReadThrowsIOException)
     {
         foreach (var read in Readers)
         {
             using var cts = new CancellationTokenSource();
-            var body = new BlockingReadStream("data: {\"content\":\"Hello\"}\n\n");
+            var body = new BlockingReadStream("data: {\"content\":\"Hello\"}\n\n", cancelledReadThrowsIOException);
             var content = new StreamContent(body);
             content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("text/event-stream");
             using var stream = await OpenStream(content);
@@ -150,7 +175,12 @@ public class EventStreamSentinelAdditionalShould
             await body.ReadBlocked.WaitAsync(TimeSpan.FromSeconds(10));
             cts.Cancel();
 
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => reading);
+            var ex = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => reading.WaitAsync(TimeSpan.FromSeconds(10)));
+            Assert.Equal(cts.Token, ex.CancellationToken);
+            if (cancelledReadThrowsIOException)
+            {
+                Assert.IsAssignableFrom<IOException>(ex.InnerException);
+            }
             Assert.Equal(new[] { "Hello" }, events.Select(e => e.Data.Content));
             Assert.True(stream.IsClosed);
         }
@@ -181,7 +211,7 @@ public class EventStreamSentinelAdditionalShould
     [Fact]
     public async Task ResponseBodyEndedBeforeContentLength()
     {
-        foreach (var read in Readers)
+        foreach (var read in Readers.Append(ReadWithNextWithoutToken).Append(ReadWithNextAndNoneToken))
         {
             var listener = new TcpListener(IPAddress.Loopback, 0);
             listener.Start();
@@ -195,8 +225,9 @@ public class EventStreamSentinelAdditionalShould
                 await serving;
 
                 var events = new List<ChatCompletionEvent>();
-                using var stream = res.ChatCompletionEvent!;
-                var ex = await Assert.ThrowsAsync<EndOfStreamException>(() => read(stream, events, CancellationToken.None));
+                using var stream = Compat.Events(res.ChatCompletionEvent)!;
+                using var cts = new CancellationTokenSource();
+                var ex = await Assert.ThrowsAsync<EndOfStreamException>(() => read(stream, events, cts.Token));
 
                 Assert.IsAssignableFrom<IOException>(ex.InnerException);
                 Assert.Single(events);

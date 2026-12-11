@@ -10,7 +10,6 @@ using Openapi;
 using Openapi.Models.Operations;
 using Openapi.Models.Shared;
 using Openapi.Utils;
-using Newtonsoft.Json;
 
 public class OpenEnumsShould
 {
@@ -20,7 +19,7 @@ public class OpenEnumsShould
         CommonHelpers.RecordTest("open-enums-round-trip");
         var sdk = SDK.Builder().WithServerUrl(Helpers.HttpBinUrl).Build();
 
-        // HeroWidth.Values() grows as unrecognized values are observed and the
+        // In v1, HeroWidth.Values() grows as unrecognized values are observed and the
         // instance cache is shared across tests, so only assert containment —
         // exact counts would make this test order-dependent.
         HeroWidth[] knownHeroWidths = {
@@ -52,7 +51,7 @@ public class OpenEnumsShould
             });
         Assert.Equal(HttpStatusCode.OK, resKnown.HttpMeta.Response.StatusCode);
         var updatedHeroWidths = HeroWidth.Values();
-        Assert.Contains(HeroWidth.Of(2160), updatedHeroWidths);
+        Assert.Equal(Compat.OpenEnumsCacheUnknownValues, updatedHeroWidths.Contains(HeroWidth.Of(2160)));
 
         Assert.Equal(Color.Of("purple"), resUnKnown.ThemeResponse.Json.Color);
         Assert.Equal(Icon.Tick, resUnKnown.ThemeResponse.Json.Icon);
@@ -68,7 +67,7 @@ public class OpenEnumsShould
         var jsonKnown = await Helpers.GetSerializedBodyJson(themeKnown);
         Assert.Equal("{\"color\":\"red\",\"heroWidth\":480,\"icon\":\"tick\"}", jsonKnown);
 
-        var deserializedKnown = JsonConvert.DeserializeObject<Theme>(jsonKnown);
+        var deserializedKnown = Compat.DeserializeJson<Theme>(jsonKnown);
         Assert.Equal(themeKnown.Color, deserializedKnown.Color);
         Assert.Equal(themeKnown.Icon, deserializedKnown.Icon);
         Assert.Equal(themeKnown.HeroWidth, deserializedKnown.HeroWidth);
@@ -88,7 +87,7 @@ public class OpenEnumsShould
         var jsonUnknown = await Helpers.GetSerializedBodyJson(themeUnknown);
         Assert.Equal("{\"color\":\"yellow\",\"heroWidth\":514,\"icon\":\"tick\"}", jsonUnknown);
 
-        var deserializedUnknown = JsonConvert.DeserializeObject<Theme>(jsonUnknown);
+        var deserializedUnknown = Compat.DeserializeJson<Theme>(jsonUnknown);
         Assert.Equal(themeUnknown.Color, deserializedUnknown.Color);
         Assert.Equal(themeUnknown.Icon, deserializedUnknown.Icon);
         Assert.Equal(themeUnknown.HeroWidth, deserializedUnknown.HeroWidth);
@@ -103,7 +102,7 @@ public class OpenEnumsShould
             OpenEnum.Of(101),
             OpenEnum.Of(404)
         };
-        Assert.Equal(expectedKnownValues, knownValues);
+        Assert.All(expectedKnownValues, value => Assert.Contains(value, knownValues));
 
         OpenEnum sixSixSix = 666;
 
@@ -113,7 +112,9 @@ public class OpenEnumsShould
             OpenEnum.Of(101),
             OpenEnum.Of(404)
         };
-        Assert.Equal(expectedUpdatedValues, updatedValues);
+        Assert.Equal(
+            expectedUpdatedValues.Where(value => value.IsKnown() || Compat.OpenEnumsCacheUnknownValues).OrderBy(value => value.Value),
+            updatedValues.OrderBy(value => value.Value));
 
         // 1. Known()
         Assert.True(Color.Red.IsKnown());
@@ -147,6 +148,21 @@ public class OpenEnumsShould
         Color maroon = "Brown";
         Assert.False(maroon.Equals(brown));
         Assert.True(maroon != Color.Of("brown"));
+    }
+
+    [Fact]
+    public void OpenEnumsImplementIOpenEnum()
+    {
+        IOpenEnum<string> red = Color.Red;
+        Assert.True(red.IsKnown());
+        Assert.Equal("red", red.Value);
+
+        IOpenEnum<long> unknownWidth = HeroWidth.Of(2160);
+        Assert.False(unknownWidth.IsKnown());
+        Assert.Equal(2160, unknownWidth.Value);
+
+        IOpenEnum marker = OpenEnum.OneHundredAndOne;
+        Assert.True(marker.IsKnown());
     }
 
     [Fact]
@@ -261,9 +277,7 @@ public class OpenEnumsShould
     {
         // Presence-aware SDKs read with DateParseHandling.None, so ISO-shaped unknown
         // values reach OpenEnumConverter as raw strings and round-trip unchanged.
-        var parsed = JsonConvert.DeserializeObject<Color>(
-            "\"2024-01-02T03:04:05Z\"",
-            Utilities.GetDefaultJsonDeserializerSettings());
+        var parsed = Compat.DeserializeWithDefaultSettings<Color>("\"2024-01-02T03:04:05Z\"");
         Assert.NotNull(parsed);
         Assert.False(parsed!.IsKnown());
         Assert.Equal("2024-01-02T03:04:05Z", parsed.Value);
@@ -274,19 +288,15 @@ public class OpenEnumsShould
     public void FractionalValuesForIntegralOpenEnums()
     {
         // long-typed and int-typed open enums must reject fractional wire values
-        Assert.Throws<JsonSerializationException>(() =>
-            JsonConvert.DeserializeObject<HeroWidth>(
-                "719.5", Utilities.GetDefaultJsonDeserializerSettings()));
-        Assert.Throws<JsonSerializationException>(() =>
-            JsonConvert.DeserializeObject<Int32Enum>(
-                "1.7", Utilities.GetDefaultJsonDeserializerSettings()));
+        Compat.AssertThrowsJsonSerializationException(() =>
+            Compat.DeserializeWithDefaultSettings<HeroWidth>("719.5"));
+        Compat.AssertThrowsJsonSerializationException(() =>
+            Compat.DeserializeWithDefaultSettings<Int32Enum>("1.7"));
 
         // Integral-valued doubles and long-to-int narrowing still coerce.
-        var wholeDouble = JsonConvert.DeserializeObject<HeroWidth>(
-            "2160.0", Utilities.GetDefaultJsonDeserializerSettings());
+        var wholeDouble = Compat.DeserializeWithDefaultSettings<HeroWidth>("2160.0");
         Assert.Equal(HeroWidth.Of(2160), wholeDouble);
-        var narrowed = JsonConvert.DeserializeObject<Int32Enum>(
-            "7", Utilities.GetDefaultJsonDeserializerSettings());
+        var narrowed = Compat.DeserializeWithDefaultSettings<Int32Enum>("7");
         Assert.Equal(Int32Enum.Of(7), narrowed);
     }
 }

@@ -6236,7 +6236,7 @@ workflows:
     x-speakeasy-test-group: parameters
     x-speakeasy-test-internal-id: parameters-form-query-params-unions
     x-speakeasy-test-targets-exclude: [mcp-typescript]
-    x-speakeasy-test-targets: ["go"]
+    x-speakeasy-test-targets: ["go", "csharpv2"]
   - workflowId: headerParamsArray
     steps:
       - stepId: test
@@ -6984,6 +6984,65 @@ workflows:
     x-speakeasy-test-group: parameters
     x-speakeasy-test-internal-id: parameters-simple-path-parameter-primitives
     x-speakeasy-test-targets-exclude: [mcp-typescript]
+  - workflowId: simplePathParameterPrimitivesFromInputs
+    x-speakeasy-test: false
+    inputs:
+      type: object
+      properties:
+        strParam:
+          type: string
+        boolParam:
+          type: boolean
+        intParam:
+          type: integer
+        numParam:
+          type: number
+      required:
+        - strParam
+        - boolParam
+        - intParam
+        - numParam
+    steps:
+      - stepId: test
+        operationId: simplePathParameterPrimitives
+        parameters:
+          - name: strParam
+            in: path
+            value: $inputs.strParam
+          - name: boolParam
+            in: path
+            value: $inputs.boolParam
+          - name: intParam
+            in: path
+            value: $inputs.intParam
+          - name: numParam
+            in: path
+            value: $inputs.numParam
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Content-Type == application/json
+          - context: $response.body
+            condition: |
+              {
+                "url": "http://localhost:35123/anything/pathParams/str/test/bool/true/int/1/num/1.1"
+              }
+            type: simple
+    x-speakeasy-test-targets: ["csharp", "csharpv2"]
+  - workflowId: simplePathParameterPrimitivesWorkflowInputs
+    steps:
+      - stepId: test
+        workflowId: simplePathParameterPrimitivesFromInputs
+        parameters:
+          - name: strParam
+            value: test
+          - name: boolParam
+            value: true
+          - name: intParam
+            value: 1
+          - name: numParam
+            value: 1.1
+    x-speakeasy-test-group: parameters
+    x-speakeasy-test-targets: ["csharp", "csharpv2"]
   - workflowId: overriddenFieldNamesPost
     steps:
       - stepId: test
@@ -8074,7 +8133,7 @@ workflows:
   - workflowId: smartUnionOpenEnums
     x-speakeasy-test-group: unions
     x-speakeasy-test-internal-id: smart-union-open-enums
-    x-speakeasy-test-targets: ["typescriptv2", "go", "javav2", "pythonv2", "csharp"]
+    x-speakeasy-test-targets: ["typescriptv2", "go", "javav2", "pythonv2", "csharp", "csharpv2"]
     steps:
       - stepId: test
         operationId: smartUnionOpenEnums
@@ -8202,7 +8261,7 @@ workflows:
   - workflowId: smartUnionDeeplyNestedArray
     x-speakeasy-test-group: unions
     x-speakeasy-test-internal-id: smart-union-deeply-nested-array
-    x-speakeasy-test-targets: ["typescriptv2", "java2", "go", "pythonv2", "cli", "csharp"]
+    x-speakeasy-test-targets: ["typescriptv2", "java2", "go", "pythonv2", "cli", "csharp", "csharpv2"]
     steps:
       - stepId: test
         operationId: smartUnionDeeplyNestedArray
@@ -8231,7 +8290,7 @@ workflows:
   - workflowId: smartUnionEmptyString
     x-speakeasy-test-group: unions
     x-speakeasy-test-internal-id: smart-union-empty-string
-    x-speakeasy-test-targets: ["typescriptv2", "java2", "go", "pythonv2", "csharp"]
+    x-speakeasy-test-targets: ["typescriptv2", "java2", "go", "pythonv2", "csharp", "csharpv2"]
     steps:
       - stepId: test
         operationId: smartUnionEmptyString

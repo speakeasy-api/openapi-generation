@@ -4,6 +4,18 @@ type CSharpModel = {
   OutputLocation: string;
 };
 
+// @ts-ignore
+function getJsonAnnotation(fieldDef: FieldDef): JSONAnnotation | undefined {
+  return Array.from(fieldDef.Annotations).find(
+    (a) => a.Type().toString() === "json",
+  ) as JSONAnnotation | undefined;
+}
+
+// @ts-ignore
+function hasJsonAnnotation(fieldDef: FieldDef): boolean {
+  return getJsonAnnotation(fieldDef) !== undefined;
+}
+
 // Returns true when a field must be emitted as OptionalNullable<T> rather than
 // plain T?. Wrapping is required only when the spec distinguishes three
 // states — absent / explicit null / set — which happens for optional+nullable
@@ -47,7 +59,7 @@ function isPresenceAwareOptionalNullable(fieldDef: FieldDef): boolean {
     fieldDef.Nullable &&
     !fieldDef.Const &&
     !isScalarOptionalNullableDecimal(fieldDef) &&
-    Array.from(fieldDef.Annotations).some((a) => a.Type().toString() === "json")
+    hasJsonAnnotation(fieldDef)
   );
 }
 
@@ -183,6 +195,16 @@ function useSmartUnion(typeDef?: TypeDef): boolean {
 registerTemplateFunc("useSmartUnion", useSmartUnion);
 
 // @ts-ignore
+function sanitizeModelFieldType(
+  fieldDef: FieldDef,
+  optional: boolean,
+  usageLocation: string,
+): string {
+  return sanitizeType(fieldDef.Type, optional, usageLocation);
+}
+registerTemplateFunc("sanitizeModelFieldType", sanitizeModelFieldType);
+
+// @ts-ignore
 function templateFieldType(
   fieldDef: FieldDef,
   fallbackOptional: boolean,
@@ -190,21 +212,26 @@ function templateFieldType(
   owner: TypeDef,
 ): string {
   if (!context.Global.Config.PresenceAwareJSONSerialization) {
-    return sanitizeType(fieldDef.Type, fallbackOptional, usageLocation);
+    return sanitizeModelFieldType(fieldDef, fallbackOptional, usageLocation);
   }
   if (fieldDef.Const) {
-    return sanitizeType(fieldDef.Type, fallbackOptional, usageLocation);
+    return sanitizeModelFieldType(fieldDef, fallbackOptional, usageLocation);
   }
   if (needsOptionalNullableWrapper(fieldDef, owner)) {
-    const inner = sanitizeType(fieldDef.Type, true, usageLocation);
-    return `OptionalNullable<${inner}>`;
+    const inner = sanitizeModelFieldType(fieldDef, true, usageLocation);
+    return isCsharpV2()
+      ? `global::${getModelNamespace("")}.OptionalNullable<${inner}>`
+      : `OptionalNullable<${inner}>`;
   }
-  return sanitizeType(fieldDef.Type, fallbackOptional, usageLocation);
+  return sanitizeModelFieldType(fieldDef, fallbackOptional, usageLocation);
 }
 registerTemplateFunc("templateFieldType", templateFieldType);
 
 // @ts-ignore
 function templateFieldDefault(fieldDef: FieldDef, owner: TypeDef): string {
+  if (isDefaultedGlobalParameter(fieldDef)) {
+    return "";
+  }
   if (!context.Global.Config.PresenceAwareJSONSerialization) {
     return templateDefaultValue(fieldDef);
   }
@@ -231,7 +258,7 @@ function templateShouldSerialize(
   className: string,
   owner: TypeDef,
 ): string {
-  if (!needsOptionalNullableWrapper(fieldDef, owner)) return "";
+  if (isCsharpV2() || !needsOptionalNullableWrapper(fieldDef, owner)) return "";
   const name = sanitizeFieldName(fieldDef.Name, className);
   return `\n        public bool ShouldSerialize${name}() => ${name}.IsSet;`;
 }
@@ -266,139 +293,4 @@ function getModelJobs(types: BucketedTypes, path: string): Job[] {
   }
 
   return jobs;
-}
-
-const cachedTypeConflicts = new Map<string, boolean>();
-
-// @ts-ignore
-function doesTypeConflict(className: string, outputLocation: string): boolean {
-  let cacheKey = className;
-
-  function cache(conflicts: boolean): boolean {
-    cachedTypeConflicts.set(cacheKey, conflicts);
-    return conflicts;
-  }
-
-  if (cachedTypeConflicts.has(cacheKey)) {
-    return cachedTypeConflicts.get(cacheKey)!;
-  }
-
-  if (cSharpReservedClasses.includes(className)) {
-    return cache(true);
-  }
-
-  if (doesTypeConflictWithSDK(className, context.Global.AST.MainSDK)) {
-    return cache(true);
-  }
-
-  if (outputLocation != "") {
-    cacheKey = `${outputLocation}/${className}`;
-    if (cachedTypeConflicts.has(cacheKey)) {
-      return cachedTypeConflicts.get(cacheKey)!;
-    }
-  }
-
-  const typeBuckets: Record<string, TypeDef[]> = {};
-
-  for (const [outputLocation, models] of sequencedMapEntries(
-    context.Global.AST.BucketedTypes,
-  )) {
-    for (const [, types] of sequencedMapEntries(models)) {
-      for (const t of types) {
-        if (!typeBuckets[outputLocation]) {
-          typeBuckets[outputLocation] = [];
-        }
-
-        typeBuckets[outputLocation].push(t);
-      }
-    }
-  }
-
-  for (const bucketName in typeBuckets) {
-    if (bucketName == outputLocation) {
-      continue;
-    }
-
-    const bucket = typeBuckets[bucketName];
-
-    for (const i in bucket) {
-      const t = bucket[i];
-      if (sanitizeClassName(t.Name, false) == className) {
-        return cache(true);
-      }
-    }
-  }
-
-  return cache(false);
-}
-
-function doesTypeConflictWithSDK(className: string, sdk: SDK): boolean {
-  if (className == sanitizeSDKName(sdk.Type.Name)) {
-    return true;
-  }
-
-  for (const subSDK of sdk.SubSDKs) {
-    if (doesTypeConflictWithSDK(className, subSDK)) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
-// Detects two namespace collision scenarios that require fully-qualified
-// references in C#:
-//
-// 1. Segment conflict: a type name matches the first segment of a namespace
-//    path (e.g. a class "Models" shadows "Models.Shared.SomeType"), making
-//    qualified references ambiguous.
-//
-// 2. Parent duplication: a model output location produces a namespace path
-//    where a child segment duplicates its parent (e.g. Models/Models from
-//    x-speakeasy-model-namespace: models), creating ambiguous `using`
-//    directives.
-let _hasNamespaceConflict: boolean | undefined;
-function hasNamespaceConflict(): boolean {
-  if (_hasNamespaceConflict !== undefined) return _hasNamespaceConflict;
-
-  const rootSegments = new Set<string>();
-
-  for (const [outputLocation] of sequencedMapEntries(
-    context.Global.AST.BucketedTypes,
-  )) {
-    const modelLocation = getModelsLocation(outputLocation);
-    const segments = modelLocation.split("/");
-
-    if (segments[0]) {
-      rootSegments.add(segments[0]);
-    }
-
-    // Check for parent duplication (e.g. Models/Models)
-    const seen = new Set<string>();
-    seen.add(segments[0] ?? "");
-    for (let i = 1; i < segments.length; i++) {
-      if (seen.has(segments[i])) {
-        _hasNamespaceConflict = true;
-        return true;
-      }
-      seen.add(segments[i]);
-    }
-  }
-
-  // Check for type names that shadow a root namespace segment
-  for (const [, models] of sequencedMapEntries(
-    context.Global.AST.BucketedTypes,
-  )) {
-    for (const [, types] of sequencedMapEntries(models)) {
-      for (const t of types) {
-        if (rootSegments.has(sanitizeClassName(t.Name, false))) {
-          _hasNamespaceConflict = true;
-          return true;
-        }
-      }
-    }
-  }
-
-  _hasNamespaceConflict = false;
-  return false;
 }

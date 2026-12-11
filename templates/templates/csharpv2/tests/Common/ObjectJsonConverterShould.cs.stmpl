@@ -1,0 +1,380 @@
+{{- if or (eq .Global.AST.MainSDK.TestGroup "primary") (eq .Global.AST.MainSDK.TestGroup "quaternary") -}}
+#nullable enable
+using {{getSDKNamespace}};
+using {{getScopeNamespace "shared" true}};
+using {{getScopeNamespace "utils"}};
+using {{getJsonContextNamespace}};
+using System;
+using System.Collections.Generic;
+using System.Dynamic;
+using System.Globalization;
+using System.Net;
+using System.Net.Http;
+using System.Numerics;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
+using System.Threading;
+using System.Threading.Tasks;
+using Xunit;
+
+public class ObjectJsonConverterShould
+{
+    [Fact]
+    public void WriteBareObjectInObjectProperty() =>
+        AssertWrites(new SmartUnionAnyFieldB { B = new object() }, "{\"b\":{}}");
+
+    [Fact]
+    public void WriteBareObjectInDictionaryInObjectProperty() =>
+        AssertWrites(
+            new SmartUnionAnyFieldB { B = new Dictionary<string, object?> { ["k"] = new object() } },
+            "{\"b\":{\"k\":{}}}"
+        );
+
+    [Fact]
+    public void WriteBareObjectInListInObjectProperty() =>
+        AssertWrites(
+            new SmartUnionAnyFieldB { B = new List<object?> { new object(), 1 } },
+            "{\"b\":[{},1]}"
+        );
+{{- if eq .Global.AST.MainSDK.TestGroup "primary"}}
+
+    [Fact]
+    public void WriteBareObjectInMapOfAnyProperty() =>
+        AssertWrites(
+            new Loose { Name = "n", Meta = new Dictionary<string, object> { ["k"] = new object() } },
+            "{\"meta\":{\"k\":{}},\"name\":\"n\"}"
+        );
+{{- end}}
+
+    [Fact]
+    public void WriteBareObjectInListOfAnyUnionVariant() =>
+        AssertWrites(
+            CollectionOneOfObject.CreateArrayOfAny(new List<object> { new object() }),
+            "[{}]"
+        );
+
+    [Fact]
+    public void WriteBareObjectAsAnyUnionVariant() =>
+        AssertWrites(ImplicitConversionWithAny.CreateAny(new object()), "{}");
+
+    [Fact]
+    public void ReadEmptyObjectBackAsEmptyObject()
+    {
+        var model = JsonSerialization.Deserialize<SmartUnionAnyFieldB>("{\"b\":{}}")!;
+        Assert.Empty(Assert.IsType<Dictionary<string, object?>>(model.B));
+        AssertWrites(model, "{\"b\":{}}");
+    }
+
+    [Theory]
+    [InlineData("9223372036854775807")]
+    [InlineData("-9223372036854775808")]
+    [InlineData("0")]
+    public void ReadInt64RangeIntegersAsInt64(string literal)
+    {
+        var model = ReadB(literal);
+        Assert.Equal(long.Parse(literal, CultureInfo.InvariantCulture), Assert.IsType<long>(model.B));
+        Assert.Equal(literal, WrittenB(model.B));
+    }
+
+    [Theory]
+    [InlineData("9223372036854775808")]
+    [InlineData("-9223372036854775809")]
+    [InlineData("18446744073709551615")]
+    [InlineData("18446744073709551616")]
+    [InlineData("123456789012345678901234567890")]
+    [InlineData("-123456789012345678901234567890")]
+    public void ReadIntegersOutsideInt64AsExactBigInteger(string literal)
+    {
+        var model = ReadB(literal);
+        Assert.Equal(BigInteger.Parse(literal, CultureInfo.InvariantCulture), Assert.IsType<BigInteger>(model.B));
+        Assert.Equal(literal, WrittenB(model.B));
+    }
+
+    [Theory]
+    [InlineData("1.5", 1.5)]
+    [InlineData("1e3", 1000.0)]
+    [InlineData("-2.5E-3", -0.0025)]
+    public void ReadNonIntegerNumbersAsDouble(string literal, double expected) =>
+        Assert.Equal(expected, Assert.IsType<double>(ReadB(literal).B));
+
+    [Fact]
+    public void RoundTripLargeIntegersInNestedMapsAndLists()
+    {
+        const string nested =
+            "{\"m\":{\"n\":[18446744073709551615,-9223372036854775809,9223372036854775807,1.5]},\"l\":[[123456789012345678901234567890]]}";
+        var model = ReadB(nested);
+
+        var map = Assert.IsType<Dictionary<string, object?>>(model.B);
+        var n = Assert.IsType<List<object?>>(Assert.IsType<Dictionary<string, object?>>(map["m"])["n"]);
+        Assert.Equal(BigInteger.Parse("18446744073709551615", CultureInfo.InvariantCulture), Assert.IsType<BigInteger>(n[0]));
+        Assert.Equal(BigInteger.Parse("-9223372036854775809", CultureInfo.InvariantCulture), Assert.IsType<BigInteger>(n[1]));
+        Assert.Equal(long.MaxValue, Assert.IsType<long>(n[2]));
+        Assert.Equal(1.5, Assert.IsType<double>(n[3]));
+        var inner = Assert.IsType<List<object?>>(Assert.Single(Assert.IsType<List<object?>>(map["l"])));
+        Assert.Equal(
+            BigInteger.Parse("123456789012345678901234567890", CultureInfo.InvariantCulture),
+            Assert.IsType<BigInteger>(Assert.Single(inner))
+        );
+
+        Assert.Equal(nested, WrittenB(model.B));
+    }
+
+    [Theory]
+    [InlineData("18446744073709551616")]
+    [InlineData("-123456789012345678901234567890")]
+    public void WriteBigIntegerAsJsonNumber(string literal) =>
+        Assert.Equal(literal, WrittenB(BigInteger.Parse(literal, CultureInfo.InvariantCulture)));
+
+    [Fact]
+    public void WriteUInt64BoundaryAsJsonNumber() =>
+        Assert.Equal("18446744073709551615", WrittenB(ulong.MaxValue));
+
+    [Fact]
+    public void WriteEmptyJsonObjectAsObject()
+    {
+        Assert.Equal("{}", WrittenB(new JsonObject()));
+        Assert.Equal("{\"p\":{}}", WrittenB(new Dictionary<string, object?> { ["p"] = new JsonObject() }));
+    }
+
+    [Fact]
+    public void WriteJsonNodes()
+    {
+        const string json = "{\"a\":[1,{\"c\":18446744073709551616}],\"s\":\"x\",\"z\":null}";
+        Assert.Equal(json, WrittenB(JsonNode.Parse(json)!));
+        Assert.Equal("[1,\"x\",{}]", WrittenB(new JsonArray(1, "x", new JsonObject())));
+        Assert.Equal("{\"k\":5}", WrittenB(new JsonObject { ["k"] = 5 }));
+        Assert.Equal("7", WrittenB(JsonValue.Create(7)));
+    }
+
+    [Fact]
+    public void WriteJsonDocument()
+    {
+        const string json = "{\"a\":[123456789012345678901234567890]}";
+        using var doc = JsonDocument.Parse(json);
+        Assert.Equal(json, WrittenB(doc));
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("[]")]
+    [InlineData("[1,{\"a\":18446744073709551616}]")]
+    [InlineData("\"s\"")]
+    [InlineData("-123456789012345678901234567890")]
+    [InlineData("true")]
+    public void WriteJsonDocumentOfAnyRoot(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        Assert.Equal(json, WrittenB(doc));
+    }
+
+    [Fact]
+    public void WriteJsonDocumentOfNullRoot()
+    {
+        using var doc = JsonDocument.Parse("null");
+        Assert.Equal("null", Write<object>(doc));
+    }
+
+    [Fact]
+    public void WriteStringKeyedPairsAsObject()
+    {
+        IDictionary<string, object?> expando = new ExpandoObject();
+        expando["a"] = 1;
+        expando["b"] = new List<object?> { "x" };
+        Assert.Equal("{\"a\":1,\"b\":[\"x\"]}", WrittenB(expando));
+    }
+
+    [Fact]
+    public void WriteFrameworkScalars()
+    {
+        Assert.Equal("\"x\"", WrittenB('x'));
+        Assert.Equal("\"1.02:03:04\"", WrittenB(new System.TimeSpan(1, 2, 3, 4)));
+        Assert.Equal("1", WrittenB(DayOfWeek.Monday));
+        Assert.Equal("\"AQID\"", WrittenB(new byte[] { 1, 2, 3 }));
+        Assert.Equal(
+            "\"00000000-0000-0000-0000-000000000001\"",
+            WrittenB(Guid.Parse("00000000-0000-0000-0000-000000000001"))
+        );
+    }
+
+    [Fact]
+    public void WriteNegativeAndFractionalTimeSpans()
+    {
+        Assert.Equal("\"-1.02:03:04.5000000\"", WrittenB(new System.TimeSpan(-1, -2, -3, -4, -500)));
+        Assert.Equal("\"00:00:01.2500000\"", WrittenB(new System.TimeSpan(0, 0, 0, 1, 250)));
+        Assert.Equal("\"-00:00:00.0000001\"", WrittenB(System.TimeSpan.FromTicks(-1)));
+    }
+
+    [Fact]
+    public void WriteEnumExtremesAsNumbers()
+    {
+        Assert.Equal("-9223372036854775808", WrittenB(SignedExtremes.Min));
+        Assert.Equal("9223372036854775807", WrittenB(SignedExtremes.Max));
+        Assert.Equal("18446744073709551615", WrittenB(UnsignedExtremes.Max));
+        Assert.Equal("0", WrittenB(UnsignedExtremes.Zero));
+    }
+
+    [Theory]
+    [InlineData(DateTimeKind.Unspecified)]
+    [InlineData(DateTimeKind.Utc)]
+    public void WriteUnspecifiedAndUtcDateTimeAsUtcWithoutShift(DateTimeKind kind) =>
+        Assert.Equal(
+            "\"2024-01-02T03:04:05.0060000Z\"",
+            WrittenB(new DateTime(2024, 1, 2, 3, 4, 5, 6, kind))
+        );
+
+    [Fact]
+    public void WriteLocalDateTimeAsUtcInstant()
+    {
+        var local = new DateTime(2024, 1, 2, 3, 4, 5, DateTimeKind.Local);
+        var expected = local.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffffff", CultureInfo.InvariantCulture);
+        Assert.Equal("\"" + expected + "Z\"", WrittenB(local));
+    }
+
+    [Fact]
+    public void WriteModelOfThisSdkThroughItsContract() =>
+        Assert.Equal("{\"b\":1}", WrittenB(new SmartUnionAnyFieldB { B = 1 }));
+
+    [Fact]
+    public void RejectValuesWithoutJsonContract()
+    {
+        var anonymous = Assert.Throws<NotSupportedException>(() => WrittenB(new { a = 1 }));
+        Assert.Contains("free-form JSON", anonymous.Message);
+        Assert.Contains("source-generated JsonSerializerContext", anonymous.Message);
+        var poco = Assert.Throws<NotSupportedException>(() => WrittenB(new UnregisteredValue()));
+        Assert.Contains(typeof(UnregisteredValue).ToString(), poco.Message);
+    }
+
+    [Fact]
+    public async Task SendAndReceiveFreeFormValuesThroughTheClient()
+    {
+        var client = new EchoHttpClient();
+        var sdk = new SDK(client: client{{with getSecurityParam .Global.AST.MainSDK}}, {{.Source}}: () => default!{{end}});
+
+        var res = await sdk.RequestBodies.RequestBodyPostApplicationJsonMapOfAnyAsync(
+            new Dictionary<string, object>
+            {
+                ["empty"] = new JsonObject(),
+                ["node"] = JsonNode.Parse("{\"n\":18446744073709551616}")!,
+                ["big"] = BigInteger.Parse("123456789012345678901234567890", CultureInfo.InvariantCulture),
+                ["max"] = ulong.MaxValue,
+            }
+        );
+
+        using (var sent = JsonDocument.Parse(client.Body!))
+        {
+            Assert.Equal("{}", sent.RootElement.GetProperty("empty").GetRawText());
+            Assert.Equal("{\"n\":18446744073709551616}", sent.RootElement.GetProperty("node").GetRawText());
+            Assert.Equal("123456789012345678901234567890", sent.RootElement.GetProperty("big").GetRawText());
+            Assert.Equal("18446744073709551615", sent.RootElement.GetProperty("max").GetRawText());
+        }
+
+        var echoed = res.Res!;
+        Assert.Empty(Assert.IsType<Dictionary<string, object?>>(echoed["empty"]));
+        Assert.Equal(
+            BigInteger.Parse("18446744073709551616", CultureInfo.InvariantCulture),
+            Assert.IsType<BigInteger>(Assert.IsType<Dictionary<string, object?>>(echoed["node"])["n"])
+        );
+        Assert.Equal(
+            BigInteger.Parse("123456789012345678901234567890", CultureInfo.InvariantCulture),
+            Assert.IsType<BigInteger>(echoed["big"])
+        );
+        Assert.Equal(new BigInteger(ulong.MaxValue), Assert.IsType<BigInteger>(echoed["max"]));
+    }
+
+    private enum SignedExtremes : long
+    {
+        Min = long.MinValue,
+        Max = long.MaxValue,
+    }
+
+    private enum UnsignedExtremes : ulong
+    {
+        Zero = 0,
+        Max = ulong.MaxValue,
+    }
+
+    private sealed class UnregisteredValue
+    {
+        public int A { get; set; }
+    }
+
+    private sealed class EchoHttpClient : I{{getDefaultHttpClient}}
+    {
+        public string? Body { get; private set; }
+
+        public async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken = default
+        )
+        {
+            Body = await request.Content!.ReadAsStringAsync();
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                RequestMessage = request,
+                Content = new StringContent(Body, Encoding.UTF8, "application/json"),
+            };
+        }
+
+        public Task<HttpRequestMessage> CloneAsync(HttpRequestMessage request) =>
+            Task.FromResult(request);
+    }
+
+    private static SmartUnionAnyFieldB ReadB(string json) =>
+        JsonSerialization.Deserialize<SmartUnionAnyFieldB>("{\"b\":" + json + "}")!;
+
+    private static string WrittenB(object value)
+    {
+        using var doc = JsonDocument.Parse(Write(new SmartUnionAnyFieldB { B = value }));
+        return doc.RootElement.GetProperty("b").GetRawText();
+    }
+
+    private static void AssertWrites<T>(T value, string expected)
+    {
+        var json = Write(value);
+        Assert.True(
+            JsonNode.DeepEquals(JsonNode.Parse(expected), JsonNode.Parse(json)),
+            $"expected {expected}, got {json}"
+        );
+    }
+
+    // A converter that resolves `object` back to itself through the options would otherwise
+    // overflow the stack and terminate the test host.
+    private static string Write<T>(T value)
+    {
+        var options = new JsonSerializerOptions(JsonOptions.SerializerOptions);
+        options.Converters.Insert(0, new ReentryLimit());
+        return JsonSerializer.Serialize(value, (JsonTypeInfo<T>)options.GetTypeInfo(typeof(T)));
+    }
+
+    private sealed class ReentryLimit : JsonConverter<object>
+    {
+        private const int MaxDepth = 8;
+        private readonly ObjectJsonConverter _inner = new ObjectJsonConverter();
+        private int _depth;
+
+        public override object? Read(ref Utf8JsonReader reader, System.Type typeToConvert, JsonSerializerOptions options) =>
+            _inner.Read(ref reader, typeToConvert, options);
+
+        public override void Write(Utf8JsonWriter writer, object value, JsonSerializerOptions options)
+        {
+            try
+            {
+                if (++_depth > MaxDepth)
+                {
+                    throw new InvalidOperationException(
+                        $"Writing {value.GetType()} re-entered the object converter more than {MaxDepth} times"
+                    );
+                }
+                _inner.Write(writer, value, options);
+            }
+            finally
+            {
+                _depth--;
+            }
+        }
+    }
+}
+{{- end}}

@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/go-version"
 	"github.com/speakeasy-api/openapi-generation/v2/internal/changeset"
 	"github.com/speakeasy-api/openapi-generation/v2/internal/features"
+	"github.com/speakeasy-api/openapi-generation/v2/internal/templatedir"
 	"github.com/speakeasy-api/openapi-generation/v2/internal/types"
 	templatesConfig "github.com/speakeasy-api/openapi-generation/v2/pkg/templates"
 )
@@ -49,7 +50,7 @@ func applyChangesets(dryRun bool) error {
 	supportedFeatures := features.GetAllFeatures()
 
 	for _, cs := range changesets {
-		for _, targetName := range cs.Targets {
+		for _, targetName := range templatedir.WithDerivedTemplates(cs.Targets, supportedTargets) {
 			if !slices.Contains(supportedTargets, targetName) {
 				return fmt.Errorf("invalid target %q in changeset %s", targetName, cs.ID)
 			}

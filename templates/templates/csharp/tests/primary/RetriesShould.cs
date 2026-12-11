@@ -1,4 +1,5 @@
 using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 using Openapi;
 using Openapi.Models.Errors;
@@ -7,7 +8,6 @@ using Openapi.Utils.Retries;
 using Xunit;
 using System.Net;
 using System.Collections.Generic;
-using System.Threading;
 using Openapi.Hooks;
 using Openapi.Utils;
 
@@ -113,7 +113,7 @@ public class RetriesShould
             return request;
         }
 
-        public override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken? cancellationToken = null)
+        public override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, SdkCancellationToken cancellationToken = default)
         {
             Requests.Add(request);
             Assert.NotNull(request.Content);
@@ -242,7 +242,7 @@ public class RetriesShould
 
         public List<DisposalTrackingResponse> Responses { get; } = new();
 
-        public override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken? cancellationToken = null)
+        public override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, SdkCancellationToken cancellationToken = default)
         {
             var failed = Responses.Count < failures;
             var response = new DisposalTrackingResponse(failed ? HttpStatusCode.ServiceUnavailable : HttpStatusCode.OK)

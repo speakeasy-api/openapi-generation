@@ -10,13 +10,13 @@ public class CustomClientShould
     {
         CommonHelpers.RecordTest("customclient-request-parameters-retained-legacy");
 
-        var sdk = new SDK(serverUrl: Helpers.HttpBinUrl, client: new Helpers.CustomHttpClient());
+        var sdk = new SDK(serverUrl: Helpers.HttpBinUrl, client: new TertiaryCloningHttpClient());
 
         var res = await sdk.CustomClient.CustomClientPostAsync(
-            "headerValue",
-            "pathValue",
-            "queryValue",
-            Helpers.CreateSimpleObject()
+            headerParam: "headerValue",
+            pathParam: "pathValue",
+            queryStringParam: "queryValue",
+            simpleObject: Helpers.CreateSimpleObject()
         );
 
         Assert.Equal(HttpStatusCode.OK, res.RawResponse.StatusCode);

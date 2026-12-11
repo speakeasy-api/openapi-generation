@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.973.0] - 2026-12-10
+### :bee: New Features
+- [`dd55717`](https://github.com/speakeasy-api/openapi-generation/commit/dd5571731dba4d0da2c3038dc44791d938610bb3) - **csharp**: add templateVersion v2 for trimming- and NativeAOT-safe SDKs ([#259](https://github.com/speakeasy-api/openapi-generation/pull/259)) *(commit by [@2ynn](https://github.com/2ynn))*
+
+
+## [v2.972.2] - 2026-12-10
+### :bug: Bug Fixes
+- [`145a8bd`](https://github.com/speakeasy-api/openapi-generation/commit/145a8bddd3c26f84763a7ff998acec65615ef538) - **csharp**: report cancelled event stream reads as cancellation ([#281](https://github.com/speakeasy-api/openapi-generation/pull/281)) *(commit by [@2ynn](https://github.com/2ynn))*
+
+
 ## [v2.972.1] - 2026-12-10
 ### :wrench: Chores
 - [`f84b110`](https://github.com/speakeasy-api/openapi-generation/commit/f84b110169d8cb20d74f04e75bd1f49dd0b27755) - drop the Laravel advisory exceptions from PHP CI ([#280](https://github.com/speakeasy-api/openapi-generation/pull/280)) *(commit by [@2ynn](https://github.com/2ynn))*
@@ -21356,3 +21366,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [v2.971.2]: https://github.com/speakeasy-api/openapi-generation/compare/v2.971.1...v2.971.2
 [v2.972.0]: https://github.com/speakeasy-api/openapi-generation/compare/v2.971.2...v2.972.0
 [v2.972.1]: https://github.com/speakeasy-api/openapi-generation/compare/v2.972.0...v2.972.1
+[v2.972.2]: https://github.com/speakeasy-api/openapi-generation/compare/v2.972.1...v2.972.2
+[v2.973.0]: https://github.com/speakeasy-api/openapi-generation/compare/v2.972.2...v2.973.0

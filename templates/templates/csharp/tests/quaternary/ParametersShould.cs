@@ -17,7 +17,8 @@ public class ParametersShould
 
         var sdk = new SDK(serverUrl: CommonHelpers.HttpBinUrl, apiKeyAuth: "Token YOUR_API_KEY");
 
-        var res = await sdk.Parameters.FlatParametersOrderingAsync(
+        var res = await Compat.FlatParametersOrderingAsync(
+            sdk.Parameters,
             new FlatParametersOrderingRequestBody() {},
             "requiredHeaderParam",
             true,
@@ -27,7 +28,8 @@ public class ParametersShould
         );
         Assert.Equal(200, res.StatusCode);
 
-        var res2 = await sdk.Parameters.FlatParametersOrderingAsync(
+        var res2 = await Compat.FlatParametersOrderingAsync(
+            sdk.Parameters,
             new FlatParametersOrderingRequestBody() {},
             "requiredHeaderParam",
             true
@@ -43,13 +45,15 @@ public class ParametersShould
 
         var sdk = new SDK(serverUrl: CommonHelpers.HttpBinUrl, apiKeyAuth: "Token YOUR_API_KEY");
 
-        var res = await sdk.Parameters.FlatParametersOrderingUsingOptionalRequestBodyAsync(
+        var res = await Compat.FlatParametersOrderingUsingOptionalRequestBodyAsync(
+            sdk.Parameters,
             "requiredHeaderParam",
             true
         );
         Assert.Equal(200, res.StatusCode);
 
-        var res2 = await sdk.Parameters.FlatParametersOrderingUsingOptionalRequestBodyAsync(
+        var res2 = await Compat.FlatParametersOrderingUsingOptionalRequestBodyAsync(
+            sdk.Parameters,
             "requiredHeaderParam",
             true,
             "requiredPathParam",

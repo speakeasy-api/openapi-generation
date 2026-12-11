@@ -16,9 +16,12 @@ namespace {{ getSDKNamespace }}
       {{- end -}}
     {{- end -}}
     {{- range $idx, $op := .Local.Operations}}
+        {{- $suppressDeprecated := and isCsharpV2 (operationReferencesDeprecated $op)}}
+        {{- if $suppressDeprecated}}{{"\n"}}#pragma warning disable 0618{{end}}
         {{- templateComments (getMethodComments .) 2 "method" (ne $idx 0)}}
         {{- templateMethodDefinition $op $interfaceName 2 true}};
         {{- templateMethodOverloads $op $interfaceName 2 true}}
+        {{- if $suppressDeprecated}}{{"\n"}}#pragma warning restore 0618{{end}}
     {{- end }}
     }
     {{- templateComments .Local.Comments 1 "class"}}
@@ -31,9 +34,9 @@ namespace {{ getSDKNamespace }}
     {{- end }}
         /// <summary>
         /// SDK Configuration.
-        /// <see cref="SDKConfig"/>
+        /// <see cref="{{if isCsharpV2}}{{ getSDKNamespace }}.SDKConfiguration{{else}}SDKConfig{{end}}"/>
         /// </summary>
-        public SDKConfig SDKConfiguration { get; private set; }
+        public {{if isCsharpV2}}SDKConfiguration SDKConfiguration { get; }{{else}}SDKConfig SDKConfiguration { get; private set; }{{end}}
 
         {{- range .Local.SubSDKs -}}
           {{- if ne .Type.Name ""}}
@@ -48,7 +51,7 @@ namespace {{ getSDKNamespace }}
           {{- end }}
         {{- end }}
 
-        public {{ $sdkName }}(SDKConfig config)
+        public {{ $sdkName }}({{if isCsharpV2}}SDKConfiguration{{else}}SDKConfig{{end}} config)
         {
             SDKConfiguration = config;
             {{- range .Local.SubSDKs }}

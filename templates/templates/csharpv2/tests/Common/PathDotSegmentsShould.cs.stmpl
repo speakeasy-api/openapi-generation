@@ -1,0 +1,253 @@
+{{- if or (eq .Global.AST.MainSDK.TestGroup "primary") (eq .Global.AST.MainSDK.TestGroup "quaternary") -}}
+#nullable enable
+using {{getSDKNamespace}};
+using {{getScopeNamespace "utils"}};
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Xunit;
+
+public class PathDotSegmentsShould
+{
+    private const string Pattern = "/stores/{store_id}/items/{item_id}/details";
+    private const string StoreIdError = "Parameter 'store_id' must not form a '.' or '..' path segment";
+
+    private static string Expand(string pattern, params (string Name, string Value)[] values)
+    {
+        var pathParams = new Dictionary<string, string>();
+        foreach (var (name, value) in values) pathParams[name] = value;
+        return URLBuilder.ExpandPath(pattern, pathParams);
+    }
+
+    [Theory]
+    [InlineData("..")]
+    [InlineData(".")]
+    [InlineData("%2e%2e")]
+    [InlineData("%2E%2E")]
+    [InlineData(".%2e")]
+    [InlineData("%2E.")]
+    [InlineData("%2e")]
+    [InlineData("a/../b")]
+    [InlineData("a/./b")]
+    [InlineData("..\\b")]
+    [InlineData("..%2Fother")]
+    [InlineData("a%2F..")]
+    [InlineData(".%2Fx")]
+    [InlineData("..%5Csecret")]
+    [InlineData("%2e%2e%2Fx")]
+    [InlineData("..%2fother")]
+    [InlineData("a%2f..")]
+    [InlineData("..%5csecret")]
+    [InlineData("%2E%2E%5cx")]
+    [InlineData("..;")]
+    [InlineData("..;x=1")]
+    [InlineData("a/..;/b")]
+    [InlineData(".;")]
+    [InlineData("..%3B")]
+    [InlineData("..%3bx=1")]
+    [InlineData("a%2F..%3B%2Fb")]
+    [InlineData(".%3B")]
+    [InlineData("%2e%2e;x")]
+    public void RejectEncodedValuesThatFormDotSegments(string encoded)
+    {
+        var ex = Assert.Throws<ArgumentException>(() => Expand(Pattern, ("store_id", encoded), ("item_id", "item-1")));
+        Assert.Equal(StoreIdError, ex.Message);
+    }
+
+    [Theory]
+    [InlineData("..", false)]
+    [InlineData(".", false)]
+    [InlineData("../other", false)]
+    [InlineData("a/..", false)]
+    [InlineData("./x", false)]
+    [InlineData("a/../b", false)]
+    [InlineData("..\\secret", false)]
+    [InlineData("..\\secret", true)]
+    [InlineData("..", true)]
+    [InlineData("a/../b", true)]
+    [InlineData("a/./b", true)]
+    [InlineData("../b", true)]
+    [InlineData("..;", true)]
+    [InlineData("..;x=1", true)]
+    [InlineData("a/..;/b", true)]
+    [InlineData(".;", true)]
+    [InlineData("..;", false)]
+    [InlineData("..;x=1", false)]
+    [InlineData("a/..;/b", false)]
+    public void RejectParameterValuesThatFormDotSegmentsAfterEncoding(string value, bool allowReserved)
+    {
+        var pathParams = new Dictionary<string, string>();
+        URLBuilder.AddPathParam(pathParams, "store_id", value, "simple", false, allowReserved);
+        URLBuilder.AddPathParam(pathParams, "item_id", "item-1", "simple", false);
+
+        var ex = Assert.Throws<ArgumentException>(() => URLBuilder.ExpandPath(Pattern, pathParams));
+        Assert.Equal(StoreIdError, ex.Message);
+    }
+
+    [Theory]
+    [InlineData("a/b", true, "a/b")]
+    [InlineData("a/b", false, "a%2Fb")]
+    [InlineData("a%2Fb", false, "a%252Fb")]
+    [InlineData("a%2Fb", true, "a%252Fb")]
+    [InlineData("..%2Fx", false, "..%252Fx")]
+    [InlineData("..%2Fx", true, "..%252Fx")]
+    [InlineData("%2e%2e/x", false, "%252e%252e%2Fx")]
+    [InlineData("%2e%2e", false, "%252e%252e")]
+    [InlineData("%2e%2e", true, "%252e%252e")]
+    [InlineData("..%3B", false, "..%253B")]
+    [InlineData("..%3B", true, "..%253B")]
+    public void AcceptParameterValuesWhoseEncodingFormsNoDotSegment(string value, bool allowReserved, string segment)
+    {
+        var pathParams = new Dictionary<string, string>();
+        URLBuilder.AddPathParam(pathParams, "store_id", value, "simple", false, allowReserved);
+        URLBuilder.AddPathParam(pathParams, "item_id", "item-1", "simple", false);
+
+        Assert.Equal($"/stores/{segment}/items/item-1/details", URLBuilder.ExpandPath(Pattern, pathParams));
+    }
+
+    [Theory]
+    [InlineData("store_1")]
+    [InlineData("...")]
+    [InlineData("....")]
+    [InlineData(".hidden")]
+    [InlineData("file.txt")]
+    [InlineData("v1.2.3")]
+    [InlineData("a..b")]
+    [InlineData("..a")]
+    [InlineData("%2e%2e%2e")]
+    [InlineData("%2e%2")]
+    [InlineData("...%2F..a")]
+    [InlineData("%252e%252e%2Fx")]
+    [InlineData("...;x=1")]
+    [InlineData("a;..")]
+    [InlineData(";..")]
+    [InlineData("..%253B")]
+    public void AcceptValuesWithDotsThatFormNoDotSegment(string encoded)
+    {
+        Assert.Equal($"/stores/{encoded}/items/item-1/details", Expand(Pattern, ("store_id", encoded), ("item_id", "item-1")));
+    }
+
+    [Fact]
+    public void RejectDotSegmentsInAnyParameterPosition()
+    {
+        var ex = Assert.Throws<ArgumentException>(() => Expand(Pattern, ("store_id", "store_1"), ("item_id", "..")));
+        Assert.Equal("Parameter 'item_id' must not form a '.' or '..' path segment", ex.Message);
+    }
+
+    [Fact]
+    public void NameEveryParameterThatContributesToTheDotSegment()
+    {
+        var ex = Assert.Throws<ArgumentException>(() => Expand("/x/{a}{b}/y", ("a", "."), ("b", ".")));
+        Assert.Equal("Parameters 'a', 'b' must not form a '.' or '..' path segment", ex.Message);
+    }
+
+    [Fact]
+    public void OmitEmptyParametersFromTheError()
+    {
+        var ex = Assert.Throws<ArgumentException>(() => Expand("/x/{a}{b}/y", ("a", ".."), ("b", "")));
+        Assert.Equal("Parameter 'a' must not form a '.' or '..' path segment", ex.Message);
+    }
+
+    [Fact]
+    public void AcceptLiteralDotSegmentsWhenParametersAreEmpty()
+    {
+        Assert.Equal("/x/./y", Expand("/x/.{a}/y", ("a", "")));
+
+        var pathParams = new Dictionary<string, string>();
+        URLBuilder.AddPathParam(pathParams, "a", null, "simple", false);
+        Assert.Equal("/x/./y", URLBuilder.ExpandPath("/x/.{a}/y", pathParams));
+    }
+
+    [Fact]
+    public void RejectLiteralDotsCombinedWithANonEmptyParameter()
+    {
+        var ex = Assert.Throws<ArgumentException>(() => Expand("/x/.{a}/y", ("a", ".")));
+        Assert.Equal("Parameter 'a' must not form a '.' or '..' path segment", ex.Message);
+    }
+
+    [Fact]
+    public void AcceptDotsAlongsideLiteralTextInTheSameSegment()
+    {
+        Assert.Equal("/entity/user-..", Expand("/entity/user-{id}", ("id", "..")));
+        Assert.Equal("/items/a.b", Expand("/items/{name}.{ext}", ("name", "a"), ("ext", "b")));
+    }
+
+    [Fact]
+    public void LeaveLiteralTemplateSegmentsUnchanged()
+    {
+        Assert.Equal("/v1/../x", Expand("/v1/../{id}", ("id", "x")));
+    }
+
+    [Theory]
+    [InlineData("/x/{id}?y", ".")]
+    [InlineData("/x/{id}?y", "..")]
+    [InlineData("/x/{id}?y/z", ".")]
+    [InlineData("/x/{id}?y/z", "..")]
+    public void RejectDotSegmentsBeforeTheQueryStart(string pattern, string value)
+    {
+        var pathParams = new Dictionary<string, string>();
+        URLBuilder.AddPathParam(pathParams, "id", value, "simple", false);
+
+        var ex = Assert.Throws<ArgumentException>(() => URLBuilder.ExpandPath(pattern, pathParams));
+        Assert.Equal("Parameter 'id' must not form a '.' or '..' path segment", ex.Message);
+    }
+
+    [Fact]
+    public void LeavePlaceholdersAfterTheQueryStartUnchecked()
+    {
+        Assert.Equal("/items?next=..", Expand("/items?next={id}", ("id", "..")));
+    }
+
+    private static SDK CreateSdk(List<CommonHelpers.RequestLogEntry> log) =>
+        new SDK(serverUrl: CommonHelpers.HttpBinUrl, client: new CommonHelpers.RequestRecorderClient(log){{with getSecurityParam .Global.AST.MainSDK}}, {{.Source}}: () => default!{{end}});
+
+    [Theory]
+    [InlineData("..")]
+    [InlineData(".")]
+    [InlineData("../other")]
+    [InlineData("a/..")]
+    [InlineData("..\\secret")]
+    public async Task RejectDotSegmentPathParameterBeforeSending(string value)
+    {
+        var log = new List<CommonHelpers.RequestLogEntry>();
+        var sdk = CreateSdk(log);
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() => sdk.Parameters.PathEncodingAsync(value, "value2"));
+
+        Assert.Equal("Parameter 'param1' must not form a '.' or '..' path segment", ex.Message);
+        Assert.Empty(log);
+    }
+
+    [Theory]
+    [InlineData("a/../b")]
+    [InlineData("..")]
+    [InlineData("..\\secret")]
+    [InlineData("a/..;/b")]
+    [InlineData("..;x=1")]
+    public async Task RejectAllowReservedValueThatFormsDotSegmentBeforeSending(string value)
+    {
+        var log = new List<CommonHelpers.RequestLogEntry>();
+        var sdk = CreateSdk(log);
+
+        var ex = await Assert.ThrowsAsync<ArgumentException>(() => sdk.Parameters.PathEncodingAsync("value1", value));
+
+        Assert.Equal("Parameter 'param2' must not form a '.' or '..' path segment", ex.Message);
+        Assert.Empty(log);
+    }
+
+    [Theory]
+    [InlineData("v1.2.3", "a/b", "/anything/pathencoding/v1.2.3/a/b")]
+    [InlineData("%2e%2e", "...", "/anything/pathencoding/%252e%252e/...")]
+    [InlineData("a/b", "x", "/anything/pathencoding/a%2Fb/x")]
+    [InlineData("a%2Fb", "..%2Fx", "/anything/pathencoding/a%252Fb/..%252Fx")]
+    public async Task SendPathParametersThatFormNoDotSegment(string param1, string param2, string expectedPath)
+    {
+        var log = new List<CommonHelpers.RequestLogEntry>();
+        var sdk = CreateSdk(log);
+
+        await sdk.Parameters.PathEncodingAsync(param1, param2);
+
+        Assert.Equal(CommonHelpers.HttpBinUrl + expectedPath, Assert.Single(log).RequestUri!.AbsoluteUri);
+    }
+}
+{{- end}}

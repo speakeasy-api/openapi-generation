@@ -1,0 +1,72 @@
+openapi: 3.1.0
+info:
+  title: JsonTypeInfo names
+  version: 0.0.1
+servers:
+  - url: http://localhost:35123
+paths:
+  /widgets:
+    post:
+      operationId: createWidget
+      description: >-
+        The request body and the response are two classes named Widget, in
+        output locations whose last path segment is the same.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              x-speakeasy-name-override: Widget
+              type: object
+              properties:
+                label:
+                  type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Widget"
+  /moments:
+    post:
+      operationId: createMoment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MomentHolder"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MomentHolder"
+components:
+  schemas:
+    Widget:
+      type: object
+      properties:
+        id:
+          type: string
+    Time:
+      x-speakeasy-model-namespace: date
+      description: >-
+        Object whose model namespace and name concatenate to the name of the
+        date-time scalar type.
+      type: object
+      properties:
+        zone:
+          type: string
+    MomentHolder:
+      type: object
+      properties:
+        time:
+          $ref: "#/components/schemas/Time"
+        moment:
+          oneOf:
+            - $ref: "#/components/schemas/Time"
+            - type: string
+              format: date-time

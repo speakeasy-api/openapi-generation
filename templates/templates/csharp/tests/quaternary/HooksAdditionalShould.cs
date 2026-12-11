@@ -17,7 +17,7 @@ public class HooksAdditionalShould
 
     private sealed class FailingClient : ISDKHttpClient
     {
-        public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken? cancellationToken = null)
+        public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, SdkCancellationToken cancellationToken = default)
         {
             throw new SendFailure();
         }
@@ -61,7 +61,7 @@ public class HooksAdditionalShould
     }
 
     [Fact]
-    public async Task CallAfterSuccessHookOnErrorPathsWhenFixFlagIsOff()
+    public async Task CallAfterSuccessHookPerFixFlag()
     {
         var errorStatus = await RecordHooks(sdk => Assert.ThrowsAsync<APIException>(() => sdk.Errors.StatusGetXSpeakeasyErrorsAsync(400)));
         var errorStatusReplacedWithOk = await RecordHooks(sdk => sdk.Errors.StatusGetDefaultErrorAsync(418));
@@ -72,9 +72,18 @@ public class HooksAdditionalShould
         Assert.Equal(1, errorStatusReplacedWithOk.ErrorCalls);
         Assert.Equal(1, sendFailureReplacedWithOk.ErrorCalls);
         Assert.Equal(0, success.ErrorCalls);
-        Assert.Equal(new[] { HttpStatusCode.BadRequest }, errorStatus.SuccessStatusCodes);
-        Assert.Equal(new[] { HttpStatusCode.OK }, errorStatusReplacedWithOk.SuccessStatusCodes);
-        Assert.Equal(new[] { HttpStatusCode.OK }, sendFailureReplacedWithOk.SuccessStatusCodes);
+        if (Compat.SkipAfterSuccessHookOnError)
+        {
+            Assert.Empty(errorStatus.SuccessStatusCodes);
+            Assert.Empty(errorStatusReplacedWithOk.SuccessStatusCodes);
+            Assert.Empty(sendFailureReplacedWithOk.SuccessStatusCodes);
+        }
+        else
+        {
+            Assert.Equal(new[] { HttpStatusCode.BadRequest }, errorStatus.SuccessStatusCodes);
+            Assert.Equal(new[] { HttpStatusCode.OK }, errorStatusReplacedWithOk.SuccessStatusCodes);
+            Assert.Equal(new[] { HttpStatusCode.OK }, sendFailureReplacedWithOk.SuccessStatusCodes);
+        }
         Assert.Equal(new[] { HttpStatusCode.OK }, success.SuccessStatusCodes);
     }
 }

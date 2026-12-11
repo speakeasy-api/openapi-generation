@@ -1,19 +1,23 @@
 {{- $usageLocation := .Local.OutputLocation}}
 {{- $local := .Local.Type}}
 {{- $className := sanitizeClassName .Local.Name false}}
+{{- $classRef := modelTypeReference $className $usageLocation}}
 
     {{- templateComments .Local.Comments 1 "class" false}}
     {{- templateDeprecationAnnotation .Local.Comments 1 "class"}}
     {{- templateAdditionalPropertiesClassAnnotation .Local 1}}
+    {{- templateClassAnnotations .Local 1}}
     public {{templatePartialModifier}}class {{ $className }}
     {
       {{- if .Local.Extensions.Pagination }}
-        public Func<Task<{{ $className }}?>>? Next {get;set;}
+        public {{systemType "Func"}}<{{systemType "Threading.Tasks.Task"}}<{{ $classRef }}?>>? Next {get;set;}
       {{- end }}
       {{- range $index, $field := .Local.Fields }}
         {{- with $field}}
         {{- $fieldName := sanitizeFieldName .Name $className }}
         {{- $optional := or .Nullable (and (not .Const) (or .Optional (eq .Name "ContentType"))) }}
+        {{- $suppressDeprecated := and isCsharpV2 (typeReferencesDeprecated .Type)}}
+        {{- if $suppressDeprecated}}{{"\n"}}#pragma warning disable 0618{{end}}
         {{- templateComments .Comments 2 "field" (ne $index 0)}}
         {{- templateFieldAnnotations . 2 $.Local}}
         public {{templateFieldType . $optional $usageLocation $.Local}} {{sanitizeFieldName .Name $className}} { get;{{if not .Const}} set;{{end}} }{{templateFieldDefault . $.Local}}
@@ -36,7 +40,9 @@
         {{- end -}} {{/* endrange .Type.Discriminator.Mapping */}}
         {{- end -}} {{/* endif .Type.Discriminator exists */}}
         {{- end -}} {{/* endif union */}}
+        {{- if $suppressDeprecated}}{{"\n"}}#pragma warning restore 0618{{end}}
         {{- end -}} {{/* endwith $field */}}
       {{- end -}} {{/* endrange .Local.Fields */}}
       {{- templateAdditionalPropertiesMembers .Local $className $usageLocation 2}}
+      {{- templateUnknownFieldsMember $.Local 2}}
     }

@@ -1,0 +1,162 @@
+openapi: 3.1.0
+info:
+  title: Widgets
+  version: 1.0.0
+servers:
+  - url: https://api.example.com
+security:
+  - clientCredentials: []
+paths:
+  /widgets:
+    get:
+      operationId: listWidgets
+      tags:
+        - system
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+      x-speakeasy-pagination:
+        type: offsetLimit
+        inputs:
+          - name: page
+            in: parameters
+            type: page
+        outputs:
+          results: $.items
+      x-speakeasy-retries:
+        strategy: backoff
+        backoff:
+          initialInterval: 10
+          maxInterval: 100
+          maxElapsedTime: 1000
+          exponent: 1.5
+        statusCodes:
+          - 5XX
+        retryConnectionErrors: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WidgetPage"
+        4XX:
+          description: Client error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      operationId: createWidget
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Shape"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Widget"
+  /widgets/{id}/content:
+    get:
+      operationId: downloadWidget
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+  /widgets/events:
+    get:
+      operationId: streamWidgetEvents
+      tags:
+        - system
+      responses:
+        "200":
+          description: OK
+          content:
+            text/event-stream:
+              schema:
+                $ref: "#/components/schemas/WidgetEvent"
+components:
+  securitySchemes:
+    clientCredentials:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://api.example.com/token
+          scopes:
+            widgets:read: Read widgets
+  schemas:
+    Widget:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+    WidgetPage:
+      type: object
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Widget"
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+      additionalProperties:
+        type: string
+    WidgetEvent:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          $ref: "#/components/schemas/Widget"
+    Circle:
+      type: object
+      required:
+        - kind
+        - radius
+      properties:
+        kind:
+          type: string
+          const: circle
+        radius:
+          type: number
+    Square:
+      type: object
+      required:
+        - kind
+        - side
+      properties:
+        kind:
+          type: string
+          const: square
+        side:
+          type: number
+    Shape:
+      oneOf:
+        - $ref: "#/components/schemas/Circle"
+        - $ref: "#/components/schemas/Square"
+      discriminator:
+        propertyName: kind

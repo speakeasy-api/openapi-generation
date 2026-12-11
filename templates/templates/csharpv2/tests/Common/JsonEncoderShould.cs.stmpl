@@ -1,0 +1,172 @@
+{{- if or (eq .Global.AST.MainSDK.TestGroup "primary") (eq .Global.AST.MainSDK.TestGroup "quaternary") -}}
+#nullable enable
+using {{getSDKNamespace}};
+using {{getScopeNamespace "shared" true}};
+using {{getScopeNamespace "utils"}};
+using System;
+using System.Collections.Generic;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using Xunit;
+using JsonEncoderOperations = {{getScopeNamespace "operations" true}};
+
+public class JsonEncoderShould
+{
+    private const string Text = "é 日本 <>&+'";
+
+    [Fact]
+    public async Task SendStringBodyUnescaped()
+    {
+        var client = new CapturingClient();
+
+        await Send(client, sdk => sdk.RequestBodies.RequestBodyPostJsonDataTypesStringAsync(Text));
+
+        AssertBody(client, "\"" + Text + "\"");
+    }
+
+    [Fact]
+    public async Task SendModelAndAdditionalPropertiesUnescaped()
+    {
+        var client = new CapturingClient();
+
+        await Send(
+            client,
+            sdk => sdk.RequestBodies.RequestBodyPostApplicationJsonAdditionalPropertiesAsync(
+                new JsonEncoderOperations.RequestBodyPostApplicationJsonAdditionalPropertiesRequestBody
+                {
+                    Name = Text,
+                    NestedInt64Str = new JsonEncoderOperations.NestedInt64Str { Value = Text },
+                    AdditionalProperties = new Dictionary<string, string> { [Text] = Text },
+                }
+            )
+        );
+
+        AssertBody(
+            client,
+            "{\"name\":\"" + Text + "\",\"nestedInt64Str\":{\"value\":\"" + Text + "\"},\"" + Text + "\":\"" + Text + "\"}"
+        );
+    }
+
+    [Fact]
+    public async Task SendMapKeysAndValuesUnescaped()
+    {
+        var client = new CapturingClient();
+
+        await Send(
+            client,
+            sdk => sdk.RequestBodies.RequestBodyPostApplicationJsonMapOfPrimitiveAsync(
+                new Dictionary<string, string> { [Text] = Text }
+            )
+        );
+
+        AssertBody(client, "{\"" + Text + "\":\"" + Text + "\"}");
+    }
+
+    [Fact]
+    public async Task SendFreeFormValuesUnescaped()
+    {
+        var client = new CapturingClient();
+        var escaped = JsonDocument.Parse("\"\\" + "u00e9\\" + "u003c\"").RootElement.Clone();
+
+        await Send(
+            client,
+            sdk => sdk.RequestBodies.RequestBodyPostApplicationJsonMapOfAnyAsync(
+                new Dictionary<string, object>
+                {
+                    ["text"] = Text,
+                    ["list"] = new List<object?> { Text },
+                    ["map"] = new Dictionary<string, object?> { [Text] = Text },
+                    ["element"] = escaped,
+                }
+            )
+        );
+
+        AssertBody(
+            client,
+            "{\"text\":\"" + Text + "\",\"list\":[\"" + Text + "\"],\"map\":{\"" + Text + "\":\"" + Text + "\"},\"element\":\"é<\"}"
+        );
+    }
+
+    [Fact]
+    public async Task SendUnionMemberUnescaped()
+    {
+        var client = new CapturingClient();
+
+        await Send(
+            client,
+            sdk => sdk.Unions.TypedObjectOneOfPostAsync(
+                TypedObjectOneOf.CreateObj1(new TypedObject1 { Type = TypedObject1Type.Obj1, Value = Text })
+            )
+        );
+
+        AssertBody(client, "{\"type\":\"obj1\",\"value\":\"" + Text + "\"}");
+    }
+
+    [Fact]
+    public async Task SendMultipartJsonPartUnescaped()
+    {
+        var client = new CapturingClient();
+
+        await Send(
+            client,
+            sdk => sdk.RequestBodies.RequestBodyPutMultipartOptionalNullableJsonSharedAsync(
+                new ObjectWithOptionalNullableFields { OptNullMap = new Dictionary<string, string> { [Text] = Text } }
+            )
+        );
+
+        var part = Assert.Single(client.Parts, p => p.Name == "optNullMap");
+        Assert.Equal(Encoding.UTF8.GetBytes("{\"" + Text + "\":\"" + Text + "\"}"), part.Bytes);
+    }
+
+    private static async Task Send(CapturingClient client, Func<SDK, Task> call)
+    {
+        var sdk = new SDK(client: client{{with getSecurityParam .Global.AST.MainSDK}}, {{.Source}}: () => default!{{end}});
+        await Assert.ThrowsAsync<RequestSent>(() => call(sdk));
+    }
+
+    private static void AssertBody(CapturingClient client, string expected)
+    {
+        Assert.Equal("application/json", client.ContentType);
+        Assert.Equal(Encoding.UTF8.GetBytes(expected), client.Body);
+    }
+
+    private sealed class RequestSent : Exception { }
+
+    private sealed record Part(string? Name, byte[] Bytes);
+
+    private sealed class CapturingClient : I{{getDefaultHttpClient}}
+    {
+        public string? ContentType { get; private set; }
+
+        public byte[]? Body { get; private set; }
+
+        public List<Part> Parts { get; } = new List<Part>();
+
+        public async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken = default
+        )
+        {
+            ContentType = request.Content?.Headers.ContentType?.MediaType;
+            if (request.Content is MultipartFormDataContent multipart)
+            {
+                foreach (var part in multipart)
+                {
+                    Parts.Add(new Part(part.Headers.ContentDisposition?.Name?.Trim('"'), await part.ReadAsByteArrayAsync()));
+                }
+            }
+            else if (request.Content != null)
+            {
+                Body = await request.Content.ReadAsByteArrayAsync();
+            }
+            throw new RequestSent();
+        }
+
+        public Task<HttpRequestMessage> CloneAsync(HttpRequestMessage request) =>
+            Task.FromResult(request);
+    }
+}
+{{- end}}

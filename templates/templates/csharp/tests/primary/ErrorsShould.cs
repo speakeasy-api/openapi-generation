@@ -5,7 +5,7 @@ using Openapi.Models.Operations;
 using Xunit;
 using System.Net;
 
-public class ErrorsShould
+public partial class ErrorsShould
 {
     [Fact]
     public async Task TestStatusGetError_DefaultErrorCodes()
@@ -94,7 +94,6 @@ public class ErrorsShould
         Assert.Equal(HttpStatusCode.InternalServerError, ex500.Response.StatusCode);
         Assert.Equal(body500, ex500.Body);
         Assert.Equal($"Status: InternalServerError. {msg500}", ex500.ToString());
-        Assert.Equal("500", ex500.Code);  // Legacy field
         Assert.Equal("500", ex500.Payload.Code);
 
         var ex501 = await Assert.ThrowsAsync<StatusGetXSpeakeasyErrorsResponseBody>(
@@ -106,13 +105,11 @@ public class ErrorsShould
         // c.f. `inferErrorMessageField` in common/utils.ts
         var msg501 = $"an error occurred. Body: {body501}.";
         Assert.Equal(msg501, ex501.Message);
-        Assert.Equal(HttpStatusCode.NotImplemented, ex501.HttpMeta.Response.StatusCode);  // Legacy field
         Assert.Equal(HttpStatusCode.NotImplemented, ex501.Response.StatusCode);
         Assert.Equal(body501, ex501.Body);
         Assert.Equal($"Status: NotImplemented. {msg501}", ex501.ToString());
-        Assert.Equal("501", ex501.Code);  // Legacy field
         Assert.Equal("501", ex501.Payload.Code);
-        Assert.Equal(Openapi.Models.Shared.ErrorType.Internal, ex501.Type);
+        Assert.Equal(Openapi.Models.Shared.ErrorType.Internal, ex501.Payload.Type);
     }
 
     [Fact]
@@ -220,12 +217,11 @@ public class ErrorsShould
             () => sdk.Errors.StatusGetXSpeakeasyErrorsAsync(418)
         );
         var exMsg = "Failed to deserialize response body into ErrorPayload. Body: {,}.";
-        var innerMsg = "Invalid property identifier character: ,. Path '', line 1, position 1.";
         Assert.Equal(exMsg, ex.Message);
         Assert.NotNull(ex.InnerException);
-        Assert.IsType<Newtonsoft.Json.JsonReaderException>(ex.InnerException);
-        Assert.Equal(innerMsg, ex.InnerException.Message);
-        Assert.Equal($"Status: 418. {exMsg}\n{innerMsg}", ex.ToString());
+
+        Compat.AssertIsJsonParseException(ex.InnerException);
+        Assert.Contains($"Status: 418. {exMsg}\n", ex.ToString());
     }
 
     [Theory]
@@ -240,7 +236,7 @@ public class ErrorsShould
         // schemaValidation strict (default): a malformed 4xx/5xx body raises
         // ResponseValidationException with the raw body and status preserved.
         var ex = await Assert.ThrowsAsync<ResponseValidationException>(
-            () => sdk.Errors.GetMalformedErrorResponseAsync(shape, statusCode)
+            () => sdk.Errors.GetMalformedErrorResponseAsync(shape: shape, statusCode: statusCode)
         );
         Assert.Equal(statusCode, (int)ex.Response.StatusCode);
         Assert.Contains(expectedSubstring, ex.Body);
@@ -271,7 +267,6 @@ public class ErrorsShould
         );
         var ex1 = await Assert.ThrowsAsync<ErrorType1>(() => sdk.Errors.ErrorUnionPostAsync(req1));
         Assert.Equal(HttpStatusCode.InternalServerError, ex1.Response.StatusCode);
-        Assert.Equal("Error1", ex1.Error); // Legacy field
         Assert.Equal("Error1", ex1.Payload.Error);
 
         var req2 = ErrorUnionPostRequestBody.CreateErrorType2RequestBody(
@@ -279,7 +274,6 @@ public class ErrorsShould
         );
         var ex2 = await Assert.ThrowsAsync<ErrorType2>(() => sdk.Errors.ErrorUnionPostAsync(req2));
         Assert.Equal(HttpStatusCode.InternalServerError, ex2.Response.StatusCode);
-        Assert.Equal("Error2", ex2.Error.Message);  // Legacy field
         Assert.Equal("Error2", ex2.Payload.Error.Message);
     }
 
@@ -300,8 +294,6 @@ public class ErrorsShould
             () => sdk.Errors.ErrorUnionDiscriminatedPostAsync(req1)
         );
         Assert.Equal(HttpStatusCode.BadRequest, ex1.Response.StatusCode);
-        Assert.Equal(Tag.Tag1, ex1.Tag);  // Legacy field
-        Assert.Equal("Error1", ex1.Error); // Legacy field
         var payload1 = ex1.Payload;
         Assert.Equal(Tag.Tag1, payload1.Tag);
         Assert.Equal("Error1", payload1.Error);
@@ -323,8 +315,6 @@ public class ErrorsShould
         );
         Assert.Equal(HttpStatusCode.BadRequest, ex2.Payload.HttpMeta.Response.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, ex2.Response.StatusCode);
-        Assert.Equal("tag2", ex2.Tag); // Legacy field
-        Assert.Equal("Error2", ex2.Error.Message); // Legacy field
         Assert.Equal("tag2", ex2.Payload.Tag);
         Assert.Equal("Error2", ex2.Payload.Error.Message);
     }

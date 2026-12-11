@@ -1,0 +1,25 @@
+{{- if eq .Global.AST.MainSDK.TestGroup "tertiary" -}}
+{{- $defaultHttpClient := getDefaultHttpClient -}}
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
+using {{getScopeNamespace "utils"}};
+
+/// <summary>
+/// TertiaryCloningHttpClient is used to test both the SendAsync and CloneAsync
+/// interface methods in the base DefaultHttpClient implementation.
+/// </summary>
+/// <remarks>
+/// CloneAsync is only used in the context of Retries and is specific to C#.
+/// </remarks>
+internal class TertiaryCloningHttpClient : {{$defaultHttpClient}}
+{
+    public override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage httpRequest{{if .Global.Config.EnableCancellationToken}}, CancellationToken{{if isCsharpV2}} cancellationToken = default{{else}}? cancellationToken = null{{end}}{{end}})
+    {
+        var clonedRequest = await base.CloneAsync(httpRequest);
+        clonedRequest.Headers.Add("X-Custom-Header", "someValue");
+
+        return await base.SendAsync(clonedRequest{{if .Global.Config.EnableCancellationToken}}, cancellationToken{{end}});
+    }
+}
+{{ end -}}

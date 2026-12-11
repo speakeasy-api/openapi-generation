@@ -668,6 +668,12 @@ func (g *Generator) handleNormalQueryParameter(ctx context.Context, contextStack
 		return nil, errors.NewUnsupportedError(fmt.Sprintf("query parameters with style %s not currently supported", style), p.GetCore().Style.GetKeyNodeOrRoot(p.GetRootNode()))
 	}
 
+	if g.target.Template == "csharpv2" {
+		if reason := csharpV2UnserializableParamReason(param.Field.Type, string(style)); reason != "" {
+			return nil, errors.NewUnsupportedError(fmt.Sprintf("query parameter %q: %s", p.GetName(), reason), p.GetCore().Schema.GetKeyNodeOrRoot(p.GetRootNode()))
+		}
+	}
+
 	paramAnnotation := &ast.ParamAnnotation{
 		AllowReserved:        paramAllowsReserved(ctx, rp, g.subsystem.Extensions) && g.subsystem.Features.IsFeatureSupported(ctx, features.FeatureAllowReserved),
 		Explode:              openapi.GetLibOpenAPIExplodeDefault(p),
@@ -682,6 +688,97 @@ func (g *Generator) handleNormalQueryParameter(ctx context.Context, contextStack
 	param.Field.Annotations = append(param.Field.Annotations, paramAnnotation)
 
 	return param, nil
+}
+
+func csharpV2UnserializableParamReason(t *ast.TypeDef, style string) string {
+	return csharpV2UnserializableReason(t, style, map[*ast.TypeDef]bool{})
+}
+
+func csharpV2UnserializableReason(t *ast.TypeDef, style string, activeUnions map[*ast.TypeDef]bool) string {
+	if t == nil {
+		return ""
+	}
+	deepObject := style == string(oas.SerializationStyleDeepObject)
+	switch t.Type {
+	case ast.DataTypeUnion:
+		if activeUnions[t] {
+			return csharpV2UnserializableValueReason(style)
+		}
+		activeUnions[t] = true
+		defer delete(activeUnions, t)
+		for _, m := range csharpV2UnionMembers(t) {
+			if reason := csharpV2UnserializableReason(m, style, activeUnions); reason != "" {
+				return reason
+			}
+		}
+		return ""
+	case ast.DataTypeClass:
+		for _, f := range t.Fields {
+			if f != nil && !csharpV2ParamValueSerializable(f.Type, deepObject, false, activeUnions) {
+				return csharpV2UnserializableValueReason(style)
+			}
+		}
+		return ""
+	}
+	if deepObject {
+		if t.Type != ast.DataTypeMap {
+			return "style deepObject applies to objects and maps only"
+		}
+		if !csharpV2ParamValueSerializable(t.ItemType, true, true, activeUnions) {
+			return csharpV2UnserializableValueReason(style)
+		}
+		return ""
+	}
+	if isCsharpV2Collection(t) && !csharpV2ParamValueSerializable(t.ItemType, false, true, activeUnions) {
+		return csharpV2UnserializableValueReason(style)
+	}
+	return ""
+}
+
+func csharpV2UnserializableValueReason(style string) string {
+	if style == string(oas.SerializationStyleDeepObject) {
+		return "style deepObject values must be scalars or lists of scalars"
+	}
+	return fmt.Sprintf("style %s list items, map values and object properties must be scalars", style)
+}
+
+func csharpV2UnionMembers(t *ast.TypeDef) []*ast.TypeDef {
+	if t.Discriminator == nil || len(t.Discriminator.Mapping) == 0 {
+		return t.AssociatedTypes
+	}
+	members := make([]*ast.TypeDef, 0, len(t.Discriminator.Mapping))
+	for _, m := range t.Discriminator.Mapping {
+		members = append(members, m.Type)
+	}
+	return members
+}
+
+func csharpV2ParamValueSerializable(t *ast.TypeDef, allowList, allowUnion bool, activeUnions map[*ast.TypeDef]bool) bool {
+	if t != nil && t.Type == ast.DataTypeUnion {
+		if !allowUnion || activeUnions[t] {
+			return false
+		}
+		activeUnions[t] = true
+		defer delete(activeUnions, t)
+		for _, m := range csharpV2UnionMembers(t) {
+			if !csharpV2ParamValueSerializable(m, false, true, activeUnions) {
+				return false
+			}
+		}
+		return true
+	}
+	if isCsharpV2Scalar(t) {
+		return true
+	}
+	return allowList && (t.Type == ast.DataTypeArray || t.Type == ast.DataTypeSet) && isCsharpV2Scalar(t.ItemType)
+}
+
+func isCsharpV2Scalar(t *ast.TypeDef) bool {
+	return t == nil || !isCsharpV2Collection(t) && t.Type != ast.DataTypeClass && t.Type != ast.DataTypeUnion
+}
+
+func isCsharpV2Collection(t *ast.TypeDef) bool {
+	return t != nil && (t.Type == ast.DataTypeArray || t.Type == ast.DataTypeMap || t.Type == ast.DataTypeSet)
 }
 
 func (g *Generator) handleHeaderParameters(ctx context.Context, opts handleSpecificParametersOptions) ([]*ast.Param, ast.Fields, bool, error) {
@@ -715,6 +812,12 @@ func (g *Generator) handleHeaderParameters(ctx context.Context, opts handleSpeci
 		}), prm.Param, schemas.ParamTypeHeader, opts.globalNameOverrides, opts.scope, opts.docInfo)
 		if err != nil {
 			return nil, nil, false, err
+		}
+
+		if g.target.Template == "csharpv2" {
+			if reason := csharpV2UnserializableParamReason(param.Field.Type, "simple"); reason != "" {
+				return nil, nil, false, errors.NewUnsupportedError(fmt.Sprintf("header parameter %q: %s", p.GetName(), reason), p.GetCore().Schema.GetKeyNodeOrRoot(p.GetRootNode()))
+			}
 		}
 
 		paramAnnotation := &ast.ParamAnnotation{

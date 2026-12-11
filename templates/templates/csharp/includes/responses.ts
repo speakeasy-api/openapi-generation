@@ -60,8 +60,11 @@ var httpMeta = new ${getHTTPMetadata()}()
 };`;
   }
 
+  const unionType = typeDef;
+
   function throwException(typeDef: TypeDef, name: string) {
-    const fieldName = sanitizeFieldName(sanitizeUnionTypeName(typeDef));
+    const fieldName = sanitizeUnionVariantFieldName(typeDef, unionType);
+    const className = sanitizeClassName(sanitizeUnionTypeName(typeDef));
     const payload = `${sanitizePrivateFieldName(name)}Payload`;
     const httpMetaArgs =
       responseFormat == "envelope-http"
@@ -69,14 +72,16 @@ var httpMeta = new ${getHTTPMetadata()}()
         : "httpResponse, httpResponseBody";
 
     const message = `"Failed to deserialize error payload."`;
-    const innerException = `new NullReferenceException("${fieldName}Payload is null.")`;
+    const innerException = `new ${systemType(
+      "NullReferenceException",
+    )}("${fieldName} is null.")`;
     const exception = schemaValidationLenient()
       ? templateDefaultError(false)
       : "ResponseValidationException";
     const nullPayloadThrow = `throw new ${exception}(${message}, ${httpMetaArgs}, ${innerException});`;
 
     let output = `
-        var ${payload} = obj.${fieldName}Payload;
+        var ${payload} = obj.${fieldName};
         if (${payload} == null)
         {
             ${nullPayloadThrow}
@@ -101,12 +106,12 @@ var httpMeta = new ${getHTTPMetadata()}()
       // DeserializationException to honor the lenient error contract.
       output += `
         ResponseValidationException? ${payload}DeserException = obj.ValidationFailure != null
-            ? new ResponseValidationException("Failed to deserialize error payload into ${fieldName}.", ${httpMetaArgs}, obj.ValidationFailure)
+            ? new ResponseValidationException("Failed to deserialize error payload into ${className}.", ${httpMetaArgs}, obj.ValidationFailure)
             : null;
-        throw new ${fieldName}(${payload}, ${httpMetaArgs}, ${payload}DeserException);`;
+        throw new ${className}(${payload}, ${httpMetaArgs}, ${payload}DeserException);`;
     } else {
       output += `
-        throw new ${fieldName}(${payload}, ${httpMetaArgs});`;
+        throw new ${className}(${payload}, ${httpMetaArgs});`;
     }
 
     return output;
@@ -131,7 +136,9 @@ switch (obj.Type.ToString()) {`;
 
   output += `
     default:
-        throw new InvalidOperationException("Unknown error type.");
+        throw new ${systemType(
+          "InvalidOperationException",
+        )}("Unknown error type.");
 };`;
 
   return output;
@@ -374,7 +381,10 @@ function templateBodyHandler(
       responseType,
     );
     return `var response = ${response}
-response.${sanitizeFieldName(content.Content.Name)} = ${bodyAccessor()};
+response.${sanitizeOwnedFieldName(
+      content.Content.Name,
+      op.Response.Type,
+    )} = ${bodyAccessor()};
 return response;`;
   }
 
@@ -599,14 +609,20 @@ registerTemplateFunc("getHTTPMetadata", getHTTPMetadata);
 // On netstandard2.0 HttpResponseMessage.Content is nullable; route through the
 // Utilities guard. Later frameworks annotate it non-null, so read directly.
 function templateReadContent(kind: "String" | "ByteArray"): string {
+  if (isCsharpV2()) {
+    const read = isNetstandard2()
+      ? `Utilities.ReadContentAs${kind}Async(httpResponse, _token)`
+      : `httpResponse.Content.ReadAs${kind}Async(_token)`;
+    return `await _requestTimeout.ReadAsync(_token => ${read})${configureAwait()}`;
+  }
   const token = context.Global.Config.EnableCancellationToken
     ? "cancellationToken ?? CancellationToken.None"
     : "";
   if (isNetstandard2()) {
     const args = token ? `httpResponse, ${token}` : "httpResponse";
-    return `await Utilities.ReadContentAs${kind}Async(${args})`;
+    return `await Utilities.ReadContentAs${kind}Async(${args})${configureAwait()}`;
   }
-  return `await httpResponse.Content.ReadAs${kind}Async(${token})`;
+  return `await httpResponse.Content.ReadAs${kind}Async(${token})${configureAwait()}`;
 }
 
 function templateReadAsString(): string {

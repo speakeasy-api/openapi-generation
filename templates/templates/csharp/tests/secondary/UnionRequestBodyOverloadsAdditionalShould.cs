@@ -16,9 +16,9 @@ public class UnionRequestBodyOverloadsAdditionalShould
         var client = new CapturingHttpClient();
         var s = new SDK(client: client);
 
-        Func<ErrorType1RequestBody, string?, CancellationToken?, Task> overload = s.Errors.ErrorUnionPostAsync;
+        var overload = Compat.ErrorUnionPostErrorType1Overload(s.Errors);
         await Assert.ThrowsAsync<CapturedRequestException>(() =>
-            overload(new ErrorType1RequestBody { Error = "e" }, null, null)
+            overload(new ErrorType1RequestBody { Error = "e" }, default)
         );
         var viaOverload = (client.LastRequestUri, client.LastRequestBody);
 
@@ -36,8 +36,8 @@ public class UnionRequestBodyOverloadsAdditionalShould
     {
         var s = new SDK(client: new CapturingHttpClient());
 
-        Func<ErrorType1RequestBody, string?, CancellationToken?, Task> overload = s.Errors.ErrorUnionPostAsync;
-        var task = overload(null!, null, null);
+        var overload = Compat.ErrorUnionPostErrorType1Overload(s.Errors);
+        var task = overload(null!, default);
         var ex = await Assert.ThrowsAsync<ArgumentNullException>(() => task);
         Assert.Equal("errorType1RequestBody", ex.ParamName);
     }
@@ -52,7 +52,7 @@ public class UnionRequestBodyOverloadsAdditionalShould
 
         public async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
-            CancellationToken? cancellationToken = null
+            SdkCancellationToken cancellationToken = default
         )
         {
             LastRequestUri = request.RequestUri;

@@ -17,14 +17,16 @@ public class ParametersShould
 
         var sdk = new SDK(serverUrl: Helpers.HttpBinUrl);
 
-        var res = await sdk.Parameters.FlatParametersOrderingAsync(
+        var res = await Compat.FlatParametersOrderingAsync(
+            sdk.Parameters,
             new FlatParametersOrderingRequestBody() {},
             "requiredHeaderParam",
             true
         );
         Assert.Equal(200, res.StatusCode);
 
-        var res2 = await sdk.Parameters.FlatParametersOrderingAsync(
+        var res2 = await Compat.FlatParametersOrderingAsync(
+            sdk.Parameters,
             new FlatParametersOrderingRequestBody() {},
             "requiredHeaderParam",
             true,
@@ -43,7 +45,8 @@ public class ParametersShould
 
         var sdk = new SDK(serverUrl: Helpers.HttpBinUrl);
 
-        var res = await sdk.Parameters.FlatParametersOrderingUsingOptionalRequestBodyAsync(
+        var res = await Compat.FlatParametersOrderingUsingOptionalRequestBodyAsync(
+            sdk.Parameters,
             "requiredHeaderParam",
             true
         );
@@ -51,7 +54,8 @@ public class ParametersShould
 
         // TODO: When flatteningOrder: body-first  is used we should have the body param before
         // path param. This tests catches this discrepancy. In this method pathParam comes before RequestBody
-        var res2 = await sdk.Parameters.FlatParametersOrderingUsingOptionalRequestBodyAsync(
+        var res2 = await Compat.FlatParametersOrderingUsingOptionalRequestBodyAsync(
+            sdk.Parameters,
             "requiredHeaderParam",
             true,
             "requiredPathParam",

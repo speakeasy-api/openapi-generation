@@ -1,0 +1,51 @@
+{{- if and .Global.AST.MainSDK.OutputTests isMethodSignatureParamsObject (ne .Global.AST.MainSDK.TestGroup "review") -}}
+#nullable enable
+using {{getSDKNamespace}};
+using System.Threading.Tasks;
+using Xunit;
+
+public class OptionalBodyOptionsShould
+{
+    [Fact]
+    public async Task SendNoBodyWhenNullableBodyIsNull()
+    {
+        var client = new CapturingHttpClient(forwardRequests: true);
+
+        await NewSdk(client).RequestBodies.RequestBodyPostNullableNotRequiredStringBodyAsync(new() { Body = null });
+
+        AssertNoBody(Assert.Single(client.Requests));
+    }
+
+    [Fact]
+    public async Task SendNoBodyWithoutOptions()
+    {
+        var client = new CapturingHttpClient(forwardRequests: true);
+
+        await NewSdk(client).RequestBodies.RequestBodyPostNullableNotRequiredStringBodyAsync();
+
+        AssertNoBody(Assert.Single(client.Requests));
+    }
+
+    [Fact]
+    public async Task SendJsonBodyWhenBodyIsSet()
+    {
+        var client = new CapturingHttpClient(forwardRequests: true);
+
+        await NewSdk(client).RequestBodies.RequestBodyPostNullableNotRequiredStringBodyAsync(new() { Body = "hello" });
+
+        var sent = Assert.Single(client.Requests);
+        Assert.Equal("application/json", sent.ContentType);
+        Assert.Equal("\"hello\"", sent.Body);
+    }
+
+    private static SDK NewSdk(CapturingHttpClient client) =>
+        new SDK(serverUrl: CommonHelpers.HttpBinUrl, client: client{{with getSecurityParam .Global.AST.MainSDK}}, {{.Source}}: () => default!{{end}});
+
+    private static void AssertNoBody(SentRequest sent)
+    {
+        Assert.Null(sent.ContentType);
+        Assert.Null(sent.Body);
+        Assert.Empty(sent.Parts);
+    }
+}
+{{- end}}

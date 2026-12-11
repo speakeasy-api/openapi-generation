@@ -49,16 +49,24 @@ public class UnionRequestBodyOverloadsAdditionalShould
     {
         CommonHelpers.RecordTest("unions-body-variant-overloads-renamed-argument");
 
-        var variantAOverload = typeof(IUnions)
+        var variantAParameters = typeof(IUnions)
             .GetMethods()
             .Single(m =>
                 m.Name == "BodyVariantOverloadsParameterNameClashAsync"
-                && m.GetParameters()[0].ParameterType == typeof(NonDiscriminatedVariantA)
-            );
+                && m.GetParameters().Any(p => p.ParameterType == typeof(NonDiscriminatedVariantA))
+            )
+            .GetParameters()
+            .Where(p => p.ParameterType != typeof(TimeSpan?))
+            .ToArray();
         Assert.Equal(
-            new[] { "nonDiscriminatedVariantA2", "nonDiscriminatedVariantA", "cancellationToken" },
-            variantAOverload.GetParameters().Select(p => p.Name)
+            new[] { "cancellationToken", "nonDiscriminatedVariantA", "nonDiscriminatedVariantA2" },
+            variantAParameters.Select(p => p.Name).OrderBy(name => name, StringComparer.Ordinal)
         );
+        Assert.Equal(
+            "nonDiscriminatedVariantA2",
+            variantAParameters.Single(p => p.ParameterType == typeof(NonDiscriminatedVariantA)).Name
+        );
+        Assert.Equal("cancellationToken", variantAParameters[^1].Name);
     }
 
     [Fact]
@@ -98,7 +106,13 @@ public class UnionRequestBodyOverloadsAdditionalShould
             Input = "i",
         };
         await Assert.ThrowsAsync<CapturedRequestException>(() =>
-            s.Unions.BodyVariantOverloadsRenamedParamsAsync(model, 1, "p", "ref", "q")
+            s.Unions.BodyVariantOverloadsRenamedParamsAsync(
+                model: model,
+                count: 1,
+                itemId: "p",
+                requestRef: "ref",
+                search: "q"
+            )
         );
         Assert.Equal(BodyVariantModelKind.Model, model.Kind);
         Assert.Equal("ref", client.LastRequestRef);
@@ -106,11 +120,11 @@ public class UnionRequestBodyOverloadsAdditionalShould
 
         await Assert.ThrowsAsync<CapturedRequestException>(() =>
             s.Unions.BodyVariantOverloadsRenamedParamsAsync(
-                DiscriminatedVariantBody.CreateModel(new BodyVariantModel { Model = "m", Input = "i" }),
-                1,
-                "p",
-                "ref",
-                "q"
+                discriminatedVariantBody: DiscriminatedVariantBody.CreateModel(new BodyVariantModel { Model = "m", Input = "i" }),
+                count: 1,
+                itemId: "p",
+                requestRef: "ref",
+                search: "q"
             )
         );
 
@@ -122,7 +136,7 @@ public class UnionRequestBodyOverloadsAdditionalShould
     {
         var s = new SDK(client: new CapturingHttpClient());
 
-        var task = s.Unions.BodyVariantOverloadsRenamedParamsAsync((BodyVariantModel)null!, 1, "p");
+        var task = s.Unions.BodyVariantOverloadsRenamedParamsAsync(model: null!, count: 1, itemId: "p");
         var ex = await Assert.ThrowsAsync<ArgumentNullException>(() => task);
         Assert.Equal("model", ex.ParamName);
     }
@@ -148,9 +162,9 @@ public class UnionRequestBodyOverloadsAdditionalShould
     {
         var s = new SDK();
 
-        Func<long, CancellationToken?, Task<PrimitiveTypeOneOfPostResponse>> overload =
-            s.Unions.PrimitiveTypeOneOfPostAsync;
-        var res = await overload(111, null);
+        Func<long, SdkCancellationToken, Task<PrimitiveTypeOneOfPostResponse>> overload =
+            (value, cancellationToken) => s.Unions.PrimitiveTypeOneOfPostAsync(value, cancellationToken: cancellationToken);
+        var res = await overload(111, default);
 
         Assert.Equal(HttpStatusCode.OK, res.HttpMeta.Response.StatusCode);
         Assert.Equal(PrimitiveTypeOneOfPostJsonType.Integer, res.Res!.Json.Type.ToString());
@@ -188,10 +202,10 @@ public class UnionRequestBodyOverloadsAdditionalShould
         var client = new CapturingHttpClient();
         var s = new SDK(client: client);
 
-        Func<BodyVariantModel, string?, CancellationToken?, Task<BodyVariantOverloadsServerUrlResponse>> overload =
-            s.Unions.BodyVariantOverloadsServerUrlAsync;
+        Func<BodyVariantModel, string?, SdkCancellationToken, Task<BodyVariantOverloadsServerUrlResponse>> overload =
+            (model, serverUrl, cancellationToken) => s.Unions.BodyVariantOverloadsServerUrlAsync(model, serverUrl, cancellationToken: cancellationToken);
         await Assert.ThrowsAsync<CapturedRequestException>(() =>
-            overload(new BodyVariantModel { Model = "m", Input = "i" }, "http://overload.invalid", null)
+            overload(new BodyVariantModel { Model = "m", Input = "i" }, "http://overload.invalid", default)
         );
 
         Assert.Equal("overload.invalid", client.LastRequestUri!.Host);
@@ -209,7 +223,7 @@ public class UnionRequestBodyOverloadsAdditionalShould
 
         public async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
-            CancellationToken? cancellationToken = null
+            SdkCancellationToken cancellationToken = default
         )
         {
             LastRequestUri = request.RequestUri;

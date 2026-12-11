@@ -55,9 +55,9 @@ function templatePaginationInputAccessor(
     return (
       sanitizePrivateFieldName(requestField.Name) +
       templateAccessOperator(requestField) +
-      sanitizeFieldName(wrappedRequestField.Name) +
+      sanitizeOwnedFieldName(wrappedRequestField.Name, requestField.Type) +
       wrappedAccessOp +
-      sanitizeFieldName(input.Name) +
+      sanitizeOwnedFieldName(input.Name, wrappedRequestField.Type) +
       unwrapOptionalNullable(
         inputField,
         wrappedRequestField.Type,
@@ -79,7 +79,7 @@ function templatePaginationInputAccessor(
   return (
     sanitizePrivateFieldName(requestField.Name) +
     requestAccessOp +
-    sanitizeFieldName(input.Name) +
+    sanitizeOwnedFieldName(input.Name, requestField.Type) +
     unwrapOptionalNullable(inputField, requestField.Type, requestAccessOp) +
     defaultValue(
       isRequestOptional || (inputField ? canFieldBeNull(inputField) : false),
@@ -149,7 +149,7 @@ function templateNextPaginationMethodArgument(
   requestField: FieldDef,
 ): string {
   return (
-    templateMethodArgumentDeclaration(field) +
+    templateMethodArgumentDeclaration(field, op) +
     templateNextPaginationParameterValue(op, field, "parameters", requestField)
   );
 }
@@ -259,7 +259,10 @@ function getNextPaginationRequestBodyFields(
     ).map((f) => {
       if (f == wrappedRequestField) {
         return (
-          templateFieldDeclaration(wrappedRequestField) +
+          `${sanitizeOwnedFieldName(
+            wrappedRequestField.Name,
+            op.Request?.Field.Type,
+          )} = ` +
           `new ${sanitizeType(wrappedRequestField.Type)}
     {
         ${nextWrappedRequestFields.join(",\n        ")}
@@ -372,6 +375,14 @@ function templatePaginationCall(op: Operation): string {
     nextMethodArguments.push("urlOverride: nextURL");
   }
 
+  if (isCsharpV2()) {
+    nextMethodArguments.push("timeout: timeout");
+  }
+
+  if (isCsharpV2() && context.Global.Config.EnableCancellationToken) {
+    nextMethodArguments.push("cancellationToken: cancellationToken");
+  }
+
   let output = "";
 
   if (isInputInRequest) {
@@ -385,9 +396,9 @@ var ${templateNextPaginationParameterName(
 `;
   }
   output += `
-return await ${sanitizeMethodName(op, true)} (
+return await ${paginationTargetMethod(op)} (
     ${nextMethodArguments.join(",\n    ")}
-);`;
+)${configureAwait()};`;
 
   return output;
 }

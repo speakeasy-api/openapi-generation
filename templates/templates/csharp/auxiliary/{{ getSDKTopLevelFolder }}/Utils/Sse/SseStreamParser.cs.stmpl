@@ -1,17 +1,17 @@
 #nullable enable
 namespace {{getScopeNamespace "utils"}}.Sse
 {
-    using System;
-    using System.Collections.Generic;
-    using System.IO;
-    using System.Runtime.CompilerServices;
-    using System.Text;
-    using {{getScopeNamespace "utils"}};
+    using {{systemNamespace}};
+    using {{systemNamespace "Collections.Generic"}};
+    using {{systemNamespace "IO"}};
+    using {{systemNamespace "Runtime.CompilerServices"}};
+    using {{systemNamespace "Text"}};
+    using {{if isCsharpV2}}global::{{end}}{{getScopeNamespace "utils"}};
 
     /// <summary>
     /// Parses Server-Sent Events according to section 9.2.6 of the HTML Living Standard.
     /// </summary>
-    public class SseStreamParser
+    {{if isCsharpV2}}internal{{else}}public{{end}} class SseStreamParser
     {
         private readonly SseEventBuffer _eventBuffer;
         private readonly string? _sentinelValue;
@@ -98,7 +98,7 @@ namespace {{getScopeNamespace "utils"}}.Sse
             }
 
             // If line starts with a colon, it is ignored (comment)
-            if (line.StartsWith(":"))
+            if (line.StartsWith(":"{{if isCsharpV2}}, StringComparison.Ordinal{{end}}))
             {
                 return false;
             }
@@ -110,7 +110,7 @@ namespace {{getScopeNamespace "utils"}}.Sse
                 field = line.Substring(0, colonIndex);
                 value = colonIndex + 1 < line.Length ? line.Substring(colonIndex + 1) : "";
 
-                if (value.StartsWith(" "))
+                if (value.StartsWith(" "{{if isCsharpV2}}, StringComparison.Ordinal{{end}}))
                 {
                     value = value.Substring(1);
                 }
@@ -140,6 +140,9 @@ namespace {{getScopeNamespace "utils"}}.Sse
                     break;
 
                 case "data":
+{{- if isCsharpV2}}
+                    eventBuffer.AppendData(value);
+{{- else}}
                     if (eventBuffer.HasData)
                     {
                         eventBuffer.Data += $"\n{value}";
@@ -148,6 +151,7 @@ namespace {{getScopeNamespace "utils"}}.Sse
                     {
                       eventBuffer.Data = value;
                     }
+{{- end}}
                     break;
 
                 case "id":
@@ -160,7 +164,7 @@ namespace {{getScopeNamespace "utils"}}.Sse
 
                 case "retry":
                     // If value consists of only ASCII digits, set retry
-                    if (int.TryParse(value, out var retryValue) && retryValue >= 0)
+                    if ({{if isCsharpV2}}IsAsciiDigits(value) && int.TryParse(value, global::System.Globalization.NumberStyles.None, global::System.Globalization.CultureInfo.InvariantCulture, out var retryValue){{else}}int.TryParse(value, out var retryValue){{end}} && retryValue >= 0)
                     {
                         eventBuffer.Retry = retryValue;
                     }
@@ -171,6 +175,24 @@ namespace {{getScopeNamespace "utils"}}.Sse
                     break;
             }
         }
+{{- if isCsharpV2}}
+
+        private static bool IsAsciiDigits(string value)
+        {
+            if (value.Length == 0)
+            {
+                return false;
+            }
+            foreach (var c in value)
+            {
+                if (c < '0' || c > '9')
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+{{- end}}
 
         /// <summary>
         /// Creates an SSE event from the current buffer state.
@@ -179,14 +201,17 @@ namespace {{getScopeNamespace "utils"}}.Sse
         /// <returns>A parsed SSE event.</returns>
         private SseEvent CreateEvent(SseEventBuffer eventBuffer)
         {
+{{- if isCsharpV2}}
+            var data = eventBuffer.Data;
+{{- end}}
             // Check for sentinel event that indicates end of stream
-            var isEndOfStream = _sentinelValue != null && eventBuffer.Data != null && string.Equals(eventBuffer.Data.Trim(), _sentinelValue, StringComparison.OrdinalIgnoreCase);
+            var isEndOfStream = {{if isCsharpV2}}_sentinelValue != null && data != null && string.Equals(data.Trim(), _sentinelValue, StringComparison.OrdinalIgnoreCase){{else}}_sentinelValue != null && eventBuffer.Data != null && string.Equals(eventBuffer.Data.Trim(), _sentinelValue, StringComparison.OrdinalIgnoreCase){{end}};
 
             return new SseEvent
             {
                 Id = eventBuffer.Id,
                 Event = eventBuffer.Event,
-                Data = eventBuffer.Data,
+                Data = {{if isCsharpV2}}data{{else}}eventBuffer.Data{{end}},
                 Retry = eventBuffer.Retry,
                 IsEndOfStream = isEndOfStream
             };
@@ -199,15 +224,34 @@ namespace {{getScopeNamespace "utils"}}.Sse
         {
             public string? Id { get; set; }
             public string? Event { get; set; }
+{{- if isCsharpV2}}
+            private StringBuilder? _data;
+            public string? Data => _data?.ToString();
+{{- else}}
             public string? Data { get; set; }
+{{- end}}
             public int? Retry { get; set; }
 
-            public bool HasData => Data != null;
+            public bool HasData => {{if isCsharpV2}}_data{{else}}Data{{end}} != null;
+{{- if isCsharpV2}}
+
+            public void AppendData(string value)
+            {
+                if (_data == null)
+                {
+                    _data = new StringBuilder(value);
+                }
+                else
+                {
+                    _data.Append('\n').Append(value);
+                }
+            }
+{{- end}}
 
             public void Reset()
             {
                 Event = null;
-                Data = null;
+                {{if isCsharpV2}}_data{{else}}Data{{end}} = null;
                 Retry = null;
                 // Last event ID persists
             }

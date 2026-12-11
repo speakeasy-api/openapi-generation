@@ -1,17 +1,24 @@
 {{- $selectedError := pickBestErrorToHandle .Local.Operation }}
 {{- $maxErrorFields := 2 }}
 {{- $isErrorEnvelope := eq getResponseFormat "envelope-http"}}
+{{- $typedError := "ex"}}
+{{- $systemShadowed := false}}
+{{- if isCsharpV2}}
+  {{- $typedError = "typedError"}}
+  {{- addUsageImport "System.Net.Http"}}
+  {{- if not $isErrorEnvelope}}{{addUsageImport "System.Net.Http.Headers"}}{{end}}
+{{- end}}
 // ex.ToString() provides a detailed error message
 System.Console.WriteLine(ex);
 
 // Base exception fields
   {{- if $isErrorEnvelope}}
-HttpRequestMessage request = ex.Request;
-HttpResponseMessage response = ex.Response;
+{{systemType "Net.Http.HttpRequestMessage"}} request = ex.Request;
+{{systemType "Net.Http.HttpResponseMessage"}} response = ex.Response;
 var statusCode = (int)response.StatusCode; 
   {{- else}}
-HttpResponseMessage rawResponse = ex.RawResponse;
-HttpResponseHeaders headers = ex.Headers;
+{{systemType "Net.Http.HttpResponseMessage"}} rawResponse = ex.RawResponse;
+{{systemType "Net.Http.Headers.HttpResponseHeaders"}} headers = ex.Headers;
 int statusCode = ex.StatusCode;
 string? contentType = ex.ContentType;
   {{- end}}
@@ -20,16 +27,21 @@ var responseBody = ex.Body;
 {{- if $selectedError}}
   {{- $type := sanitizeType $selectedError}}
 
-if (ex is {{$type}}) // different exceptions may be thrown depending on the method
+if (ex is {{$type}}{{if isCsharpV2}} {{$typedError}}{{end}}) // different exceptions may be thrown depending on the method
 {
   {{- $payloadType := print $type "Payload"}}
     // Check error data fields
+  {{- if isCsharpV2}}
+    var payload = {{$typedError}}.Payload;
+  {{- else}}
     {{$payloadType}} payload = ex.Payload;
+  {{- end}}
   {{- range $i, $field := $selectedError.Fields }}
     {{- if lt $i $maxErrorFields }}
       {{- $fieldType := sanitizeType $field.Type false "" $payloadType true}}
-      {{- $fieldName := sanitizeFieldName $field.Name}}
-    {{$fieldType}} {{$fieldName}} = payload.{{$fieldName}};
+      {{- $fieldName := sanitizeOwnedFieldName $field.Name $selectedError}}
+      {{- if and isCsharpV2 (eq $fieldName "System")}}{{$systemShadowed = true}}{{end}}
+    {{if isCsharpV2}}var{{else}}{{$fieldType}}{{end}} {{$fieldName}} = payload.{{$fieldName}};
     {{- else if eq $i $maxErrorFields }}
     // ...
     {{- end}}
@@ -38,11 +50,11 @@ if (ex is {{$type}}) // different exceptions may be thrown depending on the meth
 
     // If the response body did not match the expected schema, details are made
     // available in the DeserializationException field
-    if (ex.DeserializationException != null)
+    if ({{$typedError}}.DeserializationException != null)
     {
-        ResponseValidationException validationEx = ex.DeserializationException;
-        System.Console.WriteLine(validationEx.Message);
-        Exception? cause = validationEx.InnerException;
+        ResponseValidationException validationEx = {{$typedError}}.DeserializationException;
+        {{if $systemShadowed}}global::{{end}}System.Console.WriteLine(validationEx.Message);
+        {{systemType "Exception"}}? cause = validationEx.InnerException;
     }
   {{- end}}
 }
@@ -50,6 +62,6 @@ if (ex is {{$type}}) // different exceptions may be thrown depending on the meth
 // An underlying cause may be provided
 if (ex.InnerException != null)
 {
-    Exception cause = ex.InnerException;
+    {{systemType "Exception"}} cause = ex.InnerException;
 }
 {{- end}}
