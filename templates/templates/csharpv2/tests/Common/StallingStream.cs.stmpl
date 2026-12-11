@@ -1,0 +1,110 @@
+{{- if or (eq .Global.AST.MainSDK.TestGroup "primary") (eq .Global.AST.MainSDK.TestGroup "secondary") (eq .Global.AST.MainSDK.TestGroup "quaternary") -}}
+#nullable enable
+using System;
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+
+// Serves its prefix, then blocks every read until the read's token is cancelled or the stream is disposed,
+// as a network response stream does when the server stalls. With throwOnDispose and faultAbandonedRead, the first
+// disposal faults the pending read and then throws, as a failing transport close does.
+internal sealed class StallingStream : MemoryStream
+{
+    public const string AbandonedReadFault = "abandoned read fault";
+    public const string ReadFailure = "read failed";
+    public const string DisposeFailure = "dispose failed";
+
+    private readonly TaskCompletionSource<int> released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource stalled = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly bool throwOnDispose;
+    private readonly bool faultAbandonedRead;
+    private readonly bool failCancelledRead;
+    private int disposed;
+
+    public StallingStream(string prefix, bool throwOnDispose, bool faultAbandonedRead, bool failCancelledRead = false) : base(Encoding.UTF8.GetBytes(prefix))
+    {
+        this.throwOnDispose = throwOnDispose;
+        this.faultAbandonedRead = faultAbandonedRead;
+        this.failCancelledRead = failCancelledRead;
+    }
+
+    public bool Disposed => Volatile.Read(ref disposed) != 0;
+
+    public Task Stalled => stalled.Task;
+
+    public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+        Position < Length ? base.ReadAsync(buffer, offset, count, cancellationToken) : Stall(cancellationToken);
+
+    public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+        Position < Length ? base.ReadAsync(buffer, cancellationToken) : new ValueTask<int>(Stall(cancellationToken));
+
+    protected override void Dispose(bool disposing)
+    {
+        var first = Interlocked.Exchange(ref disposed, 1) == 0;
+        if (!faultAbandonedRead)
+        {
+            released.TrySetCanceled();
+        }
+        else
+        {
+            released.TrySetException(throwOnDispose ? new IOException(AbandonedReadFault) : new ObjectDisposedException(nameof(StallingStream)));
+        }
+        base.Dispose(disposing);
+        if (first && throwOnDispose)
+        {
+            throw new IOException(DisposeFailure);
+        }
+    }
+
+    private async Task<int> Stall(CancellationToken cancellationToken)
+    {
+        var cancelled = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using (cancellationToken.Register(() => Cancel(cancelled, cancellationToken)))
+        {
+            stalled.TrySetResult();
+            return await await Task.WhenAny(released.Task, cancelled.Task);
+        }
+    }
+
+    private void Cancel(TaskCompletionSource<int> read, CancellationToken cancellationToken)
+    {
+        if (failCancelledRead)
+        {
+            read.TrySetException(new IOException(ReadFailure));
+        }
+        else
+        {
+            read.TrySetCanceled(cancellationToken);
+        }
+    }
+}
+
+internal sealed class StallingContent : HttpContent
+{
+    private readonly TaskCompletionSource opening = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public Task Opening => opening.Task;
+
+    protected override Task<Stream> CreateContentReadStreamAsync() => Stall(CancellationToken.None);
+
+    protected override Task<Stream> CreateContentReadStreamAsync(CancellationToken cancellationToken) => Stall(cancellationToken);
+
+    protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) => throw new NotSupportedException();
+
+    protected override bool TryComputeLength(out long length)
+    {
+        length = 0;
+        return false;
+    }
+
+    private async Task<Stream> Stall(CancellationToken cancellationToken)
+    {
+        opening.TrySetResult();
+        await Task.Delay(Timeout.Infinite, cancellationToken);
+        throw new InvalidOperationException();
+    }
+}
+{{ end -}}

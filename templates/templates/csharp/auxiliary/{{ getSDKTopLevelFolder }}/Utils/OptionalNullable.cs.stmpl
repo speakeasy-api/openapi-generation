@@ -1,8 +1,8 @@
 {{- if .Global.Config.PresenceAwareJSONSerialization -}}
 #nullable enable
-namespace {{getScopeNamespace "utils"}}
+namespace {{if isCsharpV2}}{{getModelNamespace ""}}{{else}}{{getScopeNamespace "utils"}}{{end}}
 {
-    using System;
+    using {{systemNamespace}};
 
     public interface IOptionalNullable
     {
@@ -30,7 +30,7 @@ namespace {{getScopeNamespace "utils"}}
         /// <exception cref="InvalidOperationException">Thrown when the value is Absent.</exception>
         public T? Value => IsSet
             ? value
-            : throw new InvalidOperationException("OptionalNullable value is absent.");
+            : throw new {{systemType "InvalidOperationException"}}("OptionalNullable value is absent.");
 
         public T? ValueOrDefault => value;
 
@@ -84,7 +84,11 @@ namespace {{getScopeNamespace "utils"}}
 {{- end }}
 
         public override string ToString() =>
+{{- if isCsharpV2}}
+            !IsSet ? "absent" : (value is null ? "null" : $"\"{value}\"");
+{{- else}}
             !IsSet ? "absent" : value is null ? "null" : $"\"{value}\"";
+{{- end}}
     }
 }
 {{- end }}

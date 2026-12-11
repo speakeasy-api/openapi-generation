@@ -1,0 +1,136 @@
+#nullable enable
+using System.Collections.Generic;
+using System.Linq;
+using Microsoft.CodeAnalysis;
+using static {{getGeneratorsPackageId}}.Helpers;
+
+namespace {{getGeneratorsPackageId}}.Union;
+
+[Generator]
+public class DiscriminatedUnionGenerator : UnionGeneratorBase
+{
+    private const string AttributeName =
+        "{{getGeneratorsPackageId}}.Union.GenerateDiscriminatedUnionConverterAttribute";
+
+    protected override string AttributeFullName => AttributeName;
+
+    // Excludes the Type property because Type is the discriminator field itself, not a
+    // variant container.
+    protected override IEnumerable<IPropertySymbol> FilterProperties(INamedTypeSymbol classSymbol)
+    {
+        return classSymbol
+            .GetMembers()
+            .OfType<IPropertySymbol>()
+            .Where(p => p.Type.NullableAnnotation == NullableAnnotation.Annotated && p.Name != "Type"{{if schemaValidationLenient}} && !IsJsonIgnored(p){{end}});
+    }
+
+    private protected override string GenerateReadVariantLogic(UnionModel model)
+    {
+        var switchCasesList =
+            model.Properties
+                .SelectMany(prop =>
+                {
+                    var values = prop.DiscriminatorValues.Length > 0
+                        ? (global::System.Collections.Generic.IEnumerable<string>)prop.DiscriminatorValues
+                        : new[] { prop.Name.ToLowerInvariant() };
+
+                    return values.Select((discriminatorValue, i) =>
+                    {
+                        var factory = i < prop.DiscriminatorFactories.Length ? prop.DiscriminatorFactories[i] : "";
+                        var methodName = factory.Length > 0
+                            ? factory
+                            : prop.FactoryMethodName ?? $"Create{prop.Name}";
+    {{- if schemaValidationLenient}}
+                        if (!prop.IsValueType)
+                            return $"{Literal(discriminatorValue)} => ReadVariant(options, jsonText, root, _ti{prop.Name}, {model.FullyQualifiedName}.{methodName}),";
+    {{- end}}
+                        return $"{Literal(discriminatorValue)} => {model.FullyQualifiedName}.{methodName}(global::System.Text.Json.JsonSerializer.Deserialize(jsonText, _ti{prop.Name})!),";
+                    });
+                })
+                .ToList();
+
+        var switchCases = string.Join("\n", switchCasesList);
+{{- if schemaValidationLenient}}
+        var readVariant = model.Properties.Any(p => !p.IsValueType) ? "\n\n" + GenerateLenientReadVariant(model) : "";
+{{- end}}
+
+        if (model.Open)
+        {
+            // clang-format off
+            return $$"""
+                var readerCopy = reader;
+                using var jsonDoc = global::System.Text.Json.JsonDocument.ParseValue(ref readerCopy);
+                reader = readerCopy;
+                var root = jsonDoc.RootElement;
+                if (!global::{{getModelNamespace ""}}.UnionScoring.TryGetDiscriminator(root, {{interp "Literal(model.DiscriminatorField)"}}, options.PropertyNameCaseInsensitive, out var discriminator))
+                {
+                    return {{interp "model.FullyQualifiedName"}}.CreateUnknown(root.Clone());
+                }
+                var jsonText = root.GetRawText();
+
+                return discriminator switch
+                {
+                {{interp "Indent(switchCases, 1)"}}
+                    _ => {{interp "model.FullyQualifiedName"}}.CreateUnknown(root.Clone())
+                };{{if schemaValidationLenient}}{{interp "readVariant"}}{{end}}
+                """;
+            // clang-format on
+        }
+
+        // Snapshot the reader into a JsonDocument to extract the discriminator field,
+        // then re-deserialize the full JSON text into the matching variant type.
+        // clang-format off
+        return $$"""
+            var readerCopy = reader;
+            using var jsonDoc = global::System.Text.Json.JsonDocument.ParseValue(ref readerCopy);
+            var root = jsonDoc.RootElement;
+            if (!global::{{getModelNamespace ""}}.UnionScoring.TryGetDiscriminator(root, {{interp "Literal(model.DiscriminatorField)"}}, options.PropertyNameCaseInsensitive, out var discriminator))
+            {
+                throw new global::System.Text.Json.JsonException("Missing or non-string discriminator property: " + {{interp "Literal(model.DiscriminatorField)"}});
+            }
+            var jsonText = root.GetRawText();
+
+            reader = readerCopy;
+            return discriminator switch
+            {
+            {{interp "Indent(switchCases, 1)"}}
+                _ => throw new global::System.Text.Json.JsonException($"Unknown discriminator value: {discriminator}")
+            };{{if schemaValidationLenient}}{{interp "readVariant"}}{{end}}
+            """;
+        // clang-format on
+    }
+{{- if schemaValidationLenient}}
+
+    private static string GenerateLenientReadVariant(UnionModel model)
+    {
+        var recordFailure = model.HasValidationFailure
+            ? "var result = create(value);\nresult.ValidationFailure = ex;\nreturn result;"
+            : "return create(value);";
+
+        // clang-format off
+        return $$"""
+            static {{interp "model.FullyQualifiedName"}} ReadVariant<TVariant>(
+                global::System.Text.Json.JsonSerializerOptions options,
+                string jsonText,
+                global::System.Text.Json.JsonElement root,
+                global::System.Text.Json.Serialization.Metadata.JsonTypeInfo<TVariant> typeInfo,
+                global::System.Func<TVariant, {{interp "model.FullyQualifiedName"}}> create)
+            {
+                try
+                {
+                    return create(global::System.Text.Json.JsonSerializer.Deserialize(jsonText, typeInfo)!);
+                }
+                catch (global::System.Exception ex) when (global::{{getJsonContextNamespace ""}}.LenientModelReader.IsMalformedValue(ex) && global::{{getJsonContextNamespace ""}}.JsonOptions.ReadsUnionsLeniently(options))
+                {
+                    if (!global::{{getJsonContextNamespace ""}}.LenientModelReader.TryConstructUnvalidated(root, typeInfo, out var value))
+                    {
+                        throw;
+                    }
+            {{interp "Indent(recordFailure, 2)"}}
+                }
+            }
+            """;
+        // clang-format on
+    }
+{{- end}}
+}

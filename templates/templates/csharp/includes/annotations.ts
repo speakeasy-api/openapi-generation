@@ -1,50 +1,66 @@
+function getFieldAnnotations(fieldDef: FieldDef): Annotation[] {
+  return [...fieldDef.Annotations].filter(
+    (a) => a.Type().toString() !== "needsCasing",
+  );
+}
+
+function templateJsonPropertyAttribute(name: string): string {
+  const escapedName = name.replaceAll(`\\`, `\\\\`).replaceAll(`"`, `\\"`);
+  return `[JsonProperty("${escapedName}")]`;
+}
+
+registerTemplateFunc(
+  "templateJsonPropertyAttribute",
+  templateJsonPropertyAttribute,
+);
+
+function templateFieldAnnotation(
+  fieldDef: FieldDef,
+  annotation: Annotation,
+  owner: TypeDef,
+): string {
+  switch (annotation.Type().toString()) {
+    case "security":
+      return templateSecurityAnnotation(annotation as SecurityAnnotation);
+    case "json":
+      return templateJSONAnnotation(
+        fieldDef,
+        annotation as JSONAnnotation,
+        owner,
+      );
+    case "param":
+      return templateParamAnnotation(annotation as ParamAnnotation);
+    case "request":
+      return templateRequestAnnotation(annotation as RequestAnnotation);
+    case "multipartForm":
+      return templateMultipartFormAnnotation(
+        annotation as MultipartFormAnnotation,
+      );
+    case "form":
+      return templateFormAnnotation(annotation as FormAnnotation);
+    case "response":
+      return "";
+    case "encoding":
+      // For event-stream fields, encoding annotations are typically used to specify
+      // how the data should be serialized (e.g., "application/json")
+      // For C#, we can return an empty string as the encoding is handled elsewhere
+      return "";
+    default:
+      throw new Error(`unimplemented ${annotation.Type().toString()}`);
+  }
+}
+
 // @ts-ignore
 function templateFieldAnnotations(
   fieldDef: FieldDef,
   indent: number,
   owner: TypeDef,
 ): string {
-  let resolved = [];
-  let speakeasyMetadata = [];
+  let resolved: string[] = [];
+  let speakeasyMetadata: string[] = [];
 
-  for (const annotation of fieldDef.Annotations) {
-    // This annotation is only used by TypeScript templates
-    if (annotation.Type().toString() === "needsCasing") {
-      continue;
-    }
-
-    let anno = (() => {
-      switch (annotation.Type().toString()) {
-        case "security":
-          return templateSecurityAnnotation(annotation as SecurityAnnotation);
-        case "json":
-          return templateJSONAnnotation(
-            fieldDef,
-            annotation as JSONAnnotation,
-            owner,
-          );
-        case "param":
-          return templateParamAnnotation(annotation as ParamAnnotation);
-        case "request":
-          return templateRequestAnnotation(annotation as RequestAnnotation);
-        case "multipartForm":
-          return templateMultipartFormAnnotation(
-            annotation as MultipartFormAnnotation,
-          );
-        case "form":
-          return templateFormAnnotation(annotation as FormAnnotation);
-        case "response":
-          return "";
-        case "encoding":
-          // For event-stream fields, encoding annotations are typically used to specify
-          // how the data should be serialized (e.g., "application/json")
-          // For C#, we can return an empty string as the encoding is handled elsewhere
-          return "";
-        default:
-          throw new Error(`unimplemented ${annotation.Type().toString()}`);
-      }
-    })();
-
+  for (const annotation of getFieldAnnotations(fieldDef)) {
+    const anno = templateFieldAnnotation(fieldDef, annotation, owner);
     if (anno.startsWith("[")) {
       resolved.push(anno);
     } else {
@@ -72,6 +88,13 @@ function templateFieldAnnotations(
 }
 
 registerTemplateFunc("templateFieldAnnotations", templateFieldAnnotations);
+
+// @ts-ignore
+function templateClassAnnotations(_typeDef: TypeDef, _indent: number): string {
+  return "";
+}
+
+registerTemplateFunc("templateClassAnnotations", templateClassAnnotations);
 
 // @ts-ignore
 function containsSpeakeasyMetadataAnnotation(fieldDef: FieldDef): boolean {
@@ -147,6 +170,14 @@ function needsCustomJsonConverter(fieldDef: FieldDef): boolean {
   }
 }
 
+type RequiredState = "Always" | "AllowNull" | "DisallowNull" | "Default";
+
+// @ts-ignore
+function requiredState(fieldDef: FieldDef): RequiredState {
+  if (!fieldDef.Optional) return fieldDef.Nullable ? "AllowNull" : "Always";
+  return fieldDef.Nullable ? "Default" : "DisallowNull";
+}
+
 // @ts-ignore
 function templateJSONAnnotation(
   fieldDef: FieldDef,
@@ -205,16 +236,9 @@ function templateJSONAnnotation(
     context.Global.Config.PresenceAwareJSONSerialization && !annotation.Ignore;
 
   if (presenceAware) {
-    const requiredAnno = ((f: FieldDef) => {
-      const required = !f.Optional;
-      const nullable = f.Nullable;
-      if (required && !nullable) return "Newtonsoft.Json.Required.Always";
-      if (required && nullable) return "Newtonsoft.Json.Required.AllowNull";
-      if (!required && !nullable)
-        return "Newtonsoft.Json.Required.DisallowNull";
-      return "Newtonsoft.Json.Required.Default";
-    })(fieldDef);
-    jsonProperties.push(`Required = ${requiredAnno}`);
+    jsonProperties.push(
+      `Required = Newtonsoft.Json.Required.${requiredState(fieldDef)}`,
+    );
   }
 
   // Override global NullValueHandling.Ignore to write/read an explicit null
@@ -331,7 +355,7 @@ function templateDeprecationAnnotation(
     : "";
 
   return indentString(
-    `${prefix}[Obsolete("${message}${replacement}")]`,
+    `${prefix}[${systemType("Obsolete")}("${message}${replacement}")]`,
     indent,
   );
 }
@@ -339,6 +363,58 @@ function templateDeprecationAnnotation(
 registerTemplateFunc(
   "templateDeprecationAnnotation",
   templateDeprecationAnnotation,
+);
+
+function typeReferencesDeprecated(
+  typeDef: TypeDef | undefined,
+  visited: Set<string> = new Set(),
+): boolean {
+  while (typeDef?.ItemType) typeDef = typeDef.ItemType;
+  if (!typeDef) return false;
+  if (typeDef.Comments?.Deprecated) return true;
+  if (typeDef.Type.toString() !== "union" || typeDef.Truncated) return false;
+  const id = typeDef.GetRegistrationID();
+  if (visited.has(id)) return false;
+  visited.add(id);
+  return (typeDef.AssociatedTypes ?? []).some((t) =>
+    typeReferencesDeprecated(t, visited),
+  );
+}
+registerTemplateFunc("typeReferencesDeprecated", typeReferencesDeprecated);
+
+function operationReferencesDeprecated(op: Operation): boolean {
+  const visited = new Set<string>();
+  const visitField = (f: FieldDef | undefined): boolean =>
+    !!f && (!!f.Comments?.Deprecated || visitType(f.Type));
+  const visitType = (t: TypeDef | undefined): boolean => {
+    if (!t) return false;
+    if (t.Comments?.Deprecated) return true;
+    if (t.Truncated) return false;
+    if (t.IsCustomType()) {
+      const id = t.GetRegistrationID();
+      if (visited.has(id)) return false;
+      visited.add(id);
+    }
+    return (
+      visitType(t.ItemType) ||
+      (t.Fields ?? []).some(visitField) ||
+      (t.AssociatedTypes ?? []).some(visitType) ||
+      (t.Discriminator?.Mapping ?? []).some((m) => visitType(m.Type))
+    );
+  };
+
+  return (
+    visitField(op.Request?.Field) ||
+    visitField(op.Request?.RequestBody) ||
+    visitType(op.Response?.Type) ||
+    (op.Response?.Responses ?? []).some((r) =>
+      (r.Content ?? []).some((c) => visitField(c.Content)),
+    )
+  );
+}
+registerTemplateFunc(
+  "operationReferencesDeprecated",
+  operationReferencesDeprecated,
 );
 
 // MissingMemberHandling.Error (left-to-right union matching) rejects extension data members.

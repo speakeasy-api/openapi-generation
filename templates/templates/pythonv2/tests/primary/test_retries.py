@@ -12,6 +12,21 @@ from .common_helpers import *
 from .test_helpers import *
 
 
+def test_retries_after_connection_reset():
+    request_id = str(uuid.uuid4())
+    res = SDK().retries.retries_get_retry_connection_errors(
+        fault_settings='{"reset_count": 1}',
+        num_retries=2,
+        request_id=request_id,
+        request_id_query_parameter=request_id,
+    )
+
+    assert res.http_meta.response.status_code == 200
+    assert res.retries is not None
+    assert res.retries.retries == 2
+    record_test("retries-retry-connection-errors-reset")
+
+
 def test_retries_succeeds():
     record_test("retries-succeeds")
 

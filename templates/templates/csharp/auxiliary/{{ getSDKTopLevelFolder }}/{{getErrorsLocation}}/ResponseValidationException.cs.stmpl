@@ -5,8 +5,8 @@
 #nullable enable
 namespace {{getScopeNamespace "errors" true}}
 {
-    using System;
-    using System.Net.Http;
+    using {{systemNamespace}};
+    using {{systemNamespace "Net.Http"}};
 
     /// <summary>
     /// Raised if the response data could not be deserialized into the expected model.
@@ -17,18 +17,18 @@ namespace {{getScopeNamespace "errors" true}}
 
         public {{$className}}(
             string message,
-            HttpRequestMessage request,
-            HttpResponseMessage response,
+            {{systemType "Net.Http.HttpRequestMessage"}} request,
+            {{systemType "Net.Http.HttpResponseMessage"}} response,
             string body,
-            Exception innerException
+            {{systemType "Exception"}} innerException
         ): base(message, request, response, body, innerException) {}
     {{- else}}
 
         public {{$className}}(
             string message,
-            HttpResponseMessage rawResponse,
+            {{systemType "Net.Http.HttpResponseMessage"}} rawResponse,
             string body,
-            Exception innerException
+            {{systemType "Exception"}} innerException
         ): base(message, rawResponse, body, innerException) {}
     {{- end}}
     }

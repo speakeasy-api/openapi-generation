@@ -6,7 +6,7 @@ require (
 	github.com/iancoleman/strcase v0.3.0
 	github.com/speakeasy-api/generation-context v1.1.0
 	github.com/speakeasy-api/openapi-generation/v2 v2.0.0-00010101000000-000000000000
-	github.com/speakeasy-api/sdk-gen-config v1.62.1-0.20261202102108-de53137a6707
+	github.com/speakeasy-api/sdk-gen-config v1.64.0
 	go.uber.org/zap v1.28.0
 	go.yaml.in/yaml/v3 v3.0.6
 )
@@ -63,7 +63,7 @@ require (
 	github.com/sourcegraph/jsonrpc2 v0.2.2 // indirect
 	github.com/speakeasy-api/easytemplate v0.12.6 // indirect
 	github.com/speakeasy-api/git-diff-parser v0.2.0 // indirect
-	github.com/speakeasy-api/jq v0.13.1-0.20261202102047-c5545becaa87 // indirect
+	github.com/speakeasy-api/jq v0.14.0 // indirect
 	github.com/speakeasy-api/jsonpath v0.7.1 // indirect
 	github.com/speakeasy-api/openapi v1.28.1 // indirect
 	github.com/speakeasy-api/openapi/openapi/linter/customrules v0.0.0-20261127070750-038521073aee // indirect

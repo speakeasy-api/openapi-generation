@@ -31,7 +31,7 @@ ifdef TRACE
 override EXTRA_ARGS += "--trace=grpc"
 endif
 
-ALL_TARGETS := cli csharp go javav2 mcp-typescript php postman pythonv2 ruby terraform typescriptv2 unity
+ALL_TARGETS := cli csharp csharpv2 go javav2 mcp-typescript php postman pythonv2 ruby rust terraform typescriptv2 unity
 # TODO: Rename TARGET to VARIANT. Not changing it so it doesn't break github and developer workflows.
 ifndef TARGET
 VARIANTS := primary \
@@ -131,7 +131,7 @@ BUILD_VARIANTS := $(VARIANTS)
 TEST_VARIANTS := $(VARIANTS)
 
 # Rules for standard SDK targets. Ideally we'd like all targets to be in this list.
-TARGETS := go pythonv2 typescriptv2 javav2 csharp ruby cli
+TARGETS := go pythonv2 typescriptv2 javav2 csharp csharpv2 ruby cli
 $(foreach TARGET,$(TARGETS),\
 	$(eval $(call target-rules,$(TARGET),\
 		$(BUILD_VARIANTS),\
@@ -154,10 +154,29 @@ $(foreach TARGET,$(TARGETS),\
 		$(BUILD_VARIANTS),\
 		$(FILTERED_VARIANTS))))
 
+# Rules for targets that only build and test the primary and review variants,
+# and have no usage snippets.
+RUST_VARIANTS := $(filter primary review,$(VARIANTS))
+build-rust:
+	@EXTRA_ARGS="$(EXTRA_ARGS)" LOG_OUTPUT="$(LOG_OUTPUT)" ./scripts/build-target.sh rust $(RUST_VARIANTS)
+test-rust: test-boot
+	@source ./.test-ports && EXTRA_ARGS="$(EXTRA_ARGS)" LOG_OUTPUT="$(LOG_OUTPUT)" ./scripts/build-target.sh rust $(RUST_VARIANTS)
+	@LOG_OUTPUT="$(LOG_OUTPUT)" ./scripts/test-target.sh rust $(RUST_VARIANTS) --skip-primary-usage --skip-standalone-usage
+$(eval $(call check-template-rule,rust))
+$(eval $(call profile-target-rule,rust))
+
 # We don't run target tests altogether for postman and terraform.
 TARGETS := postman terraform
 $(foreach TARGET,$(TARGETS),\
 	$(eval $(call target-rules,$(TARGET),$(BUILD_VARIANTS))))
+
+# test-csharpv2 plus the NativeAOT publish of the usage testproject, which only runs with a usage group.
+test-csharpv2-aot:
+	@USAGE_GROUP=all $(MAKE) test-csharpv2
+
+# Generates csharpv2 variants with targetFramework netstandard2.0 and builds the SDK for every target framework, without tests.
+build-csharpv2-netstandard2:
+	@./scripts/build-csharpv2-netstandard2.sh $(VARIANTS)
 
 include unity.mk # defines build-unity and test-unity targets
 $(eval $(call check-template-rule,unity))
@@ -201,6 +220,7 @@ build-review-sdks-without-mprocs:
 	@./scripts/build-review-sdk.sh postman --skip-compile &
 	@./scripts/build-review-sdk.sh pythonv2 &
 	@./scripts/build-review-sdk.sh ruby --skip-compile &
+	@./scripts/build-review-sdk.sh rust &
 	@./scripts/build-review-sdk.sh typescriptv2 &
 	@./scripts/build-review-sdk.sh unity --skip-compile &
 	@./scripts/build-review-terraform.sh &

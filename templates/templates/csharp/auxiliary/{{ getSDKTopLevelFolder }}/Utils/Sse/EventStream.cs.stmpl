@@ -29,6 +29,10 @@ namespace {{getScopeNamespace "utils"}}.Sse
         private readonly StreamReader _reader;
         private readonly SseStreamParser _parser;
         private readonly bool _dataRequired;
+{{- if errorOnStreamEndBeforeSentinel }}
+        private const string EndedBeforeSentinelMessage = "The event stream ended before the end-of-stream sentinel was received.";
+        private readonly string? _sentinel;
+{{- end }}
         private bool _disposed = false;
         private bool _streamEnded = false;
 
@@ -53,6 +57,9 @@ namespace {{getScopeNamespace "utils"}}.Sse
             _reader = new StreamReader(stream, Encoding.UTF8, {{if isNetstandard2}}detectEncodingFromByteOrderMarks: true, bufferSize: 1024, {{end}}leaveOpen: leaveOpen);
             _parser = new SseStreamParser(sentinel);
             _dataRequired = dataRequired;
+{{- if errorOnStreamEndBeforeSentinel }}
+            _sentinel = sentinel;
+{{- end }}
         }
 
         /// <summary>
@@ -61,6 +68,9 @@ namespace {{getScopeNamespace "utils"}}.Sse
         /// </summary>
         {{if .Global.Config.EnableCancellationToken}}/// <param name="cancellationToken">Optional cancellation token to cancel the read operation.</param>
         {{end}}/// <returns>The next event data of type T, or null if the stream has ended.</returns>
+{{- if errorOnStreamEndBeforeSentinel }}
+        /// <exception cref="EndOfStreamException">The stream declares an end-of-stream sentinel and ended before receiving it.</exception>
+{{- end }}
         public async Task<T?> Next({{if .Global.Config.EnableCancellationToken}}CancellationToken? cancellationToken = null{{end}})
         {
             var (_, value) = await ReadNext({{if .Global.Config.EnableCancellationToken}}cancellationToken{{end}}).ConfigureAwait(false);
@@ -113,6 +123,17 @@ namespace {{getScopeNamespace "utils"}}.Sse
                 // If we reach here, the stream has ended
                 // Check if the parser has any remaining data to process
                 var finalEvent = _parser.Parse(null);
+{{- if errorOnStreamEndBeforeSentinel }}
+                if (_sentinel != null)
+                {
+                    _streamEnded = true;
+                    if (finalEvent != null && finalEvent.IsEndOfStream)
+                    {
+                        return (false, default(T));
+                    }
+                    throw new EndOfStreamException(EndedBeforeSentinelMessage);
+                }
+{{- end }}
                 if (finalEvent != null && !finalEvent.IsEndOfStream)
                 {
                     // Skip data-less final events when data is required
@@ -146,6 +167,25 @@ namespace {{getScopeNamespace "utils"}}.Sse
                 throw;
             }
         {{- end}}
+        {{- if errorOnStreamEndBeforeSentinel }}
+            catch (EndOfStreamException) when (_sentinel != null)
+            {
+                _streamEnded = true;
+                throw;
+            }
+        {{- if .Global.Config.EnableCancellationToken}}
+            catch (IOException ex) when (_sentinel != null && (cancellationToken?.IsCancellationRequested ?? false))
+            {
+                _streamEnded = true;
+                throw new OperationCanceledException("The operation was canceled.", ex, cancellationToken.GetValueOrDefault());
+            }
+        {{- end}}
+            catch (IOException ex) when (_sentinel != null)
+            {
+                _streamEnded = true;
+                throw new EndOfStreamException(EndedBeforeSentinelMessage, ex);
+            }
+        {{- end }}
             catch (Exception)
             {
                 _streamEnded = true;

@@ -9,7 +9,6 @@ namespace Openapi.Hooks
     using System.Threading.Tasks;
     using System.Text;
     using System.Web;
-    using Newtonsoft.Json;
     using Openapi.Models.Errors;
     using Openapi.Models.Shared;
     using Openapi.Utils;
@@ -99,12 +98,6 @@ namespace Openapi.Hooks
                 throw new Exception("validation failed");
             }
 
-            // Testing ResponseValidationException by passing a malformed json to ResponseBodyDeserializer
-            if (hookCtx.OperationID == "statusGetXSpeakeasyErrors" && (int)response.StatusCode == 418)
-            {
-                response.Content = new StringContent("{,}", Encoding.UTF8, "application/json");
-            }
-
             return response;
         }
 
@@ -129,6 +122,13 @@ namespace Openapi.Hooks
                     if (response != null && (int)response.StatusCode == 418)
                     {
                         return (new HttpResponseMessage(System.Net.HttpStatusCode.OK), null);
+                    }
+                    break;
+                case "statusGetXSpeakeasyErrors":
+                    // Testing ResponseValidationException by passing a malformed json to ResponseBodyDeserializer
+                    if (response != null && (int)response.StatusCode == 418)
+                    {
+                        response.Content = new StringContent("{,}", Encoding.UTF8, "application/json");
                     }
                     break;
             }

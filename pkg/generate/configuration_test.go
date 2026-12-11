@@ -52,7 +52,7 @@ func TestGetSupportedMCPTargetNames_Success(t *testing.T) {
 func TestGetSupportedSDKTargetNames_Success(t *testing.T) {
 	langs := generate.GetSupportedSDKTargetNames()
 
-	assert.Equal(t, []string{"cli", "csharp", "go", "java", "php", "postman", "python", "ruby", "typescript", "unity"}, langs)
+	assert.Equal(t, []string{"cli", "csharp", "go", "java", "php", "postman", "python", "ruby", "rust", "typescript", "unity"}, langs)
 }
 
 func TestGetSupportedMCPTargets_DEBUG_Success(t *testing.T) {
@@ -80,6 +80,7 @@ func TestGetSupportedSDKTargets_DEBUG_Success(t *testing.T) {
 	assert.Equal(t, []types.Target{
 		{Target: "cli", Template: "cli", Maturity: "Beta"},
 		{Target: "csharp", Template: "csharp", Maturity: "GA"},
+		{Target: "csharp", Template: "csharpv2", Maturity: "GA"},
 		{Target: "go", Template: "go", Maturity: "GA"},
 		{Target: "java", Template: "javav2", Maturity: "GA"},
 		{Target: "mockserver", Template: "mockserver", Maturity: "Alpha"},
@@ -87,6 +88,7 @@ func TestGetSupportedSDKTargets_DEBUG_Success(t *testing.T) {
 		{Target: "postman", Template: "postman", Maturity: "Alpha"},
 		{Target: "python", Template: "pythonv2", Maturity: "GA"},
 		{Target: "ruby", Template: "ruby", Maturity: "GA"},
+		{Target: "rust", Template: "rust", Maturity: "Alpha"},
 		{Target: "typescript", Template: "typescriptv2", Maturity: "GA"},
 		{Target: "unity", Template: "unity", Maturity: "Beta"},
 	}, targets)
@@ -105,6 +107,7 @@ func TestGetSupportedSDKTargets_Success(t *testing.T) {
 		{Target: "postman", Template: "postman", Maturity: "Alpha"},
 		{Target: "python", Template: "python", Maturity: "GA"},
 		{Target: "ruby", Template: "ruby", Maturity: "GA"},
+		{Target: "rust", Template: "rust", Maturity: "Alpha"},
 		{Target: "typescript", Template: "typescript", Maturity: "GA"},
 		{Target: "unity", Template: "unity", Maturity: "Beta"},
 	}, targets)
@@ -313,23 +316,58 @@ func readGenYAML(t *testing.T, outDir string) string {
 	return strings.ReplaceAll(string(data), "\r\n", "\n")
 }
 
-func TestCsharpSpreadAdditionalPropertiesDefault(t *testing.T) {
+func TestCsharpFixFlagsDefault(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
 		name     string
-		existing bool
-		expected bool
+		config   bool
+		lock     bool
+		fixFlags string
+		expected map[string]bool
 	}{
 		{
 			name:     "new SDK",
-			existing: false,
-			expected: true,
+			expected: map[string]bool{"spreadAdditionalProperties": true, "parseDecimalStringsInvariant": true, "skipAfterSuccessHookOnError": true, "errorOnStreamEndBeforeSentinel": true},
 		},
 		{
 			name:     "existing SDK without fixFlags",
-			existing: true,
-			expected: false,
+			config:   true,
+			lock:     true,
+			expected: map[string]bool{"spreadAdditionalProperties": false, "parseDecimalStringsInvariant": false, "skipAfterSuccessHookOnError": false, "errorOnStreamEndBeforeSentinel": false},
+		},
+		{
+			name:     "existing SDK with only spreadAdditionalProperties",
+			config:   true,
+			lock:     true,
+			fixFlags: "spreadAdditionalProperties: true",
+			expected: map[string]bool{"spreadAdditionalProperties": true, "parseDecimalStringsInvariant": false},
+		},
+		{
+			name:     "existing SDK with parseDecimalStringsInvariant true",
+			config:   true,
+			lock:     true,
+			fixFlags: "parseDecimalStringsInvariant: true",
+			expected: map[string]bool{"parseDecimalStringsInvariant": true},
+		},
+		{
+			name:     "existing SDK with parseDecimalStringsInvariant false",
+			config:   true,
+			lock:     true,
+			fixFlags: "parseDecimalStringsInvariant: false",
+			expected: map[string]bool{"parseDecimalStringsInvariant": false},
+		},
+		{
+			name:     "new SDK with parseDecimalStringsInvariant true",
+			config:   true,
+			fixFlags: "parseDecimalStringsInvariant: true",
+			expected: map[string]bool{"parseDecimalStringsInvariant": true},
+		},
+		{
+			name:     "new SDK with parseDecimalStringsInvariant false",
+			config:   true,
+			fixFlags: "parseDecimalStringsInvariant: false",
+			expected: map[string]bool{"parseDecimalStringsInvariant": false},
 		},
 	}
 
@@ -338,15 +376,33 @@ func TestCsharpSpreadAdditionalPropertiesDefault(t *testing.T) {
 			t.Parallel()
 
 			outDir := t.TempDir()
-			require.NoError(t, os.MkdirAll(filepath.Join(outDir, ".speakeasy"), 0o755))
-			if tc.existing {
+			speakeasyDir := filepath.Join(outDir, ".speakeasy")
+			require.NoError(t, os.MkdirAll(speakeasyDir, 0o755))
+			if tc.config {
 				writeGenConfigWithTestsDisabled(t, outDir, "csharp")
+				if tc.fixFlags != "" {
+					genYAML := filepath.Join(speakeasyDir, "gen.yaml")
+					data, err := os.ReadFile(genYAML)
+					require.NoError(t, err)
+					data = append(data, []byte("  fixFlags:\n    "+tc.fixFlags+"\n")...)
+					require.NoError(t, os.WriteFile(genYAML, data, 0o644))
+				}
+				if !tc.lock {
+					require.NoError(t, os.Remove(filepath.Join(speakeasyDir, "gen.lock")))
+				}
 			}
 
 			cfg := loadGenConfigForTarget(t, outDir, "csharp")
 			fixFlags, ok := cfg.Config.Languages["csharp"].Cfg["fixFlags"].(map[string]any)
 			require.True(t, ok, "csharp fixFlags missing from loaded config")
-			assert.Equal(t, tc.expected, fixFlags["spreadAdditionalProperties"])
+			// A fixFlags map in gen.yaml replaces the defaults; templates read an absent flag as false.
+			for flag, expected := range tc.expected {
+				value, present := fixFlags[flag]
+				if tc.fixFlags == "" {
+					require.True(t, present, flag)
+				}
+				assert.Equal(t, expected, value == true, flag)
+			}
 		})
 	}
 }

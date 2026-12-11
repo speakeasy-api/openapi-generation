@@ -1,0 +1,62 @@
+{{- /*
+  Factory must live in user source (not source-generator output) so STJ's
+  own source generator can resolve it from the [JsonConverter] attribute
+  and bake it into JsonTypeInfo<Union>.Converter at compile time
+  (SYSLIB1220 otherwise).
+*/ -}}
+{{- $type := .Local.Type -}}
+{{- $className := sanitizeClassName $type.Name -}}
+{{- $classRef := modelTypeReference $className .Local.OutputLocation -}}
+{{- $discriminator := $type.Discriminator -}}
+{{- $nullable := isNullableUnion $type -}}
+{{- $suppressDeprecated := typeReferencesDeprecated $type -}}
+{{- $unknownMember := "" -}}
+{{- if $type.IsUnionOpen}}
+  {{- $unknownMember = openUnionUnknownMemberName $type}}
+{{- end -}}
+{{- if $suppressDeprecated}}{{"\n"}}#pragma warning disable 0618{{end}}
+
+    public sealed class {{$className}}ConverterFactory : global::System.Text.Json.Serialization.JsonConverterFactory
+    {
+        public override bool CanConvert(global::System.Type typeToConvert) => typeToConvert == typeof({{$classRef}});
+
+        public override global::System.Text.Json.Serialization.JsonConverter CreateConverter(global::System.Type typeToConvert, global::System.Text.Json.JsonSerializerOptions options)
+        {
+{{- if schemaValidationLenient}}
+            options = global::{{getJsonContextNamespace ""}}.LenientModelReader.StrictOptionsFor(options);
+{{- end}}
+  {{- if and $unknownMember (not $nullable)}}
+            global::{{getModelNamespace ""}}.UnionScoring.RegisterNullAsUnknown(typeof({{$classRef}}));
+  {{- end}}
+  {{- if $discriminator}}
+            global::{{getModelNamespace ""}}.UnionScoring.RegisterDiscriminator(typeof({{$classRef}}), {{sanitizeEnumValue $discriminator.TypePropertyName "string"}}, new (string, global::System.Type)[] {
+              {{- range $v := getUnionVariants $type}}
+                {{- range $v.DiscriminatorValues}}
+                ({{sanitizeEnumValue . "string"}}, typeof({{$v.CsType}})),
+                {{- end}}
+              {{- end}} }, SelectMember);
+  {{- else}}
+            global::{{getModelNamespace ""}}.UnionScoring.RegisterUnion(typeof({{$classRef}}), SelectMember);
+  {{- end}}
+            options = global::{{getJsonContextNamespace ""}}.JsonOptions.UnionMemberOptions(options
+              {{- range getUnionVariants $type}}, typeof({{.CsType}}){{end}});
+            return new {{$classRef}}Converter(
+              {{- range $i, $v := getUnionVariants $type}}
+                {{- if $i}},{{end}}
+                {{$v.TypeInfo}}
+              {{- end}});
+        }
+
+        private static global::{{getModelNamespace ""}}.UnionMember SelectMember(object value)
+        {
+            var unionValue = ({{$classRef}})value;
+          {{- range getUnionVariants $type}}
+            if (unionValue.{{.FieldName}} != null)
+            {
+                return new global::{{getModelNamespace ""}}.UnionMember(typeof({{.CsType}}), unionValue.{{.FieldName}});
+            }
+          {{- end}}
+            return default;
+        }
+    }
+{{- if $suppressDeprecated}}{{"\n"}}#pragma warning restore 0618{{end}}

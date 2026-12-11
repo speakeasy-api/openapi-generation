@@ -2,20 +2,23 @@
 #nullable enable
 namespace {{getScopeNamespace "utils"}}.Retries
 {
-    using System;
-    using System.Net.Http;
-    using System.Collections.Generic;
-    using System.Runtime.ExceptionServices;
-    using System.Threading;
-    using System.Threading.Tasks;
+    using {{systemNamespace}};
+    using {{systemNamespace "Net.Http"}};
+    using {{systemNamespace "Collections.Generic"}};
+    using {{systemNamespace "Runtime.ExceptionServices"}};
+    using {{systemNamespace "Threading"}};
+    using {{systemNamespace "Threading.Tasks"}};
     {{- $errors := getScopeNamespace "errors" }}
-    {{if $errors}}using {{$errors}};{{end}}
+    {{if and $errors (not isCsharpV2)}}using {{$errors}};{{end}}
 
     /// <summary>
     /// Handles retry logic for HTTP requests with configurable backoff strategies.
     /// </summary>
-    public class Retries
+    {{if isCsharpV2}}internal{{else}}public{{end}} class Retries
     {
+        private static readonly Random jitterRandom = new Random();
+        private static readonly object jitterLock = new object();
+
         private Func<int, Task<HttpResponseMessage>> action;
         private RetryConfig retryConfig;
         private List<string> statusCodes;
@@ -73,13 +76,13 @@ namespace {{getScopeNamespace "utils"}}.Retries
         {
             switch(retryConfig.Strategy) {
                 case RetryConfig.RetryStrategy.BACKOFF:
-                    return await retryWithBackoff(retryConfig.RetryConnectionErrors);
+                    return await retryWithBackoff(retryConfig.RetryConnectionErrors){{configureAwait}};
 
                 case RetryConfig.RetryStrategy.ATTEMPT_COUNT_BACKOFF:
-                    return await retryWithAttemptCountBackoff(retryConfig.RetryConnectionErrors);
+                    return await retryWithAttemptCountBackoff(retryConfig.RetryConnectionErrors){{configureAwait}};
 
                 case RetryConfig.RetryStrategy.NONE:
-                    return await action(0);
+                    return await action(0){{configureAwait}};
 
                 default:
                     throw new ArgumentException("Invalid retry strategy");
@@ -90,7 +93,7 @@ namespace {{getScopeNamespace "utils"}}.Retries
         {
             try
             {
-                var response = await action(attempt);
+                var response = await action(attempt){{configureAwait}};
 
                 bool shouldRetry = false;
                 foreach (var statusCode in statusCodes)
@@ -135,12 +138,20 @@ namespace {{getScopeNamespace "utils"}}.Retries
             }
         }
 
+        private static double NextJitter()
+        {
+            lock (jitterLock)
+            {
+                return jitterRandom.NextDouble();
+            }
+        }
+
         private static long RetryAfterMs(HttpResponseMessage response)
         {
             if (response.Headers.TryGetValues("retry-after-ms", out var retryAfterMillisecondsValues))
             {
-                var retryAfterMilliseconds = System.Linq.Enumerable.FirstOrDefault(retryAfterMillisecondsValues);
-                if (!string.IsNullOrEmpty(retryAfterMilliseconds) && long.TryParse(retryAfterMilliseconds, out var milliseconds) && milliseconds >= 0)
+                var retryAfterMilliseconds = {{systemNamespace "Linq"}}.Enumerable.FirstOrDefault(retryAfterMillisecondsValues);
+                if (!string.IsNullOrEmpty(retryAfterMilliseconds) && long.TryParse(retryAfterMilliseconds, {{if isCsharpV2}}global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, {{end}}out var milliseconds) && milliseconds >= 0)
                 {
                     return Math.Min(milliseconds, int.MaxValue);
                 }
@@ -148,14 +159,14 @@ namespace {{getScopeNamespace "utils"}}.Retries
 
             if (response.Headers.TryGetValues("Retry-After", out var values))
             {
-                var retryAfter = System.Linq.Enumerable.FirstOrDefault(values);
+                var retryAfter = {{systemNamespace "Linq"}}.Enumerable.FirstOrDefault(values);
                 if (!string.IsNullOrEmpty(retryAfter))
                 {
-                    if (long.TryParse(retryAfter, out var seconds) && seconds >= 0)
+                    if (long.TryParse(retryAfter, {{if isCsharpV2}}global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, {{end}}out var seconds) && seconds >= 0)
                     {
                         return Math.Min(seconds, int.MaxValue / 1000L) * 1000;
                     }
-                    if (DateTimeOffset.TryParse(retryAfter, out var retryDate))
+                    if (DateTimeOffset.TryParse(retryAfter, {{if isCsharpV2}}global::System.Globalization.CultureInfo.InvariantCulture, global::System.Globalization.DateTimeStyles.AllowWhiteSpaces | global::System.Globalization.DateTimeStyles.AssumeUniversal, {{end}}out var retryDate))
                     {
                         var deltaMs = (long)(retryDate - DateTimeOffset.UtcNow).TotalMilliseconds;
                         return deltaMs > 0 ? deltaMs : 0;
@@ -179,7 +190,7 @@ namespace {{getScopeNamespace "utils"}}.Retries
             {
                 try
                 {
-                    return await GetResponseAsync(retryConnectionErrors, numAttempts);
+                    return await GetResponseAsync(retryConnectionErrors, numAttempts){{configureAwait}};
                 }
                 catch (PermanentException ex)
                 {
@@ -195,6 +206,9 @@ namespace {{getScopeNamespace "utils"}}.Retries
                         {
                             return ex.Response;
                         }
+{{- if isCsharpV2}}
+                        ExceptionDispatchInfo.Capture(ex.InnerException!).Throw();
+{{- end}}
                         throw;
                     }
 
@@ -204,12 +218,14 @@ namespace {{getScopeNamespace "utils"}}.Retries
                     {
                         var computed = backoff.InitialIntervalMs * Math.Pow(backoff.BaseFactor, numAttempts);
                         var jitterMs = backoff.JitterFactor * computed;
-                        computed = computed - jitterMs + new Random().NextDouble() * (2 * jitterMs + 1);
+                        computed = computed - jitterMs + NextJitter() * (2 * jitterMs + 1);
                         computed = Math.Min(computed, backoff.MaxIntervalMs);
                         intervalMs = (long)computed;
                     }
 
-                    await Task.Delay((int)Math.Min(Math.Min(intervalMs, backoff.MaxIntervalMs), int.MaxValue), cancellationToken);
+                    ex.Response?.Dispose();
+
+                    await Task.Delay((int)Math.Min(Math.Min(intervalMs, backoff.MaxIntervalMs), int.MaxValue), cancellationToken){{configureAwait}};
                     numAttempts += 1;
                 }
                 catch (Exception)
@@ -233,7 +249,7 @@ namespace {{getScopeNamespace "utils"}}.Retries
             {
                 try
                 {
-                    return await GetResponseAsync(retryConnectionErrors, numAttempts);
+                    return await GetResponseAsync(retryConnectionErrors, numAttempts){{configureAwait}};
                 }
                 catch (PermanentException ex)
                 {
@@ -248,6 +264,9 @@ namespace {{getScopeNamespace "utils"}}.Retries
                         {
                             return ex.Response;
                         }
+{{- if isCsharpV2}}
+                        ExceptionDispatchInfo.Capture(ex.InnerException!).Throw();
+{{- end}}
                         throw;
                     }
 
@@ -257,12 +276,14 @@ namespace {{getScopeNamespace "utils"}}.Retries
                     {
                         var computed = backoff.InitialIntervalMs * Math.Pow(backoff.BaseFactor, numAttempts);
                         var jitterMs = backoff.JitterFactor * computed;
-                        computed = computed - new Random().NextDouble() * jitterMs;
+                        computed = computed - NextJitter() * jitterMs;
                         computed = Math.Min(computed, backoff.MaxIntervalMs);
                         intervalMs = (long)computed;
                     }
 
-                    await Task.Delay((int)Math.Min(Math.Min(intervalMs, backoff.MaxIntervalMs), int.MaxValue), cancellationToken);
+                    ex.Response?.Dispose();
+
+                    await Task.Delay((int)Math.Min(Math.Min(intervalMs, backoff.MaxIntervalMs), int.MaxValue), cancellationToken){{configureAwait}};
                     numAttempts += 1;
                 }
                 catch (Exception)
@@ -277,20 +298,23 @@ namespace {{getScopeNamespace "utils"}}.Retries
 #nullable enable
 namespace {{getScopeNamespace "utils"}}.Retries
 {
-    using System;
-    using System.Net.Http;
-    using System.Collections.Generic;
-    using System.Runtime.ExceptionServices;
-    using System.Threading;
-    using System.Threading.Tasks;
+    using {{systemNamespace}};
+    using {{systemNamespace "Net.Http"}};
+    using {{systemNamespace "Collections.Generic"}};
+    using {{systemNamespace "Runtime.ExceptionServices"}};
+    using {{systemNamespace "Threading"}};
+    using {{systemNamespace "Threading.Tasks"}};
     {{- $errors := getScopeNamespace "errors" }}
-    {{if $errors}}using {{$errors}};{{end}}
+    {{if and $errors (not isCsharpV2)}}using {{$errors}};{{end}}
 
     /// <summary>
     /// Handles retry logic for HTTP requests with configurable backoff strategies.
     /// </summary>
-    public class Retries
+    {{if isCsharpV2}}internal{{else}}public{{end}} class Retries
     {
+        private static readonly Random jitterRandom = new Random();
+        private static readonly object jitterLock = new object();
+
         private Func<Task<HttpResponseMessage>> action;
         private RetryConfig retryConfig;
         private List<string> statusCodes;
@@ -348,10 +372,10 @@ namespace {{getScopeNamespace "utils"}}.Retries
         {
             switch(retryConfig.Strategy) {
                 case RetryConfig.RetryStrategy.BACKOFF:
-                    return await retryWithBackoff(retryConfig.RetryConnectionErrors);
+                    return await retryWithBackoff(retryConfig.RetryConnectionErrors){{configureAwait}};
 
                 case RetryConfig.RetryStrategy.NONE:
-                    return await action();
+                    return await action(){{configureAwait}};
 
                 default:
                     throw new ArgumentException("Invalid retry strategy");
@@ -362,7 +386,7 @@ namespace {{getScopeNamespace "utils"}}.Retries
         {
             try
             {
-                var response = await action();
+                var response = await action(){{configureAwait}};
 
                 foreach (var statusCode in statusCodes)
                 {
@@ -401,12 +425,20 @@ namespace {{getScopeNamespace "utils"}}.Retries
             }
         }
 
+        private static double NextJitter()
+        {
+            lock (jitterLock)
+            {
+                return jitterRandom.NextDouble();
+            }
+        }
+
         private static long RetryAfterMs(HttpResponseMessage response)
         {
             if (response.Headers.TryGetValues("retry-after-ms", out var retryAfterMillisecondsValues))
             {
-                var retryAfterMilliseconds = System.Linq.Enumerable.FirstOrDefault(retryAfterMillisecondsValues);
-                if (!string.IsNullOrEmpty(retryAfterMilliseconds) && long.TryParse(retryAfterMilliseconds, out var milliseconds) && milliseconds >= 0)
+                var retryAfterMilliseconds = {{systemNamespace "Linq"}}.Enumerable.FirstOrDefault(retryAfterMillisecondsValues);
+                if (!string.IsNullOrEmpty(retryAfterMilliseconds) && long.TryParse(retryAfterMilliseconds, {{if isCsharpV2}}global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, {{end}}out var milliseconds) && milliseconds >= 0)
                 {
                     return Math.Min(milliseconds, int.MaxValue);
                 }
@@ -414,14 +446,14 @@ namespace {{getScopeNamespace "utils"}}.Retries
 
             if (response.Headers.TryGetValues("Retry-After", out var values))
             {
-                var retryAfter = System.Linq.Enumerable.FirstOrDefault(values);
+                var retryAfter = {{systemNamespace "Linq"}}.Enumerable.FirstOrDefault(values);
                 if (!string.IsNullOrEmpty(retryAfter))
                 {
-                    if (long.TryParse(retryAfter, out var seconds) && seconds >= 0)
+                    if (long.TryParse(retryAfter, {{if isCsharpV2}}global::System.Globalization.NumberStyles.Integer, global::System.Globalization.CultureInfo.InvariantCulture, {{end}}out var seconds) && seconds >= 0)
                     {
                         return Math.Min(seconds, int.MaxValue / 1000L) * 1000;
                     }
-                    if (DateTimeOffset.TryParse(retryAfter, out var retryDate))
+                    if (DateTimeOffset.TryParse(retryAfter, {{if isCsharpV2}}global::System.Globalization.CultureInfo.InvariantCulture, global::System.Globalization.DateTimeStyles.AllowWhiteSpaces | global::System.Globalization.DateTimeStyles.AssumeUniversal, {{end}}out var retryDate))
                     {
                         var deltaMs = (long)(retryDate - DateTimeOffset.UtcNow).TotalMilliseconds;
                         return deltaMs > 0 ? deltaMs : 0;
@@ -445,7 +477,7 @@ namespace {{getScopeNamespace "utils"}}.Retries
             {
                 try
                 {
-                    return await GetResponseAsync(retryConnectionErrors);
+                    return await GetResponseAsync(retryConnectionErrors){{configureAwait}};
                 }
                 catch (PermanentException ex)
                 {
@@ -461,6 +493,9 @@ namespace {{getScopeNamespace "utils"}}.Retries
                         {
                             return ex.Response;
                         }
+{{- if isCsharpV2}}
+                        ExceptionDispatchInfo.Capture(ex.InnerException!).Throw();
+{{- end}}
                         throw;
                     }
 
@@ -470,12 +505,14 @@ namespace {{getScopeNamespace "utils"}}.Retries
                     {
                         var computed = backoff.InitialIntervalMs * Math.Pow(backoff.BaseFactor, numAttempts);
                         var jitterMs = backoff.JitterFactor * computed;
-                        computed = computed - jitterMs + new Random().NextDouble() * (2 * jitterMs + 1);
+                        computed = computed - jitterMs + NextJitter() * (2 * jitterMs + 1);
                         computed = Math.Min(computed, backoff.MaxIntervalMs);
                         intervalMs = (long)computed;
                     }
 
-                    await Task.Delay((int)Math.Min(Math.Min(intervalMs, backoff.MaxIntervalMs), int.MaxValue), cancellationToken);
+                    ex.Response?.Dispose();
+
+                    await Task.Delay((int)Math.Min(Math.Min(intervalMs, backoff.MaxIntervalMs), int.MaxValue), cancellationToken){{configureAwait}};
                     numAttempts += 1;
                 }
                 catch (Exception)

@@ -837,7 +837,6 @@ module OpenApiSDK
 
       assert_instance_of(OpenApiSDK::SDK, @sdk)
 
-      available = 20
       responses = @sdk.pagination.pagination_limit_offset_optional_page_params
 
       count = 0
@@ -848,7 +847,7 @@ module OpenApiSDK
           assert(response.http_meta.response)
           assert_equal(200, response.http_meta.response.status)
           assert(response.res)
-          assert_equal(available, response.res.result_array.size)
+          assert_equal((0...20).to_a, response.res.result_array)
         elsif count == 1
           assert(response)
           assert(response.http_meta)
@@ -856,14 +855,13 @@ module OpenApiSDK
           assert_equal(200, response.http_meta.response.status)
           assert(response.res)
           assert_empty(response.res.result_array)
-        elsif count == 2
-          assert_nil(response)
         else
           flunk("Unexpected response")
         end
 
         count += 1
       end
+      assert_equal(2, count)
     end
 
     def test_pagination_limit_offset_offset_body

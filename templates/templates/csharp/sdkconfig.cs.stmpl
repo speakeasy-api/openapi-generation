@@ -9,7 +9,7 @@ namespace {{ getSDKNamespace }}
     /// <summary>
     /// Main configuration for the SDK.
     /// </summary>
-    public struct SDKConfig
+    public {{if isCsharpV2}}sealed class{{else}}struct{{end}} SDKConfig
     {
 
     {{- if $serverMap }}
@@ -41,6 +41,84 @@ namespace {{ getSDKNamespace }}
           {{- end}}
         };
     {{- end}}
+    {{- if isCsharpV2}}
+
+        /// <summary>
+        /// The HTTP client that sends the SDK's requests.
+        /// </summary>
+        public I{{$defaultHttpClient}} Client { get; set; }
+
+        /// <summary>
+        /// The server URL to use instead of the configured servers, when not empty.
+        /// </summary>
+        public string ServerUrl { get; set; }
+        {{- if $serverMap}}
+
+        /// <summary>
+        /// The server to use when <see cref="ServerUrl"/> is empty; null selects the default server.
+        /// </summary>
+        public Server? ServerName { get; set; }
+        {{- else if .Local.Servers}}
+
+        /// <summary>
+        /// The index in <see cref="ServerList"/> of the server to use when <see cref="ServerUrl"/> is empty.
+        /// </summary>
+        public int ServerIndex { get; set; }
+        {{- end}}
+        {{- if $serverVariables}}
+
+        /// <summary>
+        /// The values of the server URL variables.
+        /// </summary>
+        {{- if $serverMap}}
+        public Dictionary<Server, Dictionary<string, string>> ServerVariables { get; set; }
+        {{- else}}
+        public List<Dictionary<string, string>> ServerVariables { get; set; }
+        {{- end}}{{end}}
+
+        {{- if .Local.Globals }}
+        {{- range .Local.Globals.Fields }}
+
+        /// <summary>
+        /// The {{ sanitizeSDKConfigFieldName .Name }} global parameter.
+        /// </summary>
+        public {{ sanitizeSDKConfigFieldType .Type }} {{ sanitizeSDKConfigFieldName .Name }} { get; set; }
+        {{- end }}
+        {{- end }}
+
+        /// <summary>
+        /// The User-Agent header value sent with each request.
+        /// </summary>
+        public string UserAgent { get; set; }
+        {{- if $sdkSecurity }}
+
+        /// <summary>
+        /// Provides the security credentials for each request.
+        /// </summary>
+        public Func<{{$sdkSecurity}}>? SecuritySource { get; set; }
+        {{- end }}
+
+        /// <summary>
+        /// The hooks called during SDK initialization and around each request.
+        /// </summary>
+        public SDKHooks Hooks { get; set; }
+
+        /// <summary>
+        /// The retry configuration for operations called without one.
+        /// </summary>
+        public RetryConfig? RetryConfig { get; set; }
+
+        /// <summary>
+        /// The deadline of each attempt of operations called without a timeout, covering the request and the reading
+        /// of its response (the whole stream for server-sent events).
+        /// </summary>
+        /// <remarks>
+        /// Null uses the API's default for each operation, if any; <see cref="{{systemNamespace "Threading"}}.Timeout.InfiniteTimeSpan"/>
+        /// disables it. Other values must be greater than zero and at most <see cref="int.MaxValue"/> milliseconds,
+        /// checked when the SDK is built.
+        /// </remarks>
+        public global::System.TimeSpan? Timeout { get; set; }
+    {{- else}}
 
         public I{{$defaultHttpClient}} Client;
         public string ServerUrl;
@@ -67,13 +145,18 @@ namespace {{ getSDKNamespace }}
         {{- end }}
         public SDKHooks Hooks;
         public RetryConfig? RetryConfig;
+    {{- end}}
 
         /// <summary>
-        /// Initializes a new instance of the SDKConfig struct with default values.
+        /// Initializes a new instance of the SDKConfig {{if isCsharpV2}}class{{else}}struct{{end}} with default values.
         /// </summary>
-        public SDKConfig(I{{$defaultHttpClient}}? client = null)
+        public SDKConfig(I{{$defaultHttpClient}}? client = null) : this(client, createDefaultClient: true)
         {
-            Client = client ?? new {{$defaultHttpClient}}();
+        }
+
+        internal SDKConfig(I{{$defaultHttpClient}}? client, bool createDefaultClient)
+        {
+            Client = client ?? (createDefaultClient ? new {{$defaultHttpClient}}() : null!);
             ServerUrl = "";
             {{- if $serverMap}}
             ServerName = null;
@@ -109,7 +192,7 @@ namespace {{ getSDKNamespace }}
           {{- end}}
             {{- if .Local.Globals }}
             {{- range .Local.Globals.Fields }}
-            {{ sanitizeFieldName .Name }} = null;
+            {{ sanitizeSDKConfigFieldName .Name }} = null;
             {{- end }}{{end}}
             UserAgent = "speakeasy-sdk/csharp {{.Global.Config.SDKVersion}} {{.Global.Config.GenVersion}}{{if ne .Global.Config.DocVersion ""}} {{.Global.Config.DocVersion}}{{end}} {{getPackageId}}";
             {{- if $sdkSecurity }}
@@ -131,11 +214,20 @@ namespace {{ getSDKNamespace }}
         public string GetTemplatedServerUrl()
         {
         {{- if .Local.Servers}}
-            if (!String.IsNullOrEmpty(this.ServerUrl))
+            if (!{{systemType "String"}}.IsNullOrEmpty(this.ServerUrl))
             {
                 return Utilities.TemplateUrl(Utilities.RemoveSuffix(this.ServerUrl, "/"), new Dictionary<string, string>());
             }
           {{- if $serverMap}}
+            {{- $serverName := "this.ServerName.Value"}}
+            {{- if isCsharpV2}}
+            {{- $serverName = "serverName"}}
+            var serverName = this.ServerName ?? SDKConfig.Server.{{ sanitizeClassName .Local.Servers.Default false }};
+            if (!SDKConfig.ServerMap.ContainsKey(serverName))
+            {
+                throw new global::System.Exception($"Invalid server \"{serverName}\"");
+            }
+            {{- else}}
             if (this.ServerName is null)
             {
                 this.ServerName = SDKConfig.Server.{{ sanitizeClassName .Local.Servers.Default false }};
@@ -144,17 +236,18 @@ namespace {{ getSDKNamespace }}
             {
                 throw new Exception($"Invalid server \"{this.ServerName.Value}\"");
             }
+            {{- end}}
 
             Dictionary<string, string> serverDefault = new Dictionary<string, string>();
             {{- if $serverVariables}}
 
-            if (this.ServerVariables.ContainsKey(this.ServerName.Value))
+            if (this.ServerVariables.ContainsKey({{$serverName}}))
             {
-                serverDefault = this.ServerVariables[this.ServerName.Value];
+                serverDefault = this.ServerVariables[{{$serverName}}];
             }
             {{- end}}
 
-            return Utilities.TemplateUrl(SDKConfig.ServerMap[this.ServerName.Value], serverDefault);
+            return Utilities.TemplateUrl(SDKConfig.ServerMap[{{$serverName}}], serverDefault);
           {{- else if .Local.Servers}}
             return Utilities.TemplateUrl(SDKConfig.ServerList[this.ServerIndex], {{if $serverVariables}}this.ServerVariables[this.ServerIndex]{{else}}new Dictionary<string, string>(){{end}});
           {{- end}}
@@ -162,5 +255,141 @@ namespace {{ getSDKNamespace }}
             return Utilities.TemplateUrl(Utilities.RemoveSuffix(this.ServerUrl, "/"), new Dictionary<string, string>());
         {{- end}}
         }
+        {{- if isCsharpV2}}
+
+        internal SDKConfig Clone()
+        {
+            var copy = (SDKConfig)MemberwiseClone();
+            {{- if $serverVariables}}
+            {{- if $serverMap}}
+            copy.ServerVariables = this.ServerVariables.ToDictionary(entry => entry.Key, entry => new Dictionary<string, string>(entry.Value));
+            {{- else}}
+            copy.ServerVariables = this.ServerVariables.Select(variables => new Dictionary<string, string>(variables)).ToList();
+            {{- end}}
+            {{- end}}
+            return copy;
+        }
+        {{- end}}
     }
+    {{- if isCsharpV2}}
+
+    /// <summary>
+    /// The read-only configuration of a constructed SDK, copied from the <see cref="SDKConfig"/> it was built with.
+    /// </summary>
+    public sealed class SDKConfiguration
+    {
+        private readonly SDKConfig _config;
+
+        /// <summary>
+        /// The HTTP client that sends the SDK's requests.
+        /// </summary>
+        public I{{$defaultHttpClient}} Client => _config.Client;
+
+        /// <summary>
+        /// The server URL used instead of the configured servers, when not empty.
+        /// </summary>
+        public string ServerUrl => _config.ServerUrl;
+        {{- if $serverMap}}
+
+        /// <summary>
+        /// The server used when <see cref="ServerUrl"/> is empty; null selects the default server.
+        /// </summary>
+        public SDKConfig.Server? ServerName => _config.ServerName;
+        {{- else if .Local.Servers}}
+
+        /// <summary>
+        /// The index in <see cref="SDKConfig.ServerList"/> of the server used when <see cref="ServerUrl"/> is empty.
+        /// </summary>
+        public int ServerIndex => _config.ServerIndex;
+        {{- end}}
+        {{- if $serverVariables}}
+
+        /// <summary>
+        /// The values of the server URL variables.
+        /// </summary>
+        {{- if $serverMap}}
+        public IReadOnlyDictionary<SDKConfig.Server, IReadOnlyDictionary<string, string>> ServerVariables { get; }
+        {{- else}}
+        public IReadOnlyList<IReadOnlyDictionary<string, string>> ServerVariables { get; }
+        {{- end}}{{end}}
+
+        {{- if .Local.Globals }}
+        {{- range .Local.Globals.Fields }}
+
+        /// <summary>
+        /// The {{ sanitizeSDKConfigFieldName .Name }} global parameter.
+        /// </summary>
+        public {{ sanitizeSDKConfigFieldType .Type }} {{ sanitizeSDKConfigFieldName .Name }} => _config.{{ sanitizeSDKConfigFieldName .Name }};
+        {{- end }}
+        {{- end }}
+
+        /// <summary>
+        /// The User-Agent header value sent with each request.
+        /// </summary>
+        public string UserAgent => _config.UserAgent;
+        {{- if $sdkSecurity }}
+
+        /// <summary>
+        /// Provides the security credentials for each request.
+        /// </summary>
+        public Func<{{$sdkSecurity}}>? SecuritySource => _config.SecuritySource;
+        {{- end }}
+
+        /// <summary>
+        /// The hooks called around each request. Hooks registered here apply to the SDK.
+        /// </summary>
+        public SDKHooks Hooks => _config.Hooks;
+
+        /// <summary>
+        /// The retry configuration for operations called without one.
+        /// </summary>
+        public RetryConfig? RetryConfig => _config.RetryConfig;
+
+        /// <summary>
+        /// The deadline of each attempt of operations called without a timeout.
+        /// </summary>
+        public global::System.TimeSpan? Timeout => _config.Timeout;
+
+        internal SDKConfiguration(SDKConfig config)
+        {
+            _config = config.Clone();
+            {{- if $serverVariables}}
+            {{- if $serverMap}}
+            ServerVariables = new {{systemNamespace "Collections.ObjectModel"}}.ReadOnlyDictionary<SDKConfig.Server, IReadOnlyDictionary<string, string>>(
+                _config.ServerVariables.ToDictionary(entry => entry.Key, entry => ReadOnly(entry.Value)));
+            {{- else}}
+            ServerVariables = _config.ServerVariables.Select(ReadOnly).ToList().AsReadOnly();
+            {{- end}}
+
+            static IReadOnlyDictionary<string, string> ReadOnly(Dictionary<string, string> variables) =>
+                new {{systemNamespace "Collections.ObjectModel"}}.ReadOnlyDictionary<string, string>(variables);
+            {{- end}}
+        }
+
+        internal static SDKConfiguration Create(SDKConfig config)
+        {
+            if (config == null)
+            {
+                throw new {{systemType "ArgumentNullException"}}(nameof(config));
+            }
+
+            var initialized = config.Clone();
+            {{- if .Global.Config.SDKHooksConfigAccess}}
+            initialized = initialized.Hooks.SDKInit(initialized);
+            {{- else}}
+            string preHooksUrl = initialized.GetTemplatedServerUrl();
+            var (postHooksUrl, postHooksClient) = initialized.Hooks.SDKInit(preHooksUrl, initialized.Client);
+            if (preHooksUrl != postHooksUrl)
+            {
+                initialized.ServerUrl = postHooksUrl;
+            }
+            initialized.Client = postHooksClient;
+            {{- end}}
+            global::{{getScopeNamespace "utils" true}}.RequestTimeout.Validate(initialized.Timeout, nameof(SDKConfig.Timeout));
+            return new SDKConfiguration(initialized);
+        }
+
+        public string GetTemplatedServerUrl() => _config.GetTemplatedServerUrl();
+    }
+    {{- end}}
 }

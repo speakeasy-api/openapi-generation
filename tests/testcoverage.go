@@ -76,6 +76,9 @@ func loadTestRecords(lang string) (map[string]bool, error) {
 	case "csharp":
 		files, _ := filepath.Glob("./testSDKs/sdk-csharp-*/Tests/bin/Debug/net*.0/test-csharp-record.txt")
 		recordPaths = append(recordPaths, files...)
+	case "csharpv2":
+		files, _ := filepath.Glob("./testSDKs/sdk-csharpv2-*/Tests/bin/Debug/net*.0/test-csharp-record.txt")
+		recordPaths = append(recordPaths, files...)
 	case "cli":
 		files, _ := filepath.Glob("./testSDKs/sdk-cli-*/tests/test-cli-record.txt")
 		recordPaths = append(recordPaths, files...)
@@ -99,6 +102,11 @@ func loadTestRecords(lang string) (map[string]bool, error) {
 		recordPaths = append(recordPaths, files...)
 	case "ruby":
 		files, _ := filepath.Glob("./testSDKs/sdk-ruby-*/test-ruby-record.txt")
+		recordPaths = append(recordPaths, files...)
+	case "rust":
+		files, _ := filepath.Glob("./testSDKs/sdk-rust-*/test-rust-record.txt")
+		recordPaths = append(recordPaths, files...)
+		files, _ = filepath.Glob("./testSDKs/test-rust-record.txt")
 		recordPaths = append(recordPaths, files...)
 	case "typescriptv2":
 		files, _ := filepath.Glob("./testSDKs/sdk-typescriptv2-*/test-typescript-record.txt")

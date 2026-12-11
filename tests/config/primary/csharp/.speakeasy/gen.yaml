@@ -9,6 +9,7 @@ generation:
     securityFeb2025: true
     nameOverrideFeb2026: true
     openSingleValueEnumsOct2026: true
+    binaryContentMediaTypeDec2026: true
   auth:
     oAuth2ClientCredentialsEnabled: true
   tests:
@@ -18,6 +19,9 @@ generation:
 csharp:
   fixFlags:
     spreadAdditionalProperties: true
+    parseDecimalStringsInvariant: true
+    skipAfterSuccessHookOnError: true
+    errorOnStreamEndBeforeSentinel: true
   additionalDependencies:
     - package: FluentAssertions
       version: 6.12.0

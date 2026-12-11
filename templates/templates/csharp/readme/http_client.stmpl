@@ -1,3 +1,195 @@
+{{- if isCsharpV2}}
+{{- $sdkName := sanitizeSDKName .Global.AST.MainSDK.Type.Name}}
+{{- $client := getDefaultHttpClient}}
+{{- $tokenParam := ""}}
+{{- $tokenArg := ""}}
+{{- if .Global.Config.EnableCancellationToken}}
+  {{- $tokenParam = ", CancellationToken cancellationToken = default"}}
+  {{- $tokenArg = ", cancellationToken"}}
+{{- end}}
+{{- $usings := print "using " getSDKNamespace ";\nusing " (getScopeNamespace "utils") ";\nusing System;\nusing System.Net.Http;\n"}}
+{{- if .Global.Config.EnableCancellationToken}}
+  {{- $usings = print $usings "using System.Threading;\n"}}
+{{- end}}
+{{- $usings = print $usings "using System.Threading.Tasks;"}}
+The C# SDK makes API calls using an `I{{$client}}` that wraps the native
+[HttpClient](https://docs.microsoft.com/en-us/dotnet/api/system.net.http.httpclient). This
+client provides the ability to attach hooks around the request lifecycle that can be used to modify the request or handle
+errors and response.
+
+The `I{{$client}}` interface allows you to either use the default `{{$client}}` that comes with the SDK,
+or provide your own custom implementation with customized configuration such as custom message handlers, timeouts,
+connection pooling, and other HTTP client settings.
+
+An implementation provides `SendAsync`, which sends each request, and `CloneAsync`, which copies a request before it is
+retried. The examples below delegate `CloneAsync` to `{{$client}}`.
+
+The following example shows how to create a custom HTTP client with request modification and error handling:
+
+```csharp
+{{$usings}}
+
+// Use the custom HTTP client with the SDK
+var sdk = new {{$sdkName}}(client: new CustomHttpClient());
+
+// Create a custom HTTP client
+public class CustomHttpClient : I{{$client}}
+{
+    private readonly I{{$client}} _defaultClient = new {{$client}}();
+
+    public async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request{{$tokenParam}})
+    {
+        // Add custom header and timeout
+        request.Headers.Add("x-custom-header", "custom value");
+        request.Headers.Add("x-request-timeout", "30");
+
+        try
+        {
+            var response = await _defaultClient.SendAsync(request{{$tokenArg}});
+            // Log successful response
+            Console.WriteLine($"Request successful: {response.StatusCode}");
+            return response;
+        }
+        catch (Exception error)
+        {
+            // Log error
+            Console.WriteLine($"Request failed: {error.Message}");
+            throw;
+        }
+    }
+
+    public Task<HttpRequestMessage> CloneAsync(HttpRequestMessage request) => _defaultClient.CloneAsync(request);
+}
+```
+
+<details>
+<summary>You can also provide a completely custom HTTP client with your own configuration:</summary>
+
+```csharp
+{{$usings}}
+
+// Dispose the client once the SDK is no longer used
+using var httpClient = new AdvancedHttpClient();
+var sdk = {{$sdkName}}.Builder()
+    .WithClient(httpClient)
+    .Build();
+
+// Custom HTTP client with custom configuration
+public sealed class AdvancedHttpClient : I{{$client}}, IDisposable
+{
+    private readonly HttpClient _httpClient;
+    private readonly I{{$client}} _defaultClient = new {{$client}}();
+
+    public AdvancedHttpClient()
+    {
+        var handler = new HttpClientHandler()
+        {
+            MaxConnectionsPerServer = 10,
+            // ServerCertificateCustomValidationCallback = customCertValidation, // Custom SSL validation if needed
+        };
+
+        _httpClient = new HttpClient(handler)
+        {
+            Timeout = TimeSpan.FromSeconds(30)
+        };
+    }
+
+    public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request{{$tokenParam}})
+    {
+        // ResponseHeadersRead returns once the headers arrive, so streamed responses are not buffered
+        return _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead{{$tokenArg}});
+    }
+
+    public Task<HttpRequestMessage> CloneAsync(HttpRequestMessage request) => _defaultClient.CloneAsync(request);
+
+    public void Dispose() => _httpClient.Dispose();
+}
+```
+</details>
+
+<details>
+<summary>For simple debugging, you can enable request/response logging by implementing a custom client:</summary>
+
+```csharp
+{{$usings}}
+
+var sdk = new {{$sdkName}}(client: new LoggingHttpClient());
+
+public class LoggingHttpClient : I{{$client}}
+{
+    private readonly I{{$client}} _innerClient;
+
+    public LoggingHttpClient(I{{$client}}? innerClient = null)
+    {
+        _innerClient = innerClient ?? new {{$client}}();
+    }
+
+    public async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request{{$tokenParam}})
+    {
+        // Log request
+        Console.WriteLine($"Sending {request.Method} request to {request.RequestUri}");
+
+        var response = await _innerClient.SendAsync(request{{$tokenArg}});
+
+        // Log response
+        Console.WriteLine($"Received {response.StatusCode} response");
+
+        return response;
+    }
+
+    public Task<HttpRequestMessage> CloneAsync(HttpRequestMessage request) => _innerClient.CloneAsync(request);
+}
+```
+</details>
+
+The SDK also provides built-in hook support through the `SDKConfiguration.Hooks` system, which automatically handles
+`BeforeRequestAsync`, `AfterSuccessAsync`, and `AfterErrorAsync` hooks for advanced request lifecycle management.
+
+### Timeouts
+
+The default `{{$client}}` sets no timeout of its own. A timeout bounds each attempt of an operation: sending the
+request and reading its response, including the whole stream of server-sent events. Each retry gets a fresh
+timeout; the wait between retries is not counted.
+
+The timeout of a call is the first of these that is set:
+
+1. the call's timeout: {{if isMethodSignatureParamsObject}}`Timeout` in the call's `options` object, for example `new <Operation>Options { Timeout = TimeSpan.FromSeconds(5) }`{{else}}the `timeout` argument, for example `timeout: TimeSpan.FromSeconds(5)`{{end}};
+2. the SDK's timeout: `{{$sdkName}}.Builder().WithTimeout(TimeSpan.FromSeconds(30))`, the `timeout` constructor argument or `SDKConfig.Timeout`;
+3. the API's default timeout for the operation: `x-speakeasy-timeout` on the operation, otherwise on the API document.
+
+`null` uses the next level. `Timeout.InfiniteTimeSpan` disables the timeout, including the API's default. Other
+values must be greater than zero and at most `int.MaxValue` milliseconds; otherwise the call, or building the SDK,
+throws `ArgumentOutOfRangeException`.
+
+An attempt that exceeds its timeout throws a `TaskCanceledException` whose `InnerException` is a `TimeoutException`,
+while the cancellation token passed to the call is not cancelled:
+
+```csharp
+using System;
+using System.Threading.Tasks;
+
+try
+{
+    // SDK call
+}
+catch (TaskCanceledException e) when (e.InnerException is TimeoutException)
+{
+    // The timeout elapsed
+}
+```
+
+A timed-out attempt is retried only when the retry configuration enables `RetryConnectionErrors`, and only while the
+request is being sent: a timeout while the response body or an event stream is read is not retried.
+
+A custom `I{{$client}}` must pass the `CancellationToken` it receives to its transport, or the timeout cannot stop a
+pending request. A shorter timeout of the custom client's own `HttpClient` still applies: `Timeout.InfiniteTimeSpan`
+disables only the SDK's timeout.
+{{- if hasClientCredentials}}
+
+The timeout does not cover fetching an OAuth2 client credentials token before the request is sent: to limit a whole
+call, cancel the `CancellationToken` passed to it.
+{{- end}}
+{{- else}}
 {{- $sdkName := (sanitizeClassName .Global.AST.MainSDK.Type.Name) -}}
 The C# SDK makes API calls using an `ISpeakeasyHttpClient` that wraps the native
 [HttpClient](https://docs.microsoft.com/en-us/dotnet/api/system.net.http.httpclient). This
@@ -140,3 +332,4 @@ var sdk = new {{$sdkName}}(client: new LoggingHttpClient());
 
 The SDK also provides built-in hook support through the `SDKConfiguration.Hooks` system, which automatically handles
 `BeforeRequestAsync`, `AfterSuccessAsync`, and `AfterErrorAsync` hooks for advanced request lifecycle management.
+{{- end}}

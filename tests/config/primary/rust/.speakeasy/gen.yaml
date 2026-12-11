@@ -1,0 +1,27 @@
+configVersion: 2.0.0
+generation:
+  sdkClassName: SDK
+  usageSnippets:
+    optionalPropertyRendering: withExample
+  fixes:
+    nameResolutionDec2023: false
+    requestResponseComponentNamesFeb2024: false
+    nameOverrideFeb2026: true
+    openSingleValueEnumsOct2026: true
+    binaryContentMediaTypeDec2026: true
+  tests:
+    generateTests: false
+    generateNewTests: false
+  sdkHooksConfigAccess: true
+rust:
+  version: 0.0.1
+  packageName: openapi
+  envVarPrefix: SPEAKEASY
+  imports:
+    option: openapi
+    paths:
+      callbacks: callbacks
+      errors: errors
+      operations: operations
+      shared: shared
+      webhooks: webhooks

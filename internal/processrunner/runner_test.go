@@ -75,6 +75,24 @@ func TestRunCommands_SequentialStopsOnError(t *testing.T) {
 	}
 }
 
+func TestRunCommands_IgnoreFailureContinues(t *testing.T) {
+	runner := Runner{
+		Commands: []Command{
+			{Command: "false", IgnoreFailure: true},
+			echoCmd("after"),
+		},
+	}
+
+	stdout, _, err := runner.RunCommands(testContext(), t.TempDir(), nil)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	if !strings.Contains(stdout, "after") {
+		t.Fatalf("expected later command to run, got: %q", stdout)
+	}
+}
+
 func TestRunCommands_AllParallel(t *testing.T) {
 	runner := Runner{
 		Commands: []Command{

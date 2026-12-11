@@ -5,12 +5,14 @@ import (
 	"embed"
 	"fmt"
 	"io"
+	"io/fs"
 	"maps"
 	"regexp"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/speakeasy-api/openapi-generation/v2/internal/templatedir"
 	"github.com/speakeasy-api/openapi-generation/v2/pkg/templates"
 	"github.com/speakeasy-api/openapi/sequencedmap"
 
@@ -51,7 +53,7 @@ func GetLatestVersions(target string) (map[string]string, error) {
 }
 
 func GetChangeLog(lang string, targetVersions, previousVersions map[string]string) (string, error) {
-	sections, err := getFeatureSections(lang, targetVersions, previousVersions)
+	sections, err := getFeatureSections(changeLogs, lang, targetVersions, previousVersions)
 	if err != nil {
 		return "", err
 	}
@@ -60,7 +62,7 @@ func GetChangeLog(lang string, targetVersions, previousVersions map[string]strin
 }
 
 func GetTemplateChangeLog(templateVersion string, targetVersions, previousVersions map[string]string) (string, error) {
-	sections, err := getFeatureSections(templateVersion, targetVersions, previousVersions)
+	sections, err := getFeatureSections(changeLogs, templateVersion, targetVersions, previousVersions)
 	if err != nil {
 		return "", err
 	}
@@ -68,8 +70,8 @@ func GetTemplateChangeLog(templateVersion string, targetVersions, previousVersio
 	return strings.Join(sections, "\n\n"), nil
 }
 
-func getFeatureSections(lang string, targetVersions map[string]string, previousVersions map[string]string) ([]string, error) {
-	changelog, err := CompileChangelog(lang)
+func getFeatureSections(fsys fs.FS, lang string, targetVersions map[string]string, previousVersions map[string]string) ([]string, error) {
+	changelog, err := compileChangelog(fsys, lang)
 	if err != nil {
 		return nil, fmt.Errorf("failed to compile changelog for language %s: %w", lang, err)
 	}
@@ -113,27 +115,71 @@ func getFeatureSections(lang string, targetVersions map[string]string, previousV
 
 // getChangelogFolders returns all changelog directories that exist for a given
 // language. For example, for lang "python", it will return ["pythonv2"] if only
-// pythonv2/ exists, or ["python", "pythonv2"] if both exist.
-func getChangelogFolders(lang string) []string {
+// pythonv2/ exists, or ["python", "pythonv2"] if both exist. Folders inherited
+// through baseTemplate have a greater depth than the template's own folders.
+func getChangelogFolders(fsys fs.FS, lang string) []changelogFolder {
+	return getChangelogFoldersForTemplate(fsys, lang, 0, map[string]struct{}{})
+}
+
+type changelogFolder struct {
+	name  string
+	depth int
+}
+
+func getChangelogFoldersForTemplate(fsys fs.FS, lang string, depth int, visited map[string]struct{}) []changelogFolder {
+	if _, ok := visited[lang]; ok {
+		return nil
+	}
+	visited[lang] = struct{}{}
+
 	otherTemplateVersions := templates.GetAvailableTemplates()
 	candidates := make([]string, 0, len(otherTemplateVersions)+1)
 	candidates = append(candidates, lang)
 
 	for _, otherTemplate := range otherTemplateVersions {
-		if strings.HasPrefix(otherTemplate, lang) && otherTemplate != lang {
+		if strings.HasPrefix(otherTemplate, lang) && otherTemplate != lang && !isOverlayOf(otherTemplate, lang) {
 			candidates = append(candidates, otherTemplate)
 		}
 	}
 
-	folders := make([]string, 0, len(candidates))
+	folders := make([]changelogFolder, 0, len(candidates))
 
 	for _, folder := range candidates {
-		if _, err := changeLogs.ReadDir(folder); err == nil {
-			folders = append(folders, folder)
+		if _, err := fs.ReadDir(fsys, folder); err == nil {
+			folders = append(folders, changelogFolder{name: folder, depth: depth})
+		}
+	}
+
+	if cfg, err := templatedir.LoadConfig(lang); err == nil && cfg.BaseTemplate != "" {
+		for _, folder := range getChangelogFoldersForTemplate(fsys, cfg.BaseTemplate, depth+1, visited) {
+			if !slices.ContainsFunc(folders, func(f changelogFolder) bool { return f.name == folder.name }) {
+				folders = append(folders, folder)
+			}
 		}
 	}
 
 	return folders
+}
+
+func isOverlayOf(template, baseTemplate string) bool {
+	cfg, err := templatedir.LoadConfig(template)
+	return err == nil && cfg.BaseTemplate == baseTemplate
+}
+
+type featureVersion struct {
+	feature string
+	version *version.Version
+}
+
+func entryFeatureVersions(entry string) []featureVersion {
+	matches := VersionMatchRegex.FindAllStringSubmatch(entry, -1)
+	featureVersions := make([]featureVersion, 0, len(matches))
+	for _, match := range matches {
+		if v, err := version.NewVersion(match[2]); err == nil {
+			featureVersions = append(featureVersions, featureVersion{feature: match[1], version: v})
+		}
+	}
+	return featureVersions
 }
 
 func getChangelogVersions(languageChangelog string) map[string]any {
@@ -164,27 +210,43 @@ func getChangelogVersions(languageChangelog string) map[string]any {
 }
 
 func CompileChangelog(lang string) (string, error) {
-	folders := getChangelogFolders(lang)
+	return compileChangelog(changeLogs, lang)
+}
+
+func compileChangelog(fsys fs.FS, lang string) (string, error) {
+	folders := getChangelogFolders(fsys, lang)
 	if len(folders) == 0 {
 		return "", fmt.Errorf("no changelogs found for language %s", lang)
 	}
 
-	files := make([]string, 0, len(folders))
+	type changelogFile struct {
+		path  string
+		depth int
+	}
+
+	files := make([]changelogFile, 0, len(folders))
 
 	for _, folder := range folders {
-		templateFiles, _ := changeLogs.ReadDir(folder)
+		templateFiles, _ := fs.ReadDir(fsys, folder.name)
 		for _, file := range templateFiles {
-			files = append(files, fmt.Sprintf("%s/%s", folder, file.Name()))
+			files = append(files, changelogFile{path: fmt.Sprintf("%s/%s", folder.name, file.Name()), depth: folder.depth})
 		}
 	}
 
 	// combine with other templates to get all available versions
 
-	allEntries := []string{}
+	type changelogEntry struct {
+		text  string
+		depth int
+	}
+
+	entries := []changelogEntry{}
+	lowestVersionByDepth := map[string]map[int]*version.Version{}
 	alreadyRead := map[string]bool{}
 
-	for _, path := range files {
-		f, err := changeLogs.Open(path)
+	for _, file := range files {
+		path := file.path
+		f, err := fsys.Open(path)
 		if err != nil {
 			return "", fmt.Errorf("failed to open changelog file %s: %w", path, err)
 		}
@@ -210,7 +272,31 @@ func CompileChangelog(lang string) (string, error) {
 			if len(matchesHeader) < 3 {
 				return "", fmt.Errorf("failed to parse header (%v) in %v for changelog entry: \"%s\"", HeaderRegex, path, subEntry)
 			}
-			allEntries = append(allEntries, subEntry)
+			entries = append(entries, changelogEntry{text: subEntry, depth: file.depth})
+			for _, fv := range entryFeatureVersions(subEntry) {
+				if lowestVersionByDepth[fv.feature] == nil {
+					lowestVersionByDepth[fv.feature] = map[int]*version.Version{}
+				}
+				if lowest, ok := lowestVersionByDepth[fv.feature][file.depth]; !ok || fv.version.LessThan(lowest) {
+					lowestVersionByDepth[fv.feature][file.depth] = fv.version
+				}
+			}
+		}
+	}
+
+	// an entry inherited through baseTemplate is dropped when a nearer folder has an entry for the same feature at
+	// that version or a lower one: from its first own entry on, a template records every change to that feature itself
+	allEntries := []string{}
+	for _, entry := range entries {
+		if !slices.ContainsFunc(entryFeatureVersions(entry.text), func(fv featureVersion) bool {
+			for depth, lowest := range lowestVersionByDepth[fv.feature] {
+				if depth < entry.depth && lowest.LessThanOrEqual(fv.version) {
+					return true
+				}
+			}
+			return false
+		}) {
+			allEntries = append(allEntries, entry.text)
 		}
 	}
 
@@ -266,7 +352,11 @@ func CompileChangelog(lang string) (string, error) {
 }
 
 func MustGenerate(template string, targetVersions map[string]string, previousVersions map[string]string) (bool, error) {
-	sections, err := getFeatureSections(template, targetVersions, previousVersions)
+	return mustGenerate(changeLogs, template, targetVersions, previousVersions)
+}
+
+func mustGenerate(fsys fs.FS, template string, targetVersions map[string]string, previousVersions map[string]string) (bool, error) {
+	sections, err := getFeatureSections(fsys, template, targetVersions, previousVersions)
 	if err != nil {
 		return false, err
 	}
@@ -281,14 +371,14 @@ func MustGenerate(template string, targetVersions map[string]string, previousVer
 }
 
 func ChangelogEntriesBetweenVersions(lang string, feature string, newVersion string, oldVersion string) ([]string, error) {
-	folders := getChangelogFolders(lang)
+	folders := getChangelogFolders(changeLogs, lang)
 	if len(folders) == 0 {
 		return nil, fmt.Errorf("no changelogs found for language %s", lang)
 	}
 
 	returnValues := []string{}
 	for _, folder := range folders {
-		files, _ := changeLogs.ReadDir(folder)
+		files, _ := fs.ReadDir(changeLogs, folder.name)
 		for _, file := range files {
 			fileName := file.Name()
 			// split it into feature + version

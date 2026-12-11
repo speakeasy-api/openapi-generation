@@ -60,6 +60,28 @@ final class UnionHandler implements SubscribingHandlerInterface
         array $type,
         SerializationContext $context
     ): mixed {
+        {{- if .Global.Config.EnableOpenEnums}}
+        if (is_array($data) && $this->hasOpenEnum($type, true)) {
+            if ($data === []) {
+                return [];
+            }
+            foreach ($this->membersForCollection($type['params'], $data) as $member) {
+                if ($this->matchesCollectionItem($member, $data)) {
+                    return $context->getNavigator()->accept($data, $member);
+                }
+            }
+            throw new RuntimeException('Collection does not match any union member.');
+        }
+        if (is_scalar($data) && $this->hasOpenEnum($type)) {
+            foreach ($type['params'] as $member) {
+                if ($member['name'] === 'mixed' || $this->matchesWireType($data, $member['name'])
+                    || (($member['open'] ?? false) && $member['backingType'] === get_debug_type($data))) {
+                    return $context->getNavigator()->accept($data);
+                }
+            }
+            throw new RuntimeException('Scalar value does not match any union member.');
+        }
+        {{- end}}
         if ($this->isPrimitiveType(gettype($data))) {
             return $this->matchSimpleType($data, $type, $context);
         } else {
@@ -128,6 +150,11 @@ final class UnionHandler implements SubscribingHandlerInterface
             return $context->getNavigator()->accept($data, $finalType);
         }
 
+        {{- if .Global.Config.EnableOpenEnums}}
+
+        return $this->deserializeOpenEnumUnion($data, $type, $context);
+        {{- else}}
+
         $exceptions = '';
         foreach ($this->reorderTypes($type)['params'] as $possibleType) {
 
@@ -170,6 +197,7 @@ final class UnionHandler implements SubscribingHandlerInterface
         }
         $unionName = implode('|', $type['params']);
         throw new RuntimeException("Could not deserialize into union $unionName. \n".$exceptions);
+        {{- end}}
     }
 
     /**
@@ -242,7 +270,7 @@ final class UnionHandler implements SubscribingHandlerInterface
 
         $resolvedType = [
             'name' => 'array',
-            'params' => ['name' => $dataType, 'params' => []],
+            'params' => {{if .Global.Config.EnableOpenEnums}}[]{{else}}['name' => $dataType, 'params' => []]{{end}},
         ];
 
         return $context->getNavigator()->accept($data, $resolvedType);
@@ -331,12 +359,16 @@ final class UnionHandler implements SubscribingHandlerInterface
     private function reorderTypes(array $type): array
     {
         if ($type['params']) {
-            uasort($type['params'], static function ($a, $b) {
+            uasort($type['params'], {{if not .Global.Config.EnableOpenEnums}}static {{end}}function ($a, $b) {
                 if (\class_exists($a['name']) && \class_exists($b['name'])) {
                     /** always try BigInteger before trying BigDecimal */
                     if ($a['name'] == '\Brick\Math\BigInteger' && $b['name'] == '\Brick\Math\BigDecimal') {
                         return -1;
                     }
+                    {{- if .Global.Config.EnableOpenEnums}}
+
+                    return $this->requiredPropertyCount($b['name']) <=> $this->requiredPropertyCount($a['name']);
+                    {{- else}}
                     $aClass = new \ReflectionClass($a['name']);
                     $bClass = new \ReflectionClass($b['name']);
                     $aRequiredPropertyCount = 0;
@@ -354,6 +386,7 @@ final class UnionHandler implements SubscribingHandlerInterface
                     }
 
                     return $bRequiredPropertyCount <=> $aRequiredPropertyCount;
+                    {{- end}}
                 }
 
                 if (\class_exists($a['name'])) {
@@ -372,6 +405,13 @@ final class UnionHandler implements SubscribingHandlerInterface
 
         return $type;
     }
+
+
+    {{- if .Global.Config.EnableOpenEnums}}
+
+
+{{templateString "includes/openEnumUnionMethods.php.stmpl" .}}
+    {{- else}}
 
 
     /**
@@ -396,4 +436,5 @@ final class UnionHandler implements SubscribingHandlerInterface
 
         return $typeToTry;
     }
+    {{- end}}
 }

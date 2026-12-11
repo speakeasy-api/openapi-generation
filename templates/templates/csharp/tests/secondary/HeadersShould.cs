@@ -15,7 +15,7 @@ public class HeadersShould
 
         var sdk = new SDK(serverUrl: CommonHelpers.HttpBinUrl);
 
-        var res = await sdk.ResponseHeaders.ResponseHeadersAsync(true, 200);
+        var res = await sdk.ResponseHeaders.ResponseHeadersAsync(includeRequiredHeader: true, statusCode: 200);
         Assert.NotNull(res);
         Assert.NotNull(res.Result);
         Assert.Equal("test-token", res.Result.Token);
@@ -30,7 +30,7 @@ public class HeadersShould
 
         var sdk = new SDK(serverUrl: CommonHelpers.HttpBinUrl);
 
-        var res = await sdk.ResponseHeaders.ResponseBodyEmptyWithHeadersAsync(1.1, "hello");
+        var res = await sdk.ResponseHeaders.ResponseBodyEmptyWithHeadersAsync(xNumberHeader: 1.1, xStringHeader: "hello");
         Assert.NotNull(res);
         Assert.NotNull(res.Headers);
         Assert.Equal(new string[] { "hello" }, res.Headers["X-String-Header"]);

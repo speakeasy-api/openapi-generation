@@ -463,7 +463,9 @@ func (g *Generator) GenerateAST(ctx context.Context, docInfo *document.DocumentI
 	ast_post_processing.MarkUnionsOpen(ctx, slices.Collect(g.subsystem.Register.Types.Values()), mergedLangCfg)
 	ast_post_processing.PropagateIncludeExtension(g.subsystem.Register.AllTypes())
 	fixes := g.subsystem.Config.Generation.Fixes
-	ast_post_processing.MarkOpenEnums(g.subsystem.Register.AllTypes(), mergedLangCfg, fixes != nil && fixes.OpenSingleValueEnumsOct2026)
+	if g.subsystem.Config.OpenEnumsEnabled() {
+		ast_post_processing.MarkOpenEnums(g.subsystem.Register.AllTypes(), mergedLangCfg, fixes != nil && fixes.OpenSingleValueEnumsOct2026)
+	}
 	g.log.Debug(fmt.Sprintf("ast_post_processing completed in '%s'", time.Since(startPostProcessing)))
 
 	elapsed := time.Since(start)

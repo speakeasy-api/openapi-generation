@@ -1,0 +1,31 @@
+overlay: 1.0.0
+info:
+  title: Rust response decoding fixtures
+  version: 1.0.0
+actions:
+  - target: $.paths
+    update:
+      /rust/default-response:
+        get:
+          operationId: defaultNullableResponse
+          tags: [responseBodies]
+          responses:
+            '204':
+              description: Empty response
+            default:
+              description: A JSON string or explicit null
+              content:
+                application/json:
+                  schema:
+                    type: [string, 'null']
+      /rust/jsonl-numbers:
+        get:
+          operationId: jsonlNumbers
+          tags: [jsonl]
+          responses:
+            '200':
+              description: A stream of integers
+              content:
+                application/x-ndjson:
+                  schema:
+                    type: integer

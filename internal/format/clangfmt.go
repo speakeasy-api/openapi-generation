@@ -34,6 +34,8 @@ var clangfmtBin []byte
 //   - BreakBeforeCloseBracketFunction: true          — closing ) on its own line (LLVM 22+)
 const clangFormatStyle = "{BasedOnStyle: Microsoft, NamespaceIndentation: All, ColumnLimit: 0, AllowShortIfStatementsOnASingleLine: WithoutElse, IndentCaseLabels: true, BreakBeforeCloseBracketFunction: true}"
 
+const csharpV2ClangFormatStyle = "{BasedOnStyle: Microsoft, NamespaceIndentation: All, ColumnLimit: 0, AllowShortIfStatementsOnASingleLine: WithoutElse, IndentCaseLabels: true, BreakBeforeCloseBracketFunction: true, AlignAfterOpenBracket: DontAlign, AlignOperands: DontAlign, InsertNewlineAtEOF: true, KeepEmptyLines: {AtStartOfBlock: false, AtStartOfFile: false}}"
+
 var (
 	cfOnce     sync.Once
 	cfRuntime  wazero.Runtime
@@ -93,7 +95,7 @@ var (
 	cfAllocator = &pooledAllocator{}
 )
 
-func formatCSharp(ctx context.Context, fileName string, data []byte) ([]byte, error) {
+func formatCSharp(ctx context.Context, style, fileName string, data []byte) ([]byte, error) {
 	if err := ensureClangfmt(); err != nil {
 		return nil, fmt.Errorf("clangfmt init: %w", err)
 	}
@@ -113,7 +115,7 @@ func formatCSharp(ctx context.Context, fileName string, data []byte) ([]byte, er
 		// argv[0] = program name, argv[1] = style, argv[2] = filename hint
 		// Style config targets dotnet format parity. See clangfmt_test.go for
 		// documented divergences that cannot be resolved via config alone.
-		WithArgs("clang-format-wasi", clangFormatStyle, fileName)
+		WithArgs("clang-format-wasi", style, fileName)
 
 	ctx = experimental.WithMemoryAllocator(ctx, cfAllocator)
 	mod, err := cfRuntime.InstantiateModule(ctx, cfCompiled, cfg)

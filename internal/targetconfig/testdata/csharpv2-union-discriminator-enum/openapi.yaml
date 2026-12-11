@@ -1,0 +1,89 @@
+openapi: 3.0.3
+info:
+  title: Shapes
+  version: 1.0.0
+servers:
+  - url: https://api.example.com
+paths:
+  /open:
+    get:
+      operationId: getOpenShape
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenShape"
+  /closed:
+    get:
+      operationId: getClosedShape
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClosedShape"
+components:
+  schemas:
+    OpenKind:
+      description: An open discriminator enum whose first mapping key matches the root namespace segment.
+      type: string
+      enum: [alpha, beta]
+      x-speakeasy-unknown-values: allow
+    ClosedKind:
+      description: A closed discriminator enum whose first mapping key matches the root namespace segment.
+      type: string
+      enum: [alpha, beta]
+      x-speakeasy-unknown-values: disallow
+    OpenAlpha:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          $ref: "#/components/schemas/OpenKind"
+        value:
+          type: string
+    OpenBeta:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          $ref: "#/components/schemas/OpenKind"
+        count:
+          type: integer
+    ClosedAlpha:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          $ref: "#/components/schemas/ClosedKind"
+        value:
+          type: string
+    ClosedBeta:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          $ref: "#/components/schemas/ClosedKind"
+        count:
+          type: integer
+    OpenShape:
+      oneOf:
+        - $ref: "#/components/schemas/OpenAlpha"
+        - $ref: "#/components/schemas/OpenBeta"
+      discriminator:
+        propertyName: kind
+        mapping:
+          alpha: "#/components/schemas/OpenAlpha"
+          beta: "#/components/schemas/OpenBeta"
+    ClosedShape:
+      oneOf:
+        - $ref: "#/components/schemas/ClosedAlpha"
+        - $ref: "#/components/schemas/ClosedBeta"
+      discriminator:
+        propertyName: kind
+        mapping:
+          alpha: "#/components/schemas/ClosedAlpha"
+          beta: "#/components/schemas/ClosedBeta"

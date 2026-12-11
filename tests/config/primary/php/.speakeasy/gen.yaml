@@ -9,6 +9,7 @@ generation:
     securityFeb2025: true
     nameOverrideFeb2026: true
     openSingleValueEnumsOct2026: true
+    binaryContentMediaTypeDec2026: true
   auth:
     oAuth2ClientCredentialsEnabled: true
   tests:
@@ -16,6 +17,8 @@ generation:
     generateNewTests: false
   sdkHooksConfigAccess: true
 php:
+  enableOpenEnums: true
+  forwardCompatibleEnumsByDefault: true
   inferUnionDiscriminators: false
   version: 0.0.1
   imports:

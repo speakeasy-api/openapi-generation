@@ -71,6 +71,15 @@ function templateOAuth2Scopes(op: Operation): string {
 
 registerTemplateFunc("templateOAuth2Scopes", templateOAuth2Scopes);
 
+// @ts-ignore
+function skipAfterSuccessHookOnError(): boolean {
+  return !!context.Global.Config.FixFlags?.["skipAfterSuccessHookOnError"];
+}
+registerTemplateFunc(
+  "skipAfterSuccessHookOnError",
+  skipAfterSuccessHookOnError,
+);
+
 function templateClientCredentialsMethodName(id: string): string {
   if (id === "") {
     id = "global";
@@ -133,8 +142,13 @@ function templateClientCredentialsImports(
   imports.add("System.Security.Cryptography");
   imports.add("System.Text");
   imports.add("System.Threading.Tasks");
-  imports.add("Newtonsoft.Json");
-  imports = addImport(imports, getScopeNamespace("shared"), true);
+  if (isCsharpV2()) {
+    imports.add("System.Text.Json");
+    imports.add("System.Text.Json.Serialization");
+  } else {
+    imports.add("Newtonsoft.Json");
+  }
+  imports = addImport(imports, getScopeNamespace("shared", true), false);
   imports = addImport(imports, "Utils", true);
 
   if (context.Global.Config.EnableCancellationToken) {
@@ -145,11 +159,31 @@ function templateClientCredentialsImports(
     imports = getTypeImports(imports, securityType, "", false);
   }
 
-  return templateImports(imports, indent);
+  return isCsharpV2()
+    ? templateGlobalImports(imports, indent)
+    : templateImports(imports, indent);
 }
 registerTemplateFunc(
   "templateClientCredentialsImports",
   templateClientCredentialsImports,
+);
+
+// @ts-ignore
+function templateClientCredentialsTokenDeserialize(): string {
+  return "JsonConvert.DeserializeObject<TokenResponse?>(responseBody)";
+}
+registerTemplateFunc(
+  "templateClientCredentialsTokenDeserialize",
+  templateClientCredentialsTokenDeserialize,
+);
+
+// @ts-ignore
+function templateClientCredentialsHookContext(): string {
+  return "";
+}
+registerTemplateFunc(
+  "templateClientCredentialsHookContext",
+  templateClientCredentialsHookContext,
 );
 
 function templateClientCredentialsSecurityAccessFunction(
@@ -169,7 +203,9 @@ function templateClientCredentialsSecurityAccessFunction(
     parts
       .filter((f) => f.Type.Type.toString() === "class")
       .forEach((f) => {
-        fieldName += `.${sanitizeFieldName(f.Name)}${f.Optional ? "?" : ""}`;
+        fieldName += `.${sanitizeOwnedFieldName(f.Name, securitySchemeType)}${
+          f.Optional ? "?" : ""
+        }`;
         securitySchemeType = f.Type;
       });
   }
@@ -227,8 +263,10 @@ function templateClientCredentialsTokenAuthentication(
   }
 
   if (authMechanismsInUse["client_secret_basic"]) {
-    return `var basicAuth = Convert.ToBase64String(
-    Encoding.UTF8.GetBytes($"{credentials.ClientID}:{credentials.ClientSecret}")
+    const convert = systemType("Convert");
+    const encoding = systemType("Text.Encoding");
+    return `var basicAuth = ${convert}.ToBase64String(
+    ${encoding}.UTF8.GetBytes($"{credentials.ClientID}:{credentials.ClientSecret}")
 );
 request.Headers.Add("Authorization", $"Basic {basicAuth}");`;
   }

@@ -31,9 +31,9 @@ require (
 	github.com/mitchellh/mapstructure v1.5.0 // indirect
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3 // indirect
 	github.com/speakeasy-api/generation-context v1.1.0 // indirect
-	github.com/speakeasy-api/jq v0.13.1-0.20261202102047-c5545becaa87 // indirect
+	github.com/speakeasy-api/jq v0.14.0 // indirect
 	github.com/speakeasy-api/jsonpath v0.7.1 // indirect
-	github.com/speakeasy-api/sdk-gen-config v1.62.1-0.20261202102108-de53137a6707 // indirect
+	github.com/speakeasy-api/sdk-gen-config v1.64.0 // indirect
 	github.com/speakeasy-api/speakeasy-client-sdk-go/v3 v3.26.7 // indirect
 	github.com/swaggest/jsonschema-go v0.3.79 // indirect
 	github.com/swaggest/refl v1.4.0 // indirect

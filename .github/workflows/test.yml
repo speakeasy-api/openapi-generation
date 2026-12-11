@@ -301,6 +301,87 @@ jobs:
     uses: ./.github/workflows/test-csharp.yml
     with:
       test-group: "review"
+  test-csharpv2-primary:
+    needs: [detect-targets]
+    if: needs.detect-targets.outputs.run-csharp == 'true'
+    uses: ./.github/workflows/test-csharp.yml
+    with:
+      test-group: "primary"
+      template-version: "v2"
+      timeout-minutes: 20
+  test-csharpv2-secondary:
+    needs: [detect-targets]
+    if: needs.detect-targets.outputs.run-csharp == 'true'
+    uses: ./.github/workflows/test-csharp.yml
+    with:
+      test-group: "secondary"
+      template-version: "v2"
+      timeout-minutes: 20
+  test-csharpv2-tertiary:
+    needs: [detect-targets]
+    if: needs.detect-targets.outputs.run-csharp == 'true'
+    uses: ./.github/workflows/test-csharp.yml
+    with:
+      test-group: "tertiary"
+      template-version: "v2"
+      timeout-minutes: 20
+  test-csharpv2-quaternary:
+    needs: [detect-targets]
+    if: needs.detect-targets.outputs.run-csharp == 'true'
+    uses: ./.github/workflows/test-csharp.yml
+    with:
+      test-group: "quaternary"
+      template-version: "v2"
+      timeout-minutes: 20
+  test-csharpv2-client-credentials:
+    needs: [detect-targets]
+    if: needs.detect-targets.outputs.run-csharp == 'true'
+    uses: ./.github/workflows/test-csharp.yml
+    with:
+      test-group: "client-credentials"
+      template-version: "v2"
+      timeout-minutes: 20
+  test-csharpv2-client-credentials-basic:
+    needs: [detect-targets]
+    if: needs.detect-targets.outputs.run-csharp == 'true'
+    uses: ./.github/workflows/test-csharp.yml
+    with:
+      test-group: "client-credentials-basic"
+      template-version: "v2"
+      timeout-minutes: 20
+  test-csharpv2-review:
+    needs: [detect-targets]
+    if: needs.detect-targets.outputs.run-csharp == 'true'
+    uses: ./.github/workflows/test-csharp.yml
+    with:
+      test-group: "review"
+      template-version: "v2"
+      timeout-minutes: 20
+  test-csharpv2-basic-http:
+    needs: [detect-targets]
+    if: needs.detect-targets.outputs.run-csharp == 'true'
+    uses: ./.github/workflows/test-csharp.yml
+    with:
+      test-group: "basic-http"
+      template-version: "v2"
+      timeout-minutes: 20
+  test-csharpv2-security-options:
+    needs: [detect-targets]
+    if: needs.detect-targets.outputs.run-csharp == 'true'
+    uses: ./.github/workflows/test-csharp.yml
+    with:
+      test-group: "security-options"
+      template-version: "v2"
+      timeout-minutes: 20
+  test-csharpv2-primary-netstandard2:
+    needs: [detect-targets]
+    if: needs.detect-targets.outputs.run-csharp == 'true'
+    uses: ./.github/workflows/test-csharp.yml
+    with:
+      test-group: "primary"
+      template-version: "v2"
+      timeout-minutes: 20
+      make-target: "build-csharpv2-netstandard2"
   test-csharp:
     if: always() && needs.detect-targets.outputs.run-csharp == 'true'
     needs:
@@ -316,6 +397,16 @@ jobs:
       # - test-csharp-custom-http
       # - test-csharp-oauth2-password
       - test-csharp-review
+      - test-csharpv2-primary
+      - test-csharpv2-secondary
+      - test-csharpv2-tertiary
+      - test-csharpv2-quaternary
+      - test-csharpv2-client-credentials
+      - test-csharpv2-client-credentials-basic
+      - test-csharpv2-review
+      - test-csharpv2-basic-http
+      - test-csharpv2-security-options
+      - test-csharpv2-primary-netstandard2
     uses: ./.github/workflows/check-variants.yml
     with:
       needs-json: ${{ toJSON(needs) }}
@@ -325,6 +416,12 @@ jobs:
     uses: ./.github/workflows/test-coverage.yml
     with:
       target: "csharp"
+  test-csharpv2-coverage:
+    needs: [test-csharp]
+    if: needs.test-csharp.result == 'success'
+    uses: ./.github/workflows/test-coverage.yml
+    with:
+      target: "csharpv2"
   test-go-primary:
     needs: [detect-targets]
     if: needs.detect-targets.outputs.run-go == 'true'
@@ -878,6 +975,33 @@ jobs:
     uses: ./.github/workflows/test-coverage.yml
     with:
       target: "ruby"
+  test-rust-primary:
+    needs: [detect-targets]
+    if: needs.detect-targets.outputs.run-rust == 'true'
+    uses: ./.github/workflows/test-rust.yml
+    with:
+      test-group: "primary"
+  test-rust-review:
+    needs: [detect-targets]
+    if: needs.detect-targets.outputs.run-rust == 'true'
+    uses: ./.github/workflows/test-rust.yml
+    with:
+      test-group: "review"
+  test-rust:
+    if: always() && needs.detect-targets.outputs.run-rust == 'true'
+    needs:
+      - detect-targets
+      - test-rust-primary
+      - test-rust-review
+    uses: ./.github/workflows/check-variants.yml
+    with:
+      needs-json: ${{ toJSON(needs) }}
+  test-rust-coverage:
+    needs: [test-rust]
+    if: needs.test-rust.result == 'success'
+    uses: ./.github/workflows/test-coverage.yml
+    with:
+      target: "rust"
   test-terraform-primary:
     needs: [detect-targets]
     if: needs.detect-targets.outputs.run-terraform == 'true'
@@ -1068,6 +1192,7 @@ jobs:
       - test-cli-coverage
       - test-csharp
       - test-csharp-coverage
+      - test-csharpv2-coverage
       - test-go
       - test-go-coverage
       - test-javav2
@@ -1080,6 +1205,8 @@ jobs:
       - test-pythonv2-coverage
       - test-ruby
       - test-ruby-coverage
+      - test-rust
+      - test-rust-coverage
       - test-terraform-primary
       - test-terraform-secondary
       - test-terraform-tertiary
@@ -1103,6 +1230,7 @@ jobs:
           RUN_PHP: ${{ needs.detect-targets.outputs.run-php }}
           RUN_PYTHONV2: ${{ needs.detect-targets.outputs.run-pythonv2 }}
           RUN_RUBY: ${{ needs.detect-targets.outputs.run-ruby }}
+          RUN_RUST: ${{ needs.detect-targets.outputs.run-rust }}
           RUN_TERRAFORM: ${{ needs.detect-targets.outputs.run-terraform }}
           RUN_TYPESCRIPTV2: ${{ needs.detect-targets.outputs.run-typescriptv2 }}
           RUN_POSTMAN: ${{ needs.detect-targets.outputs.run-postman }}
@@ -1129,6 +1257,7 @@ jobs:
           if [[ "$RUN_CSHARP" == "true" ]]; then
             require_success test-csharp
             require_success test-csharp-coverage
+            require_success test-csharpv2-coverage
           fi
           if [[ "$RUN_GO" == "true" ]]; then
             require_success test-go
@@ -1153,6 +1282,10 @@ jobs:
           if [[ "$RUN_RUBY" == "true" ]]; then
             require_success test-ruby
             require_success test-ruby-coverage
+          fi
+          if [[ "$RUN_RUST" == "true" ]]; then
+            require_success test-rust
+            require_success test-rust-coverage
           fi
           if [[ "$RUN_TERRAFORM" == "true" ]]; then
             require_success test-terraform-primary

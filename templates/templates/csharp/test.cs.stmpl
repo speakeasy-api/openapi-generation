@@ -2,10 +2,10 @@
 {{- $test := .Local.Test }}
 {{- $workflow := $test.Workflow }}
     [Fact{{templateTestSkipAnnotation $test}}]
-    public async Task Test{{sanitizeTestName $testGroup}}_{{sanitizeTestName $test.Name}}()
+    public async {{systemType "Threading.Tasks.Task"}} Test{{sanitizeTestName $testGroup}}_{{sanitizeTestName $test.Name}}()
     {
 {{- if or $test.Incomplete (isTestGenerationSkipped $test)}}
-        await Task.CompletedTask;
+        await {{systemType "Threading.Tasks.Task"}}.CompletedTask;
 {{- else}}
 {{templateTestID $test}}{{templateTestEnvVars $test}}
         var testHttpClient = CommonHelpers.CreateTestHTTPClient("{{$test.Name}}");

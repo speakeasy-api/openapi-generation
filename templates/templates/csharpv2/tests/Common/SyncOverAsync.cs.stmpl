@@ -1,0 +1,203 @@
+{{- if or (eq .Global.AST.MainSDK.TestGroup "primary") (eq .Global.AST.MainSDK.TestGroup "quaternary") -}}
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using {{getScopeNamespace "hooks" true}};
+using {{getScopeNamespace "utils"}};
+using Xunit;
+
+public static class SyncOverAsync
+{
+    private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(10);
+
+    // Calls the SDK from a thread that owns a single-threaded SynchronizationContext and blocks on the result, as
+    // sync-over-async callers on UI or classic ASP.NET threads do. A continuation posted to that context would never run.
+    public static async Task<T> CallBlocking<T>(Func<Task<T>> call)
+    {
+        var context = new SingleThreadedContext();
+        var outcome = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var caller = new Thread(() =>
+        {
+            SynchronizationContext.SetSynchronizationContext(context);
+            try
+            {
+                outcome.TrySetResult(call().GetAwaiter().GetResult());
+            }
+            catch (Exception e)
+            {
+                outcome.TrySetException(e);
+            }
+        })
+        { IsBackground = true };
+        caller.Start();
+
+        var first = await Task.WhenAny(outcome.Task, context.Captured, Task.Delay(Deadline));
+        context.Release();
+        Assert.False(context.Captured.IsCompleted, "A continuation was posted to the blocked caller's SynchronizationContext: an await lacks ConfigureAwait(false)");
+        Assert.True(first == outcome.Task, "The blocking call did not complete");
+        return await outcome.Task;
+    }
+
+    public static void RegisterAsyncHooks(IHooks hooks)
+    {
+        var hook = new AsyncHook();
+        hooks.RegisterBeforeRequestHook(hook);
+        hooks.RegisterAfterSuccessHook(hook);
+        hooks.RegisterAfterErrorHook(hook);
+    }
+
+    public static HttpResponseMessage Json(HttpStatusCode status, string body) => Content(status, body, "application/json");
+
+    public static HttpResponseMessage Content(HttpStatusCode status, string body, string contentType) =>
+        new HttpResponseMessage(status) { Content = new DelayedContent(body, contentType) };
+
+    public static async Task<T> WithLoopbackServer<T>(string body, Func<string, Task<T>> call)
+    {
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        try
+        {
+            var serving = ServeOnce(listener, body);
+            var result = await call($"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}");
+            await serving.WaitAsync(Deadline);
+            return result;
+        }
+        finally
+        {
+            listener.Stop();
+        }
+    }
+
+    private static async Task ServeOnce(TcpListener listener, string body)
+    {
+        using var connection = await listener.AcceptTcpClientAsync().ConfigureAwait(false);
+        var stream = connection.GetStream();
+        using var reader = new StreamReader(stream, Encoding.ASCII, false, 1024, leaveOpen: true);
+        while (!string.IsNullOrEmpty(await reader.ReadLineAsync().ConfigureAwait(false)))
+        {
+        }
+        var payload = Encoding.UTF8.GetBytes(body);
+        var head = Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {payload.Length}\r\nConnection: close\r\n\r\n");
+        await stream.WriteAsync(head, 0, head.Length).ConfigureAwait(false);
+        await stream.WriteAsync(payload, 0, payload.Length).ConfigureAwait(false);
+    }
+
+    public sealed class StubClient : I{{getDefaultHttpClient}}
+    {
+        private readonly Func<int, HttpResponseMessage> respond;
+        private int attempts;
+
+        public StubClient(Func<int, HttpResponseMessage> respond)
+        {
+            this.respond = respond;
+        }
+
+        public int Attempts => Volatile.Read(ref attempts);
+
+        public async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken = default)
+        {
+            await Task.Delay(1, cancellationToken).ConfigureAwait(false);
+            return respond(Interlocked.Increment(ref attempts));
+        }
+
+        public async Task<HttpRequestMessage> CloneAsync(HttpRequestMessage request)
+        {
+            await Task.Delay(1).ConfigureAwait(false);
+            return request;
+        }
+    }
+
+    private sealed class SingleThreadedContext : SynchronizationContext
+    {
+        private readonly object gate = new();
+        private readonly Queue<(SendOrPostCallback, object?)> pending = new();
+        private readonly TaskCompletionSource captured = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private bool released;
+
+        public Task Captured => captured.Task;
+
+        public override void Post(SendOrPostCallback d, object? state)
+        {
+            captured.TrySetResult();
+            lock (gate)
+            {
+                if (!released)
+                {
+                    pending.Enqueue((d, state));
+                    return;
+                }
+            }
+            ThreadPool.QueueUserWorkItem(_ => d(state));
+        }
+
+        public override void Send(SendOrPostCallback d, object? state) => Post(d, state);
+
+        public override SynchronizationContext CreateCopy() => this;
+
+        public void Release()
+        {
+            lock (gate)
+            {
+                released = true;
+                while (pending.Count > 0)
+                {
+                    var (d, state) = pending.Dequeue();
+                    ThreadPool.QueueUserWorkItem(_ => d(state));
+                }
+            }
+        }
+    }
+
+    private sealed class AsyncHook : IBeforeRequestHook, IAfterSuccessHook, IAfterErrorHook
+    {
+        public async Task<HttpRequestMessage> BeforeRequestAsync(BeforeRequestContext hookCtx, HttpRequestMessage request)
+        {
+            await Task.Delay(1).ConfigureAwait(false);
+            return request;
+        }
+
+        public async Task<HttpResponseMessage> AfterSuccessAsync(AfterSuccessContext hookCtx, HttpResponseMessage response)
+        {
+            await Task.Delay(1).ConfigureAwait(false);
+            return response;
+        }
+
+        public async Task<(HttpResponseMessage?, Exception?)> AfterErrorAsync(AfterErrorContext hookCtx, HttpResponseMessage? response, Exception? error)
+        {
+            await Task.Delay(1).ConfigureAwait(false);
+            return (response, error);
+        }
+    }
+
+    private sealed class DelayedContent : HttpContent
+    {
+        private readonly byte[] body;
+
+        public DelayedContent(string body, string contentType)
+        {
+            this.body = Encoding.UTF8.GetBytes(body);
+            Headers.ContentType = new MediaTypeHeaderValue(contentType);
+        }
+
+        protected override async Task SerializeToStreamAsync(Stream stream, TransportContext? context)
+        {
+            await Task.Delay(1).ConfigureAwait(false);
+            await stream.WriteAsync(body, 0, body.Length).ConfigureAwait(false);
+        }
+
+        protected override bool TryComputeLength(out long length)
+        {
+            length = body.Length;
+            return true;
+        }
+    }
+}
+{{ end -}}

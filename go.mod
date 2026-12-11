@@ -30,11 +30,11 @@ require (
 	github.com/sourcegraph/jsonrpc2 v0.2.2
 	github.com/speakeasy-api/easytemplate v0.12.6
 	github.com/speakeasy-api/generation-context v1.1.0
-	github.com/speakeasy-api/jq v0.13.1-0.20261202102047-c5545becaa87
+	github.com/speakeasy-api/jq v0.14.0
 	github.com/speakeasy-api/jsonpath v0.7.1
 	github.com/speakeasy-api/openapi v1.28.1
 	github.com/speakeasy-api/openapi/openapi/linter/customrules v0.0.0-20261127070750-038521073aee
-	github.com/speakeasy-api/sdk-gen-config v1.62.1-0.20261202102108-de53137a6707
+	github.com/speakeasy-api/sdk-gen-config v1.64.0
 	github.com/speakeasy-api/speakeasy-client-sdk-go/v3 v3.26.7
 	github.com/speakeasy-api/versioning-reports v0.7.0
 	github.com/spewerspew/spew v0.0.0-20230513223542-89b69fbbe2bd

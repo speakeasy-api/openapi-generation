@@ -77,6 +77,7 @@ type Params struct {
 	UsedInUnion                bool
 	DocInfo                    *document.DocumentInfo
 	SkipNestedRefTracking      bool // Set to true for array items and additionalProperties (libopenapi bug doesn't affect these)
+	RawBody                    bool
 }
 
 type Features interface {
@@ -1038,7 +1039,14 @@ func (s *Schemas) handleObject(ctx context.Context, params Params, nullable bool
 				if params.Encoding.Len() > 0 {
 					encoding, ok := params.Encoding.Get(origPropName)
 					// If a contentType is specified, we treat JSON as a special case and handle it accordingly
-					if ok && encoding.ContentType != nil && contenttypes.IsJSON(pointer.Value(encoding.ContentType)) {
+					encodingContentType := ""
+					if ok {
+						encodingContentType = pointer.Value(encoding.ContentType)
+					}
+					if s.Config.Generation.Fixes.BinaryContentMediaTypeDec2026 {
+						encodingContentType = strings.ToLower(encodingContentType)
+					}
+					if contenttypes.IsJSON(encodingContentType) {
 						propParams.SerializationMethod = ast.SerializationMethodJSON
 					}
 					// otherwise, we continue with the default multipart serialization
@@ -1445,7 +1453,7 @@ func (s *Schemas) handleEnum(ctx context.Context, params Params, nullable bool) 
 	}
 
 	var isOpen bool
-	if s.Subsystem.Features.IsFeatureSupported(ctx, features.FeatureOpenEnums) {
+	if s.Subsystem.Features.IsFeatureSupported(ctx, features.FeatureOpenEnums) && s.Subsystem.Config.OpenEnumsEnabled() {
 		open, err := s.Subsystem.Extensions.IsOpenEnum(schema)
 		if err != nil {
 			return nil, err
@@ -1987,7 +1995,11 @@ func (s *Schemas) handleAnyOfOneOf(ctx context.Context, params Params, nullable 
 			node:   node,
 		})
 		if len(ss.GetSchema().GetType()) > 0 {
-			memberFormats = append(memberFormats, ss.GetSchema().GetFormat())
+			memberFormat := ss.GetSchema().GetFormat()
+			if s.isBinaryContentBody(params, ss.GetSchema()) {
+				memberFormat = "binary"
+			}
+			memberFormats = append(memberFormats, memberFormat)
 		}
 
 		if firstTypedSchema == nil && len(ss.GetSchema().GetType()) > 0 {
@@ -2183,6 +2195,9 @@ func (s *Schemas) handleAnyOfOneOf(ctx context.Context, params Params, nullable 
 					mergedSchema = firstResolvedSchema.ShallowCopy()
 				}
 				mergedSchema.Format = widestFormat(lastType, memberFormats)
+				if mergedSchema.Format == nil && s.isBinaryContentBody(params, mergedSchema) {
+					mergedSchema.ContentMediaType = nil
+				}
 			case sharedFormat != "" && !valuesFitFormat(lastType, sharedFormat, untypedMemberValues):
 				if mergedSchema.IsReference() {
 					mergedSchema = firstResolvedSchema.ShallowCopy()
@@ -2631,6 +2646,25 @@ func (s *Schemas) handleAnyType(ctx context.Context, params Params, nullable boo
 	}, nullable, schema.GetSchema()), nil
 }
 
+func isBinaryContentString(schema *oas3.Schema) bool {
+	mediaType := strings.ToLower(schema.GetContentMediaType())
+	if mediaType == "" || schema.GetFormat() != "" || schema.GetContentEncoding() != "" {
+		return false
+	}
+
+	return !strings.HasPrefix(mediaType, "text/") &&
+		!contenttypes.IsJSON(mediaType) &&
+		!contenttypes.IsXML(mediaType) &&
+		!contenttypes.IsYAML(mediaType) &&
+		!contenttypes.IsCSV(mediaType)
+}
+
+func (s *Schemas) isBinaryContentBody(params Params, schema *oas3.Schema) bool {
+	return s.Config.Generation.Fixes.BinaryContentMediaTypeDec2026 &&
+		isBinaryContentString(schema) &&
+		(params.SerializationMethod == ast.SerializationMethodMultipart || params.RawBody && params.Depth <= 1)
+}
+
 func (s *Schemas) handleString(ctx context.Context, params Params, nullable bool) (*ast.FieldDef, error) {
 	js := params.Schema.MustGetResolvedSchema()
 	schema := js.GetSchema()
@@ -2640,7 +2674,12 @@ func (s *Schemas) handleString(ctx context.Context, params Params, nullable bool
 
 	format := ""
 
-	switch schema.GetFormat() {
+	schemaFormat := schema.GetFormat()
+	if s.isBinaryContentBody(params, schema) {
+		schemaFormat = "binary"
+	}
+
+	switch schemaFormat {
 	case "date":
 		dataType = ast.DataTypeDate
 	case "date-time":

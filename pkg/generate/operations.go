@@ -109,6 +109,19 @@ func (g *Generator) handleOperation(ctx context.Context, params handleOpParams) 
 		}
 		opOut.Response = res
 
+		if params.Scope == ast.ScopeOperations && g.isCsharpV2ParamsObject() {
+			opOut.MethodOptions = g.subsystem.Register.RegisterType(ctx, ast.NewType(&ast.TypeDef{
+				Name:  id + "_options",
+				Type:  ast.DataTypeClass,
+				Scope: params.Scope,
+			}, ast.ContextStack{
+				ast.ContextFrame{
+					Type:       ast.ContextTypeRequestResponse,
+					Identifier: "options",
+				},
+			}), true)
+		}
+
 		operations = append(operations, resolvedOperation{
 			ContextStack: opContextStack,
 			Operation:    &opOut,
@@ -137,4 +150,12 @@ func (g *Generator) getOperationTags(ctx context.Context, op *openapi.Operation)
 	}
 
 	return tags, nil
+}
+
+func (g *Generator) isCsharpV2ParamsObject() bool {
+	if g.target.Template != "csharpv2" {
+		return false
+	}
+	value, _ := g.subsystem.Config.GetLanguageConfigValue("methodSignature").(string)
+	return value != "positional"
 }

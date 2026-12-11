@@ -5,7 +5,7 @@
 {{- if .Local.Type.Comments}}
 {{templateComments .Local.Type.Comments nil nil 0 false "enum"}}
 {{- end}}
-enum {{$enumType}}: {{sanitizeType $enum.Type false false .Local.Type.OutputLocation}}
+enum {{$enumType}}: {{sanitizeType $enum.Type false false .Local.Type.OutputLocation}}{{if $enum.Open}} implements \{{.Global.Config.Namespace}}\Utils\OpenEnum{{end}}
 {
 {{templateEnums .Local.Type}}
 }

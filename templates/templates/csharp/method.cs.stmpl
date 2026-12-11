@@ -1,3 +1,5 @@
+{{- $suppressDeprecated := and isCsharpV2 (operationReferencesDeprecated .Local) -}}
+{{- if $suppressDeprecated}}{{"\n"}}#pragma warning disable 0618{{end -}}
 {{- if hasAttemptCountRetries -}}
 {{- $op := .Local}}
 {{- $paramFlattening := operationParametersFlattened .Local}}
@@ -24,7 +26,7 @@
             var request = new {{ sanitizeType $request.Field.Type false "" $owningClassName }}()
             {
               {{- range (sortMethodParams $request.Field.Type.Fields) }}
-                {{ sanitizeFieldName .Name (sanitizeClassName $request.Field.Type.Name false) }} = {{ sanitizeMethodParamName .Name }},
+                {{ sanitizeFieldName .Name (sanitizeClassName $request.Field.Type.Name false) }} = {{ sanitizeMethodParamName .Name $op }}{{ templateMethodParamDefaultFallback . }},
               {{- end }}
             };
             {{- end }}
@@ -39,14 +41,17 @@
             }
               {{- end}}
               {{- range $globalParamsToSet }}
-            request.{{ . }} ??= SDKConfiguration.{{ . }};
+            request.{{ .Field }} ??= SDKConfiguration.{{ .ConfigField }}{{ .Fallback }};
               {{- end}}
             {{- end}}
 
             {{- if not $firstLine}}{{"\n"}}{{end}}{{$firstLine := false}}
+            {{- if isCsharpV2}}
+            using var _requestTimeout = new global::{{getScopeNamespace "utils" true}}.RequestTimeout({{templateOperationTimeout $op}}, cancellationToken);
+            {{- end}}
             {{- if .Local.Servers }}
               {{- if .Local.Servers.ServerMap}}
-            string baseUrl = Utilities.TemplateUrl({{templateConstName "ServerMap" .Local.ID}}[{{print (sanitizeFieldName .Local.ID) "Servers"}}.{{getEnumName .Local.Servers.Default}}], new Dictionary<string, string>(){{"{"}}{{- range $variable := .Local.Servers.GetVariables}}
+            string baseUrl = Utilities.TemplateUrl({{templateConstName "ServerMap" .Local.ID}}[{{print (sanitizeClassName .Local.ID) "Servers"}}.{{getEnumName .Local.Servers.Default}}], new Dictionary<string, string>(){{"{"}}{{- range $variable := .Local.Servers.GetVariables}}
                 {"{{$variable.Name}}", "{{$variable.Default}}"},{{end}}
             {{"}"}});
             if (serverUrl != null)
@@ -65,12 +70,7 @@
             {{- else}}
             string baseUrl = this.SDKConfiguration.GetTemplatedServerUrl();
             {{- end}}
-
-            {{- if and .Local.Request .Local.Request.Params (or .Local.Request.Params.HasPathParams .Local.Request.Params.HasQueryParams)}}
-            var urlString = URLBuilder.Build(baseUrl, "{{ .Local.Path }}", request, {{templateAllowEmptyValue .Local}});
-            {{- else}}
-            var urlString = baseUrl + "{{ .Local.Path }}";
-            {{- end}}
+            {{templateBuildURL .Local}}
 
             {{- if and $pagination (hasPaginationURL .Local) }}
             if (urlOverride != null)
@@ -83,7 +83,7 @@
             httpRequest.Headers.Add({{ if .Local.UsesUserAgentHeader }}"x-speakeasy-user-agent"{{ else }}"user-agent"{{ end }}, SDKConfiguration.UserAgent);
 
             {{- if and .Local.Request .Local.Request.Params .Local.Request.Params.HasHeaderParams }}
-            HeaderSerializer.PopulateHeaders(ref httpRequest, request);
+            {{templateApplyHeaders .Local}}
             {{- end}}
 
             if (!httpRequest.Headers.Contains("Accept"))
@@ -91,9 +91,8 @@
                 httpRequest.Headers.Add("Accept", "{{ .Local.GetAcceptTypes | join ", " }}");
             }
             {{- if and $request .Local.SerializationMethod }}
-            {{- $format := getDataTypeFormat $request }}
 
-            var serializedBody = RequestBodySerializer.Serialize(request, "{{ sanitizeFieldName $request.RequestBody.Name (sanitizeClassName $request.Field.Type.Name false) }}", "{{.Local.SerializationMethod}}", {{$request.RequestBody.Nullable}}, {{$request.RequestBody.Optional}}{{if $format}}, "{{$format}}"{{end}});
+            {{templateSerializeRequestBody .Local}}
             if (serializedBody != null)
             {
                 httpRequest.Content = serializedBody;
@@ -105,7 +104,7 @@
             Func<{{sanitizeType .Local.Security.Type false ""}}>? securitySource = null;
             if (security != null)
             {
-                httpRequest = new SecurityMetadata(() => security).Apply(httpRequest);
+                httpRequest = {{templateApplyOpSecurity .Local}};
                 securitySource = () => security;
             }
 
@@ -114,19 +113,16 @@
 
             if (security == null)
             {
-                throw new ArgumentNullException(nameof(security), "security cannot be null.");
+                throw new {{systemType "ArgumentNullException"}}(nameof(security), "security cannot be null.");
             }
 
-            httpRequest = new SecurityMetadata(() => security).Apply(httpRequest);
+            httpRequest = {{templateApplyOpSecurity .Local}};
             var hookCtx = new HookContext(SDKConfiguration, baseUrl, "{{ .Local.ID }}", {{templateOAuth2Scopes .Local}}, () => security{{if .Global.Config.EnableCancellationToken}}, cancellationToken{{end}});
               {{- end}}
 
             {{- else if .Local.GlobalSecurity }}
 
-            if (SDKConfiguration.SecuritySource != null)
-            {
-                httpRequest = new SecurityMetadata(SDKConfiguration.SecuritySource{{if and .Local.HoistedSecurityConfig (not .Local.HoistedSecurityConfig.Equivalent)}}, new string[] { {{range $i, $f := .Local.HoistedSecurityConfig.Fields}}{{if $i}}, {{end}}"{{sanitizeFieldName $f.Name}}"{{end}} }{{end}}).Apply(httpRequest);
-            }
+            {{templateApplyGlobalSecurity .Local}}
 
             var hookCtx = new HookContext(SDKConfiguration, baseUrl, "{{ .Local.ID }}", {{templateOAuth2Scopes .Local}}, SDKConfiguration.SecuritySource{{if .Global.Config.EnableCancellationToken}}, cancellationToken{{end}});
             {{- else }}
@@ -134,7 +130,7 @@
             var hookCtx = new HookContext(SDKConfiguration, baseUrl, "{{ .Local.ID }}", {{templateOAuth2Scopes .Local}}, null{{if .Global.Config.EnableCancellationToken}}, cancellationToken{{end}});
             {{- end }}
 
-            httpRequest = await this.SDKConfiguration.Hooks.BeforeRequestAsync(new BeforeRequestContext(hookCtx), httpRequest);
+            httpRequest = await this.SDKConfiguration.Hooks.BeforeRequestAsync(new BeforeRequestContext(hookCtx), httpRequest){{configureAwait}};
 
             {{- if $retries }}
             if (retryConfig == null)
@@ -171,44 +167,57 @@
             {{- end}}
             };
 
-            Func<int, Task<HttpResponseMessage>> retrySend = async (attempt) =>
+            Func<int, Task<{{systemType "Net.Http.HttpResponseMessage"}}>> retrySend = async (attempt) =>
             {
-                var _httpRequest = await SDKConfiguration.Client.CloneAsync(httpRequest);
-            {{- if .Global.Config.EnableCancellationToken}}
-                return await SDKConfiguration.Client.SendAsync(_httpRequest, cancellationToken);
+                var _httpRequest = await SDKConfiguration.Client.CloneAsync(httpRequest){{configureAwait}};
+            {{- if isCsharpV2}}
+                return await _requestTimeout.SendAsync(_token => SDKConfiguration.Client.SendAsync(_httpRequest, _token)){{configureAwait}};
+            {{- else if .Global.Config.EnableCancellationToken}}
+                return await SDKConfiguration.Client.SendAsync(_httpRequest, cancellationToken){{configureAwait}};
             {{- else}}
-                return await SDKConfiguration.Client.SendAsync(_httpRequest);
+                return await SDKConfiguration.Client.SendAsync(_httpRequest){{configureAwait}};
             {{- end}}
             };
-            var retries = new {{$utils}}.Retries.Retries(retrySend, retryConfig, statusCodes{{if .Global.Config.EnableCancellationToken}}, cancellationToken ?? CancellationToken.None{{end}});
+            var retries = new {{$utils}}.Retries.Retries(retrySend, retryConfig, statusCodes{{if .Global.Config.EnableCancellationToken}}, cancellationToken{{if not isCsharpV2}} ?? CancellationToken.None{{end}}{{end}});
             {{- end}}
 
-            HttpResponseMessage httpResponse;
+            {{systemType "Net.Http.HttpResponseMessage"}} httpResponse;
+            {{- if skipAfterSuccessHookOnError }}
+            bool _isSuccessResponse = false;
+            {{- end }}
             try
             {
                 {{- if $retries }}
-                httpResponse = await retries.Run();
+                httpResponse = await retries.Run(){{configureAwait}};
                 {{- else }}
-                    {{- if .Global.Config.EnableCancellationToken}}
-                httpResponse = await SDKConfiguration.Client.SendAsync(httpRequest, cancellationToken);
+                    {{- if isCsharpV2}}
+                httpResponse = await _requestTimeout.SendAsync(_token => SDKConfiguration.Client.SendAsync(httpRequest, _token)){{configureAwait}};
+                    {{- else if .Global.Config.EnableCancellationToken}}
+                httpResponse = await SDKConfiguration.Client.SendAsync(httpRequest, cancellationToken){{configureAwait}};
                     {{- else}}
-                httpResponse = await SDKConfiguration.Client.SendAsync(httpRequest);
+                httpResponse = await SDKConfiguration.Client.SendAsync(httpRequest){{configureAwait}};
                     {{- end}}
                 {{- end}}
                 int _statusCode = (int)httpResponse.StatusCode;
 
                 if ({{templateErrorStatusCodesCheck "_statusCode" $op.Response}})
                 {
-                    var _httpResponse = await this.SDKConfiguration.Hooks.AfterErrorAsync(new AfterErrorContext(hookCtx), httpResponse, null);
+                    var _httpResponse = await this.SDKConfiguration.Hooks.AfterErrorAsync(new AfterErrorContext(hookCtx), httpResponse, null){{configureAwait}};
                     if (_httpResponse != null)
                     {
                         httpResponse = _httpResponse;
                     }
                 }
+                {{- if skipAfterSuccessHookOnError }}
+                else
+                {
+                    _isSuccessResponse = true;
+                }
+                {{- end }}
             }
-            catch (Exception _hookError)
+            catch ({{systemType "Exception"}} _hookError)
             {
-                var _httpResponse = await this.SDKConfiguration.Hooks.AfterErrorAsync(new AfterErrorContext(hookCtx), null, _hookError);
+                var _httpResponse = await this.SDKConfiguration.Hooks.AfterErrorAsync(new AfterErrorContext(hookCtx), null, _hookError){{configureAwait}};
                 if (_httpResponse != null)
                 {
                     httpResponse = _httpResponse;
@@ -219,7 +228,14 @@
                 }
             }
 
-            httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse);
+            {{ if skipAfterSuccessHookOnError -}}
+            if (_isSuccessResponse)
+            {
+                httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse){{configureAwait}};
+            }
+            {{- else -}}
+            httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse){{configureAwait}};
+            {{- end }}
             {{- if $pagination }}
 {{ templateIndentedString "pagination.cs.stmpl" .Local 3}}
             {{- end}}
@@ -306,7 +322,7 @@
             var request = new {{ sanitizeType $request.Field.Type false "" $owningClassName }}()
             {
               {{- range (sortMethodParams $request.Field.Type.Fields) }}
-                {{ sanitizeFieldName .Name (sanitizeClassName $request.Field.Type.Name false) }} = {{ sanitizeMethodParamName .Name }},
+                {{ sanitizeFieldName .Name (sanitizeClassName $request.Field.Type.Name false) }} = {{ sanitizeMethodParamName .Name $op }}{{ templateMethodParamDefaultFallback . }},
               {{- end }}
             };
             {{- end }}
@@ -321,14 +337,17 @@
             }
               {{- end}}
               {{- range $globalParamsToSet }}
-            request.{{ . }} ??= SDKConfiguration.{{ . }};
+            request.{{ .Field }} ??= SDKConfiguration.{{ .ConfigField }}{{ .Fallback }};
               {{- end}}
             {{- end}}
 
             {{- if not $firstLine}}{{"\n"}}{{end}}{{$firstLine := false}}
+            {{- if isCsharpV2}}
+            using var _requestTimeout = new global::{{getScopeNamespace "utils" true}}.RequestTimeout({{templateOperationTimeout $op}}, cancellationToken);
+            {{- end}}
             {{- if .Local.Servers }}
               {{- if .Local.Servers.ServerMap}}
-            string baseUrl = Utilities.TemplateUrl({{templateConstName "ServerMap" .Local.ID}}[{{print (sanitizeFieldName .Local.ID) "Servers"}}.{{getEnumName .Local.Servers.Default}}], new Dictionary<string, string>(){{"{"}}{{- range $variable := .Local.Servers.GetVariables}}
+            string baseUrl = Utilities.TemplateUrl({{templateConstName "ServerMap" .Local.ID}}[{{print (sanitizeClassName .Local.ID) "Servers"}}.{{getEnumName .Local.Servers.Default}}], new Dictionary<string, string>(){{"{"}}{{- range $variable := .Local.Servers.GetVariables}}
                 {"{{$variable.Name}}", "{{$variable.Default}}"},{{end}}
             {{"}"}});
             if (serverUrl != null)
@@ -347,12 +366,7 @@
             {{- else}}
             string baseUrl = this.SDKConfiguration.GetTemplatedServerUrl();
             {{- end}}
-
-            {{- if and .Local.Request .Local.Request.Params (or .Local.Request.Params.HasPathParams .Local.Request.Params.HasQueryParams)}}
-            var urlString = URLBuilder.Build(baseUrl, "{{ .Local.Path }}", request, {{templateAllowEmptyValue .Local}});
-            {{- else}}
-            var urlString = baseUrl + "{{ .Local.Path }}";
-            {{- end}}
+            {{templateBuildURL .Local}}
 
             {{- if and $pagination (hasPaginationURL .Local) }}
             if (urlOverride != null)
@@ -363,9 +377,8 @@
 
             var httpRequest = {{templateHttpRequest $op}};
             httpRequest.Headers.Add({{ if .Local.UsesUserAgentHeader }}"x-speakeasy-user-agent"{{ else }}"user-agent"{{ end }}, SDKConfiguration.UserAgent);
-
             {{- if and .Local.Request .Local.Request.Params .Local.Request.Params.HasHeaderParams }}
-            HeaderSerializer.PopulateHeaders(ref httpRequest, request);
+            {{templateApplyHeaders .Local}}
             {{- end}}
 
             if (!httpRequest.Headers.Contains("Accept"))
@@ -373,9 +386,8 @@
                 httpRequest.Headers.Add("Accept", "{{ .Local.GetAcceptTypes | join ", " }}");
             }
             {{- if and $request .Local.SerializationMethod }}
-            {{- $format := getDataTypeFormat $request }}
 
-            var serializedBody = RequestBodySerializer.Serialize(request, "{{ sanitizeFieldName $request.RequestBody.Name (sanitizeClassName $request.Field.Type.Name false) }}", "{{.Local.SerializationMethod}}", {{$request.RequestBody.Nullable}}, {{$request.RequestBody.Optional}}{{if $format}}, "{{$format}}"{{end}});
+            {{templateSerializeRequestBody .Local}}
             if (serializedBody != null)
             {
                 httpRequest.Content = serializedBody;
@@ -387,7 +399,7 @@
             Func<{{sanitizeType .Local.Security.Type false ""}}>? securitySource = null;
             if (security != null)
             {
-                httpRequest = new SecurityMetadata(() => security).Apply(httpRequest);
+                httpRequest = {{templateApplyOpSecurity .Local}};
                 securitySource = () => security;
             }
 
@@ -396,19 +408,16 @@
 
             if (security == null)
             {
-                throw new ArgumentNullException(nameof(security), "security cannot be null.");
+                throw new {{systemType "ArgumentNullException"}}(nameof(security), "security cannot be null.");
             }
 
-            httpRequest = new SecurityMetadata(() => security).Apply(httpRequest);
+            httpRequest = {{templateApplyOpSecurity .Local}};
             var hookCtx = new HookContext(SDKConfiguration, baseUrl, "{{ .Local.ID }}", {{templateOAuth2Scopes .Local}}, () => security{{if .Global.Config.EnableCancellationToken}}, cancellationToken{{end}});
               {{- end}}
 
             {{- else if .Local.GlobalSecurity }}
 
-            if (SDKConfiguration.SecuritySource != null)
-            {
-                httpRequest = new SecurityMetadata(SDKConfiguration.SecuritySource{{if and .Local.HoistedSecurityConfig (not .Local.HoistedSecurityConfig.Equivalent)}}, new string[] { {{range $i, $f := .Local.HoistedSecurityConfig.Fields}}{{if $i}}, {{end}}"{{sanitizeFieldName $f.Name}}"{{end}} }{{end}}).Apply(httpRequest);
-            }
+            {{templateApplyGlobalSecurity .Local}}
 
             var hookCtx = new HookContext(SDKConfiguration, baseUrl, "{{ .Local.ID }}", {{templateOAuth2Scopes .Local}}, SDKConfiguration.SecuritySource{{if .Global.Config.EnableCancellationToken}}, cancellationToken{{end}});
             {{- else }}
@@ -416,7 +425,7 @@
             var hookCtx = new HookContext(SDKConfiguration, baseUrl, "{{ .Local.ID }}", {{templateOAuth2Scopes .Local}}, null{{if .Global.Config.EnableCancellationToken}}, cancellationToken{{end}});
             {{- end }}
 
-            httpRequest = await this.SDKConfiguration.Hooks.BeforeRequestAsync(new BeforeRequestContext(hookCtx), httpRequest);
+            httpRequest = await this.SDKConfiguration.Hooks.BeforeRequestAsync(new BeforeRequestContext(hookCtx), httpRequest){{configureAwait}};
 
             {{- if $retries }}
             if (retryConfig == null)
@@ -452,44 +461,57 @@
             {{- end}}
             };
 
-            Func<Task<HttpResponseMessage>> retrySend = async () =>
+            Func<Task<{{systemType "Net.Http.HttpResponseMessage"}}>> retrySend = async () =>
             {
-                var _httpRequest = await SDKConfiguration.Client.CloneAsync(httpRequest);
-            {{- if .Global.Config.EnableCancellationToken}}
-                return await SDKConfiguration.Client.SendAsync(_httpRequest, cancellationToken);
+                var _httpRequest = await SDKConfiguration.Client.CloneAsync(httpRequest){{configureAwait}};
+            {{- if isCsharpV2}}
+                return await _requestTimeout.SendAsync(_token => SDKConfiguration.Client.SendAsync(_httpRequest, _token)){{configureAwait}};
+            {{- else if .Global.Config.EnableCancellationToken}}
+                return await SDKConfiguration.Client.SendAsync(_httpRequest, cancellationToken){{configureAwait}};
             {{- else}}
-                return await SDKConfiguration.Client.SendAsync(_httpRequest);
+                return await SDKConfiguration.Client.SendAsync(_httpRequest){{configureAwait}};
             {{- end}}
             };
-            var retries = new {{$utils}}.Retries.Retries(retrySend, retryConfig, statusCodes{{if .Global.Config.EnableCancellationToken}}, cancellationToken ?? CancellationToken.None{{end}});
+            var retries = new {{$utils}}.Retries.Retries(retrySend, retryConfig, statusCodes{{if .Global.Config.EnableCancellationToken}}, cancellationToken{{if not isCsharpV2}} ?? CancellationToken.None{{end}}{{end}});
             {{- end}}
 
-            HttpResponseMessage httpResponse;
+            {{systemType "Net.Http.HttpResponseMessage"}} httpResponse;
+            {{- if skipAfterSuccessHookOnError }}
+            bool _isSuccessResponse = false;
+            {{- end }}
             try
             {
                 {{- if $retries }}
-                httpResponse = await retries.Run();
+                httpResponse = await retries.Run(){{configureAwait}};
                 {{- else }}
-                    {{- if .Global.Config.EnableCancellationToken}}
-                httpResponse = await SDKConfiguration.Client.SendAsync(httpRequest, cancellationToken);
+                    {{- if isCsharpV2}}
+                httpResponse = await _requestTimeout.SendAsync(_token => SDKConfiguration.Client.SendAsync(httpRequest, _token)){{configureAwait}};
+                    {{- else if .Global.Config.EnableCancellationToken}}
+                httpResponse = await SDKConfiguration.Client.SendAsync(httpRequest, cancellationToken){{configureAwait}};
                     {{- else}}
-                httpResponse = await SDKConfiguration.Client.SendAsync(httpRequest);
+                httpResponse = await SDKConfiguration.Client.SendAsync(httpRequest){{configureAwait}};
                     {{- end}}
                 {{- end}}
                 int _statusCode = (int)httpResponse.StatusCode;
 
                 if ({{templateErrorStatusCodesCheck "_statusCode" $op.Response}})
                 {
-                    var _httpResponse = await this.SDKConfiguration.Hooks.AfterErrorAsync(new AfterErrorContext(hookCtx), httpResponse, null);
+                    var _httpResponse = await this.SDKConfiguration.Hooks.AfterErrorAsync(new AfterErrorContext(hookCtx), httpResponse, null){{configureAwait}};
                     if (_httpResponse != null)
                     {
                         httpResponse = _httpResponse;
                     }
                 }
+                {{- if skipAfterSuccessHookOnError }}
+                else
+                {
+                    _isSuccessResponse = true;
+                }
+                {{- end }}
             }
-            catch (Exception _hookError)
+            catch ({{systemType "Exception"}} _hookError)
             {
-                var _httpResponse = await this.SDKConfiguration.Hooks.AfterErrorAsync(new AfterErrorContext(hookCtx), null, _hookError);
+                var _httpResponse = await this.SDKConfiguration.Hooks.AfterErrorAsync(new AfterErrorContext(hookCtx), null, _hookError){{configureAwait}};
                 if (_httpResponse != null)
                 {
                     httpResponse = _httpResponse;
@@ -500,7 +522,14 @@
                 }
             }
 
-            httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse);
+            {{ if skipAfterSuccessHookOnError -}}
+            if (_isSuccessResponse)
+            {
+                httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse){{configureAwait}};
+            }
+            {{- else -}}
+            httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse){{configureAwait}};
+            {{- end }}
             {{- if $pagination }}
 {{ templateIndentedString "pagination.cs.stmpl" .Local 3}}
             {{- end}}
@@ -563,3 +592,4 @@
         }
 {{- end }}
 {{- templateMethodOverloads .Local (sanitizeClassName .Local.OwningSDK.Type.Name) 2}}
+{{- if $suppressDeprecated}}{{"\n"}}#pragma warning restore 0618{{end}}

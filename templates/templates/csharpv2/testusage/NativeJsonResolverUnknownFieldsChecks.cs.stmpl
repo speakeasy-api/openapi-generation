@@ -1,0 +1,104 @@
+{{- if eq .Global.AST.MainSDK.TestGroup "quaternary" -}}
+#nullable enable
+using Company.Product.Feature.Subnamespace.Models.Shared;
+using Company.Product.Feature.Subnamespace.Utils.Json;
+using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
+
+public sealed class UnknownFieldsCheckApplicationModel
+{
+    public long Count { get; set; }
+
+    public FieldEnvelope? Envelope { get; set; }
+}
+
+[JsonSerializable(typeof(UnknownFieldsCheckApplicationModel))]
+internal partial class UnknownFieldsCheckApplicationContext : JsonSerializerContext
+{
+}
+
+// Program.cs is written by the usage test, so these checks run from a module initializer.
+internal static class NativeJsonResolverUnknownFieldsChecks
+{
+    private const string EnvelopeJson =
+        "{\"label\":\"x\",\"future\":true,\"choice\":{\"kind\":\"number\",\"number\":\"5\",\"later\":[1]}}";
+
+    private const string DeclaredEnvelopeJson = "{\"label\":\"x\",\"choice\":{\"kind\":\"number\",\"number\":5}}";
+
+    [ModuleInitializer]
+    internal static void Run()
+    {
+        var resolver = new JsonSerializerOptions { TypeInfoResolver = JsonSerialization.TypeInfoResolver };
+        CheckEnvelope(resolver, "resolver");
+
+        var combined = new JsonSerializerOptions
+        {
+            TypeInfoResolver = JsonTypeInfoResolver.Combine(
+                JsonSerialization.TypeInfoResolver,
+                UnknownFieldsCheckApplicationContext.Default),
+        };
+        CheckEnvelope(combined, "resolver combined with an application context");
+        var info = (JsonTypeInfo<UnknownFieldsCheckApplicationModel>)combined.GetTypeInfo(
+            typeof(UnknownFieldsCheckApplicationModel));
+        var json = "{\"Count\":3,\"Envelope\":" + EnvelopeJson + "}";
+        var model = JsonSerializer.Deserialize(json, info)!;
+        Require(
+            model.Count == 3 && model.Envelope?.UnknownFields?.ContainsKey("future") == true,
+            "unknown fields in an application model");
+        RequireJson(
+            "{\"Count\":3,\"Envelope\":" + JsonSerialization.Serialize(JsonSerialization.Deserialize<FieldEnvelope>(EnvelopeJson)) + "}",
+            JsonSerializer.Serialize(model, info),
+            "unknown fields in an application model");
+
+        var declaredOnly = new JsonSerializerOptions
+        {
+            TypeInfoResolver = JsonSerialization.TypeInfoResolver.WithAddedModifier(static typeInfo =>
+            {
+                foreach (var property in typeInfo.Properties)
+                {
+                    if (property.IsExtensionData)
+                    {
+                        property.ShouldSerialize = static (_, _) => false;
+                    }
+                }
+            }),
+        };
+        var envelope = JsonSerialization.Deserialize<FieldEnvelope>(EnvelopeJson)!;
+        RequireJson(
+            DeclaredEnvelopeJson,
+            JsonSerializer.Serialize((object)envelope, (JsonTypeInfo<object>)declaredOnly.GetTypeInfo(typeof(object))),
+            "unknown fields suppressed by a modifier");
+    }
+
+    private static void CheckEnvelope(JsonSerializerOptions options, string configuration)
+    {
+        var info = (JsonTypeInfo<FieldEnvelope>)options.GetTypeInfo(typeof(FieldEnvelope));
+        var envelope = JsonSerializer.Deserialize(EnvelopeJson, info)!;
+        Require(
+            envelope.UnknownFields?["future"].ValueKind == JsonValueKind.True
+                && envelope.Choice?.NumberChoice?.Number == 5
+                && envelope.Choice.NumberChoice.UnknownFields?["later"].GetArrayLength() == 1,
+            "unknown fields (" + configuration + ")");
+        RequireJson(
+            JsonSerialization.Serialize(JsonSerialization.Deserialize<FieldEnvelope>(EnvelopeJson)),
+            JsonSerializer.Serialize(envelope, info),
+            "unknown fields round trip (" + configuration + ")");
+    }
+
+    private static void RequireJson(string expected, string actual, string description) =>
+        Require(JsonNode.DeepEquals(JsonNode.Parse(expected), JsonNode.Parse(actual)), description + ": " + actual);
+
+    private static void Require(bool condition, string description)
+    {
+        if (!condition)
+        {
+            throw new InvalidOperationException("Native JSON resolver check failed: " + description);
+        }
+    }
+}
+{{- end}}

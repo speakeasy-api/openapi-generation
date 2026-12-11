@@ -1,0 +1,43 @@
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+{{- if requiresNodatime}}
+using NodaTime;
+{{- end}}
+using System.Text.Json.Serialization;
+
+namespace {{.Local.Namespace}};
+
+{{range .Local.Types}}
+{{- if jsonTypeReferencesDeprecated .Type}}
+#pragma warning disable 0618
+{{- end}}
+[JsonSerializable(typeof({{globalJsonContextType .Type}}), TypeInfoPropertyName = "{{.Name}}")]
+{{- if jsonTypeReferencesDeprecated .Type}}
+#pragma warning restore 0618
+{{- end}}
+{{- end}}
+{{- range .Local.ObjectValueTypes}}
+{{- if .Condition}}
+#if {{.Condition}}
+{{- end}}
+[JsonSerializable(typeof({{globalJsonContextType .Type}}), TypeInfoPropertyName = "{{.Name}}")]
+{{- if .Condition}}
+#endif
+{{- end}}
+{{- end}}
+[JsonSourceGenerationOptions(
+    WriteIndented = false,
+    GenerationMode = JsonSourceGenerationMode.Metadata,
+    NumberHandling = JsonNumberHandling.{{.Local.NumberHandling}},
+    Converters = new[]
+    {
+{{- range $i, $c := .Local.Converters}}
+  {{- if $i}},{{end}}
+        typeof({{$c}})
+{{- end}}
+    }
+)]
+internal partial class {{.Local.ClassName}} : JsonSerializerContext { }

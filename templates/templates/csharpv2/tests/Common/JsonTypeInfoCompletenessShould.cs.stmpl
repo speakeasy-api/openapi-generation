@@ -1,0 +1,163 @@
+{{- if .Global.AST.MainSDK.OutputTests -}}
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
+using Xunit;
+using JsonOptions = global::{{getJsonContextNamespace ""}}.JsonOptions;
+
+public class JsonTypeInfoCompletenessShould
+{
+    public static TheoryData<string> OptionSets => new TheoryData<string>
+    {
+        "strict",
+        "string",
+{{- if schemaValidationLenient}}
+        "lenient",
+{{- end}}
+    };
+
+    [Theory]
+    [MemberData(nameof(OptionSets))]
+    public void ResolveEveryTypeReachableFromTheJsonContext(string optionSet)
+    {
+        var options = Options(optionSet);
+        var roots = RegisteredTypes();
+        Assert.NotEmpty(roots);
+
+        var visited = new HashSet<Type>();
+        var missing = new List<string>();
+        var pending = new Queue<(Type Type, string Path)>(roots.Select(type => (type, Name(type))));
+        while (pending.Count > 0)
+        {
+            var (type, path) = pending.Dequeue();
+            if (!visited.Add(type) || UnionVariants(type).Any(IsEventStream))
+            {
+                continue;
+            }
+
+            JsonTypeInfo info;
+            try
+            {
+                info = options.GetTypeInfo(type);
+            }
+            catch (NotSupportedException e)
+            {
+                missing.Add($"{path}: {e.Message}");
+                continue;
+            }
+
+            foreach (var (child, step) in Children(info))
+            {
+                pending.Enqueue((child, $"{path} > {step}"));
+            }
+        }
+
+        Assert.True(
+            missing.Count == 0,
+            $"{missing.Count} of {visited.Count} types reachable from {roots.Count} registered types have no JsonTypeInfo:\n"
+                + string.Join("\n", missing));
+    }
+
+    private static JsonSerializerOptions Options(string optionSet) =>
+        optionSet switch
+        {
+            "strict" => JsonOptions.SerializerOptions,
+            "string" => global::{{getScopeNamespace "utils"}}.RequestBodySerializer.StringFormatOptions,
+{{- if schemaValidationLenient}}
+            "lenient" => JsonOptions.LenientSerializerOptions,
+{{- end}}
+            _ => throw new ArgumentOutOfRangeException(nameof(optionSet), optionSet, null),
+        };
+
+    private static List<Type> RegisteredTypes() =>
+        typeof(JsonOptions).Assembly.GetTypes()
+            .Where(type => type.Namespace == typeof(JsonOptions).Namespace && type.IsSubclassOf(typeof(JsonSerializerContext)))
+            .SelectMany(context => context.GetCustomAttributesData())
+            .Where(attribute => attribute.AttributeType == typeof(JsonSerializableAttribute))
+            .Select(attribute => (Type)attribute.ConstructorArguments[0].Value!)
+            .Distinct()
+            .ToList();
+
+    private static IEnumerable<(Type Type, string Step)> Children(JsonTypeInfo info)
+    {
+        var unwrapped = Unwrap(info.Type);
+        if (unwrapped != null)
+        {
+            yield return (unwrapped, Name(unwrapped));
+        }
+
+        switch (info.Kind)
+        {
+            case JsonTypeInfoKind.Object:
+                foreach (var property in info.Properties)
+                {
+{{- if hasAdditionalProperties}}
+                    if (property.IsExtensionData && property.PropertyType == typeof(global::{{getScopeNamespace "utils" true}}.AdditionalProperties.Sink))
+                    {
+                        var values = ElementType(info.Type.GetProperty(property.Name)!.PropertyType);
+                        if (values != null)
+                        {
+                            yield return (values, property.Name + "{}");
+                        }
+                        continue;
+                    }
+{{- end}}
+                    if (property.IsExtensionData || (property.Get == null && property.Set == null))
+                    {
+                        continue;
+                    }
+                    yield return (property.PropertyType, property.Name);
+                }
+                break;
+            case JsonTypeInfoKind.Enumerable:
+            case JsonTypeInfoKind.Dictionary:
+                var element = ElementType(info.Type);
+                if (element != null)
+                {
+                    yield return (element, "[]");
+                }
+                break;
+            case JsonTypeInfoKind.None:
+                foreach (var variant in UnionVariants(info.Type))
+                {
+                    yield return (variant, Name(variant));
+                }
+                break;
+        }
+    }
+
+    private static Type? Unwrap(Type type)
+    {
+        var underlying = Nullable.GetUnderlyingType(type);
+        if (underlying == null && type.IsGenericType && type.GetGenericTypeDefinition() == typeof(global::{{getModelNamespace ""}}.OptionalNullable<>))
+        {
+            underlying = type.GetGenericArguments()[0];
+        }
+        return underlying;
+    }
+
+    private static Type? ElementType(Type type) =>
+        type.IsArray ? type.GetElementType()
+        : type.IsGenericType ? type.GetGenericArguments().Last()
+        : null;
+
+    private static IEnumerable<Type> UnionVariants(Type type) =>
+        type.Assembly != typeof(JsonOptions).Assembly
+            ? Enumerable.Empty<Type>()
+            : type.GetMethods(BindingFlags.Public | BindingFlags.Static)
+                .Where(method => method.ReturnType == type && method.Name.StartsWith("Create", StringComparison.Ordinal) && method.Name != "CreateUnknown")
+                .Select(method => method.GetParameters())
+                .Where(parameters => parameters.Length == 1)
+                .Select(parameters => parameters[0].ParameterType);
+
+    private static bool IsEventStream(Type type) =>
+        type.IsGenericType && type.GetGenericTypeDefinition() == typeof(IAsyncEnumerable<>);
+
+    private static string Name(Type type) => type.FullName ?? type.Name;
+}
+{{ end -}}

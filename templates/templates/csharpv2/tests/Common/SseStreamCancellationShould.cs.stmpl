@@ -1,0 +1,123 @@
+{{- if or (eq .Global.AST.MainSDK.TestGroup "primary") (eq .Global.AST.MainSDK.TestGroup "secondary") (eq .Global.AST.MainSDK.TestGroup "quaternary") -}}
+#nullable enable
+using System;
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text.Json.Serialization;
+using System.Threading;
+using System.Threading.Tasks;
+using {{getScopeNamespace "utils"}}.Sse;
+using Xunit;
+
+public partial class SseStreamCancellationShould
+{
+    private static readonly TimeSpan Deadline = TimeSpan.FromSeconds(10);
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CancelDuringPendingReadThrowsOperationCanceled(bool throwOnDispose)
+    {
+        var body = new StallingStream("data: first\n\n", throwOnDispose, faultAbandonedRead: false);
+        using var response = EventStreamResponse(body);
+        using var cts = new CancellationTokenSource();
+        await using var enumerator = response
+            .AsAsyncEnumerable(EventJsonContext.Default.String, cancellationToken: cts.Token)
+            .GetAsyncEnumerator();
+
+        Assert.True(await enumerator.MoveNextAsync());
+        Assert.Equal("first", enumerator.Current);
+
+        var pendingRead = enumerator.MoveNextAsync().AsTask();
+        await body.Stalled.WaitAsync(Deadline);
+        cts.Cancel();
+
+        var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pendingRead.WaitAsync(Deadline));
+        AssertCancelledBy(cts.Token, error, body, throwOnDispose);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CancelBetweenBufferedEventsThrowsOperationCanceled(bool throwOnDispose)
+    {
+        var body = new StallingStream("data: first\n\ndata: second\n\n", throwOnDispose, faultAbandonedRead: false);
+        using var response = EventStreamResponse(body);
+        using var cts = new CancellationTokenSource();
+        await using var enumerator = response
+            .AsAsyncEnumerable(EventJsonContext.Default.String, cancellationToken: cts.Token)
+            .GetAsyncEnumerator();
+
+        Assert.True(await enumerator.MoveNextAsync());
+        Assert.Equal("first", enumerator.Current);
+        cts.Cancel();
+
+        var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => enumerator.MoveNextAsync().AsTask().WaitAsync(Deadline));
+        AssertCancelledBy(cts.Token, error, body, throwOnDispose);
+    }
+
+    [Fact]
+    public async Task CancelWithFailingReadAndFailingDisposalThrowsOperationCanceled()
+    {
+        var body = new StallingStream("data: first\n\n", throwOnDispose: true, faultAbandonedRead: false, failCancelledRead: true);
+        using var response = EventStreamResponse(body);
+        using var cts = new CancellationTokenSource();
+        await using var enumerator = response
+            .AsAsyncEnumerable(EventJsonContext.Default.String, cancellationToken: cts.Token)
+            .GetAsyncEnumerator();
+
+        Assert.True(await enumerator.MoveNextAsync());
+
+        var pendingRead = enumerator.MoveNextAsync().AsTask();
+        await body.Stalled.WaitAsync(Deadline);
+        cts.Cancel();
+
+        var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pendingRead.WaitAsync(Deadline));
+        AssertCancelledBy(cts.Token, error, body, throwOnDispose: true);
+        Assert.Equal(StallingStream.DisposeFailure, error.InnerException!.Message);
+    }
+
+    [Fact]
+    public async Task CancelWhileOpeningStreamThrowsOperationCanceled()
+    {
+        var content = new StallingContent();
+        content.Headers.ContentType = new MediaTypeHeaderValue("text/event-stream");
+        using var response = new HttpResponseMessage { Content = content };
+        using var cts = new CancellationTokenSource();
+        await using var enumerator = response
+            .AsAsyncEnumerable(EventJsonContext.Default.String, cancellationToken: cts.Token)
+            .GetAsyncEnumerator();
+
+        var pendingOpen = enumerator.MoveNextAsync().AsTask();
+        await content.Opening.WaitAsync(Deadline);
+        cts.Cancel();
+
+        var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pendingOpen.WaitAsync(Deadline));
+        Assert.Equal(cts.Token, error.CancellationToken);
+    }
+
+    private static void AssertCancelledBy(CancellationToken token, OperationCanceledException error, StallingStream body, bool throwOnDispose)
+    {
+        Assert.Equal(token, error.CancellationToken);
+        Assert.True(body.Disposed, "The event stream should be disposed on cancellation");
+        if (throwOnDispose)
+        {
+            Assert.IsType<IOException>(error.InnerException);
+        }
+    }
+
+    private static HttpResponseMessage EventStreamResponse(Stream body)
+    {
+        var response = new HttpResponseMessage { Content = new StreamContent(body) };
+        response.Content.Headers.ContentType = new MediaTypeHeaderValue("text/event-stream");
+        return response;
+    }
+
+    [JsonSerializable(typeof(string))]
+    private partial class EventJsonContext : JsonSerializerContext
+    {
+    }
+}
+{{ end -}}

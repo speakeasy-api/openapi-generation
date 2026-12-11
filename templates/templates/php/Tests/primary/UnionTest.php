@@ -5,6 +5,7 @@ namespace OpenAPI\OpenAPI\Tests;
 use Brick\DateTime\LocalDate;
 use Brick\Math\BigDecimal;
 use Brick\Math\BigInteger;
+use OpenAPI\OpenAPI\Models\Operations\CollectionOneOfPostRes;
 use OpenAPI\OpenAPI\Tests\CommonHelpers;
 use OpenAPI\OpenAPI\Tests\Helpers\Helpers;
 use OpenAPI\OpenAPI\Models\Shared\Bike;
@@ -66,6 +67,20 @@ final class UnionTest extends TestCase
         $this->assertNotNull($response);
         $this->assertEquals(200, $response->httpMeta->response->getStatusCode());
         $this->assertEquals(Helpers::endToEndObject($obj), $response->res->json);
+    }
+
+    public function testFreeFormObjectAndArrayUnionPreservesJsonShape(): void
+    {
+        $serializer = JSON::createSerializer();
+        foreach (['{}', '[]', '{"config":{},"items":[{},[]]}', '{"0":{},"1":[]}', '["a","b"]'] as $json) {
+            $value = json_decode($json, false, flags: JSON_THROW_ON_ERROR);
+            $model = new CollectionOneOfPostRes(json: $value);
+            self::assertSame('{"json":'.$json.'}', $serializer->serialize($model, 'json'));
+        }
+        self::assertSame(
+            '{"json":{"config":{},"items":[]}}',
+            $serializer->serialize(new CollectionOneOfPostRes(json: ['config' => new \stdClass(), 'items' => []]), 'json'),
+        );
     }
 
     public function testCollectionOneOfPost(): void

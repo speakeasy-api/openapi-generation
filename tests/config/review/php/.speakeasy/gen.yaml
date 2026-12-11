@@ -15,6 +15,7 @@ generation:
     sharedNestedComponentsJan2026: false
     nameOverrideFeb2026: true
     openSingleValueEnumsOct2026: true
+    binaryContentMediaTypeDec2026: true
   auth:
     oAuth2ClientCredentialsEnabled: true
     oAuth2PasswordEnabled: false
@@ -42,8 +43,10 @@ php:
     mcp:
       initialism: true
   defaultErrorName: SDKException
+  enableOpenEnums: true
   envVarPrefix: OPENAPI
   flattenGlobalSecurity: true
+  forwardCompatibleEnumsByDefault: false
   imports:
     option: openapi
     paths:

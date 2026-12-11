@@ -1,0 +1,3 @@
+{{ if .Global.AST.MainSDK.OutputTests -}}
+[assembly: global::System.Runtime.CompilerServices.InternalsVisibleTo("Tests")]
+{{ end -}}

@@ -32,6 +32,7 @@ var TargetMaturity = map[string]Maturity{
 	"postman":        MaturityAlpha,
 	"python":         MaturityGA,
 	"ruby":           MaturityGA,
+	"rust":           MaturityAlpha,
 	"terraform":      MaturityGA,
 	"typescript":     MaturityGA,
 	"unity":          MaturityBeta,

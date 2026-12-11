@@ -460,12 +460,15 @@ func (g *Generator) handleRequestBody(ctx context.Context, contextStack ast.Cont
 			}
 		}
 
+		rawBody := !contenttypes.IsJSON(mediaType) && !contenttypes.IsMultipart(mediaType) && !contenttypes.IsURLEncoded(mediaType)
+
 		if schema != nil {
 			typ, _, _ := openapi.GetResolvedType(ctx, resolvedSchema)
 			if typ == "string" {
 				f, err := g.schemas.HandleSchema(ctx, schemas.Params{
 					ContextStack:               childContextStack,
 					Schema:                     schema,
+					RawBody:                    rawBody,
 					Scope:                      params.Scope,
 					ParentComponentRef:         parentComponentRef,
 					ParentComponentDescription: parentComponentDescription,
@@ -528,6 +531,7 @@ func (g *Generator) handleRequestBody(ctx context.Context, contextStack ast.Cont
 				Scope:                      params.Scope,
 				IsRequest:                  true,
 				Depth:                      1,
+				RawBody:                    rawBody,
 				ParentComponentRef:         parentComponentRef,
 				ParentComponentDescription: parentComponentDescription,
 				DocInfo:                    params.DocInfo,

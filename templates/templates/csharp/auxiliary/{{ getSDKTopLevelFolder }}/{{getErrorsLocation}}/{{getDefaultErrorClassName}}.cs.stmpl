@@ -5,8 +5,8 @@
 #nullable enable
 namespace {{getScopeNamespace "errors" true}}
 {
-    using System;
-    using System.Net.Http;
+    using {{systemNamespace}};
+    using {{systemNamespace "Net.Http"}};
 
     /// <summary>
     /// Default API Exception.
@@ -19,33 +19,33 @@ namespace {{getScopeNamespace "errors" true}}
     {{- if $isErrorEnvelope }}
         public {{$className}}(
             string message,
-            HttpRequestMessage request,
-            HttpResponseMessage response,
+            {{systemType "Net.Http.HttpRequestMessage"}} request,
+            {{systemType "Net.Http.HttpResponseMessage"}} response,
             string body
         ): base(message, request, response, body) {}
 {{- if schemaValidationLenient}}
 
         public {{$className}}(
             string message,
-            HttpRequestMessage request,
-            HttpResponseMessage response,
+            {{systemType "Net.Http.HttpRequestMessage"}} request,
+            {{systemType "Net.Http.HttpResponseMessage"}} response,
             string body,
-            Exception? innerException
+            {{systemType "Exception"}}? innerException
         ): base(message, request, response, body, innerException) {}
 {{- end}}
     {{- else}}
         public {{$className}}(
             string message,
-            HttpResponseMessage rawResponse,
+            {{systemType "Net.Http.HttpResponseMessage"}} rawResponse,
             string body
         ): base(message, rawResponse, body) {}
 {{- if schemaValidationLenient}}
 
         public {{$className}}(
             string message,
-            HttpResponseMessage rawResponse,
+            {{systemType "Net.Http.HttpResponseMessage"}} rawResponse,
             string body,
-            Exception? innerException
+            {{systemType "Exception"}}? innerException
         ): base(message, rawResponse, body, innerException) {}
 {{- end}}
     {{- end}}

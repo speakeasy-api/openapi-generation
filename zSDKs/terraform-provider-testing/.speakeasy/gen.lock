@@ -6,7 +6,7 @@ management:
   speakeasyVersion: internal
   generationVersion: internal
   releaseVersion: 0.0.1
-  configChecksum: b3307e84500dd0c1f449724176ba81d6
+  configChecksum: 399a147b752dc728c8bc5637f4390cd3
 features:
   terraform:
     additionalDependencies: 0.1.0
@@ -20,7 +20,7 @@ features:
     customSecuritySchemes: 0.1.2
     deepObjectParams: 0.1.0
     deprecations: 2.82.0
-    formatBinary: 0.2.0
+    formatBinary: 0.2.1
     getRequestBodies: 2.81.1
     globalSecurity: 2.82.3
     globalServerURLs: 2.83.2

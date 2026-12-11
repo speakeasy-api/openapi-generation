@@ -39,6 +39,9 @@ pythonv2:
 ruby:
   - "templates/templates/ruby/**"
   - "zSDKs/sdk-ruby/**"
+rust:
+  - "templates/templates/rust/**"
+  - "zSDKs/sdk-rust/**"
 terraform:
   - "templates/templates/terraform/**"
   - "zSDKs/sdk-terraform/**"

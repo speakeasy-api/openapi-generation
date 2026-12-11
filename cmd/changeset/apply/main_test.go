@@ -1,15 +1,18 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/speakeasy-api/openapi-generation/v2/internal/changeset"
 	"github.com/speakeasy-api/openapi-generation/v2/internal/features"
 	"github.com/speakeasy-api/openapi-generation/v2/internal/types"
+	templatesConfig "github.com/speakeasy-api/openapi-generation/v2/pkg/templates"
 )
 
 func setupTestDir(t *testing.T, featureVersions map[string]string) {
@@ -28,8 +31,14 @@ func setupTestDirForTemplate(t *testing.T, template string, featureVersions map[
 		t.Fatal(err)
 	}
 
+	writeTemplate(t, template, featureVersions)
+}
+
+func writeTemplate(t *testing.T, template string, featureVersions map[string]string) {
+	t.Helper()
+
 	// Create a minimal features.ts
-	templateDir := filepath.Join(dir, "templates", "templates", template)
+	templateDir := filepath.Join("templates", "templates", template)
 	if err := os.MkdirAll(templateDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -46,7 +55,7 @@ func setupTestDirForTemplate(t *testing.T, template string, featureVersions map[
 	}
 
 	// Create changelogs directory for target
-	if err := os.MkdirAll(filepath.Join(dir, "changelogs", template), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join("changelogs", template), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
@@ -329,6 +338,253 @@ func TestBumpReviewSDKFeatureVersion_UsesBaseTargetForVersionedTemplates(t *test
 				t.Fatalf("expected review gen.lock to contain %q, got: %s", expected, string(reviewGenLock))
 			}
 		})
+	}
+}
+
+func TestApplyChangesets_VersionedTemplateLeavesBaseTemplateUnchanged(t *testing.T) {
+	setupTestDirForTemplate(t, "csharp", map[string]string{
+		"unions": "1.2.5",
+	})
+	writeTemplate(t, "csharpv2", map[string]string{
+		"unions": "1.2.5",
+	})
+
+	cs := &changeset.Changeset{
+		ID:          "test-001",
+		Features:    []string{"unions"},
+		Targets:     []string{"csharpv2"},
+		Type:        "feat",
+		Bump:        "patch",
+		Description: "new union handling",
+		Author:      "testuser",
+		Date:        "2026-03-10",
+	}
+
+	if _, err := changeset.Write(cs); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := applyChangesets(false); err != nil {
+		t.Fatal(err)
+	}
+
+	for template, want := range map[string]string{"csharpv2": "1.2.6", "csharp": "1.2.5"} {
+		got, err := readFeatureVersion(features.FeatureUnions, types.NewTargetFromTemplate(template))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got != want {
+			t.Errorf("%s features.ts: expected unions %s, got %s", template, want, got)
+		}
+
+		genLockPath, _ := reviewGenLockPath(template)
+		genLock, err := os.ReadFile(genLockPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if expected := fmt.Sprintf("  csharp:\n    unions: %s\n", want); !strings.Contains(string(genLock), expected) {
+			t.Errorf("%s review gen.lock: expected %q, got: %s", template, expected, string(genLock))
+		}
+	}
+
+	if _, err := os.Stat(filepath.Join("changelogs", "csharpv2", "unions-1.2.6.md")); err != nil {
+		t.Errorf("expected csharpv2 changelog: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join("changelogs", "csharp", "unions-1.2.6.md")); !os.IsNotExist(err) {
+		t.Error("expected no csharp changelog")
+	}
+}
+
+func TestApplyChangesets_BaseTemplateChangesetBumpsDerivedTemplate(t *testing.T) {
+	testCases := map[string][]string{
+		"base template named":             {"csharp"},
+		"base and derived template named": {"csharp", "csharpv2"},
+	}
+
+	for name, targets := range testCases {
+		t.Run(name, func(t *testing.T) {
+			setupTestDirForTemplate(t, "csharp", map[string]string{
+				"unions": "1.2.5",
+			})
+			writeTemplate(t, "csharpv2", map[string]string{
+				"unions": "1.2.5",
+			})
+
+			cs := &changeset.Changeset{
+				ID:          "test-001",
+				Features:    []string{"unions"},
+				Targets:     targets,
+				Type:        "fix",
+				Bump:        "patch",
+				Description: "union fix",
+				Author:      "testuser",
+				Date:        "2026-03-10",
+			}
+
+			if _, err := changeset.Write(cs); err != nil {
+				t.Fatal(err)
+			}
+
+			if err := applyChangesets(false); err != nil {
+				t.Fatal(err)
+			}
+
+			for _, template := range []string{"csharp", "csharpv2"} {
+				got, err := readFeatureVersion(features.FeatureUnions, types.NewTargetFromTemplate(template))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if got != "1.2.6" {
+					t.Errorf("%s features.ts: expected unions 1.2.6, got %s", template, got)
+				}
+
+				if _, err := os.Stat(filepath.Join("changelogs", template, "unions-1.2.6.md")); err != nil {
+					t.Errorf("expected %s changelog: %v", template, err)
+				}
+			}
+		})
+	}
+}
+
+func TestApplyChangesets_Csharpv2FeatureVersionsStayAtLeastCsharp(t *testing.T) {
+	repoRoot, err := filepath.Abs(filepath.Join("..", "..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	testCases := map[string][]*changeset.Changeset{
+		"pending changesets": nil,
+		"csharpv2-only changesets": {
+			{ID: "test-csharpv2-unions", Features: []string{"unions"}, Targets: []string{"csharpv2"}, Type: "feat", Bump: "patch", Description: "v2 union change", Author: "testuser", Date: "2026-03-10"},
+			{ID: "test-csharpv2-nullables", Features: []string{"nullables"}, Targets: []string{"csharpv2"}, Type: "feat", Bump: "patch", Description: "v2 nullable change", Author: "testuser", Date: "2026-03-10"},
+		},
+		"csharp-only changeset": {
+			{ID: "test-csharp-enums", Features: []string{"enums", "sdkHooks"}, Targets: []string{"csharp"}, Type: "fix", Bump: "patch", Description: "shared C# fix", Author: "testuser", Date: "2026-03-10"},
+		},
+		"csharpv2-only then csharp-only minor changesets": {
+			{ID: "test-a-csharpv2-unions", Features: []string{"unions"}, Targets: []string{"csharpv2"}, Type: "feat", Bump: "patch", Description: "v2 union change", Author: "testuser", Date: "2026-03-10"},
+			{ID: "test-b-csharp-unions", Features: []string{"unions"}, Targets: []string{"csharp"}, Type: "feat", Bump: "minor", Description: "shared union feature", Author: "testuser", Date: "2026-03-10"},
+		},
+	}
+
+	for name, extra := range testCases {
+		t.Run(name, func(t *testing.T) {
+			copyChangesetInputs(t, repoRoot)
+
+			for _, cs := range extra {
+				if _, err := changeset.Write(cs); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			before := csharpv2FeaturesBehindCsharp(t)
+
+			if err := applyChangesets(false); err != nil {
+				t.Fatal(err)
+			}
+
+			for _, name := range csharpv2FeaturesBehindCsharp(t) {
+				if !slices.Contains(before, name) {
+					t.Errorf("feature %q: csharpv2 version fell behind csharp after apply", name)
+				}
+			}
+		})
+	}
+}
+
+func copyChangesetInputs(t *testing.T, repoRoot string) {
+	t.Helper()
+
+	pending, err := filepath.Glob(filepath.Join(repoRoot, changeset.Dir, "*.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	files := pending
+	for _, template := range templatesConfig.GetAvailableTemplates() {
+		files = append(files, filepath.Join(repoRoot, "templates", "templates", template, "features.ts"))
+		if genLockPath, ok := reviewGenLockPath(template); ok {
+			files = append(files, filepath.Join(repoRoot, genLockPath))
+		}
+	}
+
+	dir := t.TempDir()
+	for _, src := range files {
+		rel, err := filepath.Rel(repoRoot, src)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		data, err := os.ReadFile(src)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		dst := filepath.Join(dir, rel)
+		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(dst, data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	for _, template := range templatesConfig.GetAvailableTemplates() {
+		if err := os.MkdirAll(filepath.Join(dir, "changelogs", template), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.MkdirAll(filepath.Join(dir, changeset.Dir), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Chdir(dir)
+}
+
+func csharpv2FeaturesBehindCsharp(t *testing.T) []string {
+	t.Helper()
+
+	versions := func(template string) map[string]string {
+		result := map[string]string{}
+		for _, feature := range features.GetAllFeatures() {
+			v, err := readFeatureVersion(feature, types.NewTargetFromTemplate(template))
+			if errors.Is(err, errFeatureNotSupportedForTarget) {
+				continue
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			result[feature.String()] = v
+		}
+
+		return result
+	}
+
+	behind, err := features.VersionsBehind(versions("csharp"), versions("csharpv2"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return behind
+}
+
+func TestAvailableTemplatesHaveChangesetFiles(t *testing.T) {
+	repoRoot := filepath.Join("..", "..", "..")
+
+	for _, template := range templatesConfig.GetAvailableTemplates() {
+		paths := []string{
+			filepath.Join(repoRoot, "templates", "templates", template, "features.ts"),
+			filepath.Join(repoRoot, "changelogs", template),
+		}
+		if genLockPath, ok := reviewGenLockPath(template); ok {
+			paths = append(paths, filepath.Join(repoRoot, genLockPath))
+		}
+
+		for _, p := range paths {
+			if _, err := os.Stat(p); err != nil {
+				t.Errorf("template %s: %v", template, err)
+			}
+		}
 	}
 }
 

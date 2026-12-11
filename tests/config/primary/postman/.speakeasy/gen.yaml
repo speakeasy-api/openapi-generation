@@ -9,3 +9,4 @@ generation:
     securityFeb2025: true
     nameOverrideFeb2026: true
     openSingleValueEnumsOct2026: true
+    binaryContentMediaTypeDec2026: true

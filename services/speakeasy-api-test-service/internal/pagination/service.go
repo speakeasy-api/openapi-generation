@@ -54,7 +54,7 @@ func HandleLimitOffsetPage(w http.ResponseWriter, r *http.Request) {
 	queryLimit := r.FormValue("limit")
 	queryPage := r.FormValue("page")
 
-	var pagination LimitOffsetRequest
+	pagination := LimitOffsetRequest{Page: 1}
 	hasBody := true
 	if err := json.NewDecoder(r.Body).Decode(&pagination); err != nil {
 		hasBody = false
@@ -63,7 +63,10 @@ func HandleLimitOffsetPage(w http.ResponseWriter, r *http.Request) {
 	if limit == 0 {
 		limit = 20
 	}
-	page := getValue(queryPage, hasBody, pagination.Page)
+	page := 1
+	if hasBody || queryPage != "" {
+		page = getValue(queryPage, hasBody, pagination.Page)
+	}
 
 	start := (page - 1) * limit
 

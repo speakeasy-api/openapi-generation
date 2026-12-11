@@ -9,7 +9,7 @@ declare(strict_types=1);
 namespace OpenAPI\OpenAPI;
 
 
-enum HeroWidth: int
+enum HeroWidth: int implements \OpenAPI\OpenAPI\Utils\OpenEnum
 {
     case FourHundredAndEighty = 480;
     case SevenHundredAndTwenty = 720;

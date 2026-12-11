@@ -5,7 +5,9 @@ namespace Speakeasy\Client\Credentials\Tests;
 use Speakeasy\Client\Credentials\Tests\CommonHelpers;
 use Speakeasy\Client\Credentials\Models\Components\Security;
 use Speakeasy\Client\Credentials\Hooks\ClientCredentialsOAuth2Scope;
+use Speakeasy\Client\Credentials\SDK;
 use Speakeasy\Client\Credentials\Utils\Utils;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 final class ClientCredentialsHookTest extends TestCase
@@ -72,6 +74,45 @@ final class ClientCredentialsHookTest extends TestCase
         $this->assertEquals(200, $response->httpMeta->response->getStatusCode());
         $this->assertFalse($response->httpMeta->response->hasHeader("clientId"));
         $this->assertFalse($response->httpMeta->response->hasHeader("clientSecret"));
+    }
+
+    public function testClientCredentialsHookAcceptsLowercaseBearer(): void
+    {
+        CommonHelpers::recordTest('hooks-client-credentials-lowercase-bearer');
+
+        $response = $this->sdkWithTokenType('bearer')->hooks->authenticatedRequest(null);
+        $this->assertSame(200, $response->httpMeta->response->getStatusCode());
+    }
+
+    public function testClientCredentialsHookAcceptsMixedCaseBearer(): void
+    {
+        $response = $this->sdkWithTokenType('bEaReR')->hooks->authenticatedRequest(null);
+        $this->assertSame(200, $response->httpMeta->response->getStatusCode());
+    }
+
+    #[TestWith(['Basic'])]
+    #[TestWith(['BearerExtra'])]
+    public function testClientCredentialsHookRejectsUnsupportedTokenType(string $tokenType): void
+    {
+        $sdk = $this->sdkWithTokenType($tokenType);
+        try {
+            $sdk->hooks->authenticatedRequest(null);
+        } catch (\Exception $e) {
+            $this->assertSame("Unexpected token type {$tokenType}", $e->getPrevious()?->getMessage());
+            return;
+        }
+        $this->fail("The hook accepted token type {$tokenType}");
+    }
+
+    private function sdkWithTokenType(string $tokenType): SDK
+    {
+        return SDK::builder()
+            ->setServerUrl(CommonHelpers::getApiTestServiceUrl())
+            ->setSecurity(new Security(
+                clientID: 'speakeasy-sdks',
+                clientSecret: 'supersecret-'.CommonHelpers::randSequence(10),
+                tokenURL: '/clientcredentials/token?token_type='.$tokenType
+            ))->build();
     }
 
     public function testClientCredentialsHookSuccessfullyAuthenticatesGlobalServer(): void

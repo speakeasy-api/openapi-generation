@@ -1,7 +1,7 @@
 {{- $paramFlattening := operationParametersFlattened .Local.Operation}}
 {{- $reqVar := getRequestVariableName .Local.StepID}}
 
-{{- if and .Local.Operation.Request (not $paramFlattening)}}
+{{- if and .Local.Operation.Request (not $paramFlattening) (not isMethodSignatureParamsObject)}}
   {{- $reqField := .Local.Operation.Request.Field}}
   {{- $reqType := sanitizeType $reqField.Type}}
   {{- $reqValue := templateModelUsageForOperationField .Local $reqField 0 (dict "usageContext" .Local)}}

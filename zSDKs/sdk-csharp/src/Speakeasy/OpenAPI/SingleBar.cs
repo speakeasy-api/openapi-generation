@@ -91,6 +91,7 @@ namespace Speakeasy.OpenAPI
             httpRequest = await this.SDKConfiguration.Hooks.BeforeRequestAsync(new BeforeRequestContext(hookCtx), httpRequest);
 
             HttpResponseMessage httpResponse;
+            bool _isSuccessResponse = false;
             try
             {
                 httpResponse = await SDKConfiguration.Client.SendAsync(httpRequest, cancellationToken);
@@ -103,6 +104,10 @@ namespace Speakeasy.OpenAPI
                     {
                         httpResponse = _httpResponse;
                     }
+                }
+                else
+                {
+                    _isSuccessResponse = true;
                 }
             }
             catch (Exception _hookError)
@@ -118,7 +123,10 @@ namespace Speakeasy.OpenAPI
                 }
             }
 
-            httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse);
+            if (_isSuccessResponse)
+            {
+                httpResponse = await this.SDKConfiguration.Hooks.AfterSuccessAsync(new AfterSuccessContext(hookCtx), httpResponse);
+            }
 
             var contentType = httpResponse.Content?.Headers.ContentType?.MediaType;
             int responseStatusCode = (int)httpResponse.StatusCode;

@@ -110,6 +110,10 @@ func (c *Config) GetLanguageConfig(target string) *config.LanguageConfig {
 	return &langCfg
 }
 
+func (c *Config) OpenEnumsEnabled() bool {
+	return c.target != "php" || c.GetLanguageConfigValue("enableOpenEnums") == true
+}
+
 func (c *Config) GetLanguageConfigValue(key string) any {
 	if c.overlay != nil {
 		if val, ok := c.overlay[key]; ok {

@@ -6,7 +6,7 @@ management:
   speakeasyVersion: internal
   generationVersion: internal
   releaseVersion: 0.0.1
-  configChecksum: a128d4089661743cc900fb9d30c2fb61
+  configChecksum: e91eef7aef486a50e5c6ff6a6b06c9dc
 features:
   go:
     acceptHeaders: 2.81.2

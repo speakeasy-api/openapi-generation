@@ -54,26 +54,4 @@ public class Helpers
         Assert.Equal(e.Str, a.Str);
         Assert.Equal(e.StrOpt, a.StrOpt);
     }
-
-
-    /// <summary>
-    /// CustomHttpClient is used to test both the SendAsync and CloneAsync
-    /// interface methods in the base DefaultHttpClient implementation.
-    /// </summary>
-    /// <remarks>
-    /// CloneAsync is only used in the context of Retries and is specific to C#.
-    /// </remarks>
-    internal class CustomHttpClient : SDKHttpClient
-    {
-        public CustomHttpClient() {}
-
-        public override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage httpRequest)
-        {
-            var clonedRequest = await base.CloneAsync(httpRequest);
-            clonedRequest.Headers.Add("X-Custom-Header", "someValue");
-
-            return await base.SendAsync(clonedRequest);
-        }
-    }
-
 }

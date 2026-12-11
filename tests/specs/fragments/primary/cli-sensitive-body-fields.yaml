@@ -10,7 +10,7 @@ security:
 paths:
   /anything/cli/sensitiveBodyFields:
     post:
-      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, terraform, typescriptv2, unity]
+      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, rust, terraform, typescriptv2, unity]
       operationId: cliSensitiveBodyFieldsPost
       description: >-
         Request body whose secrets have generic names, marked sensitive with
@@ -32,7 +32,7 @@ paths:
           description: OK
   /anything/cli/sensitiveUnionBody/{scope}:
     post:
-      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, terraform, typescriptv2, unity]
+      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, rust, terraform, typescriptv2, unity]
       operationId: cliSensitiveUnionBodyPost
       description: >-
         Discriminated-union request body next to a path parameter, whose
@@ -57,7 +57,7 @@ paths:
           description: OK
   /anything/cli/sensitiveEncodedFields:
     post:
-      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, terraform, typescriptv2, unity]
+      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, rust, terraform, typescriptv2, unity]
       operationId: cliSensitiveMultipartPost
       description: >-
         Multipart request body with a sensitive top-level part, a sensitive
@@ -76,7 +76,7 @@ paths:
         "200":
           description: OK
     put:
-      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, terraform, typescriptv2, unity]
+      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, rust, terraform, typescriptv2, unity]
       operationId: cliSensitiveFormPut
       description: >-
         Form-encoded request body with a sensitive top-level field, a sensitive
@@ -99,7 +99,7 @@ paths:
           description: OK
   /anything/cli/plainBodyFields:
     post:
-      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, terraform, typescriptv2, unity]
+      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, rust, terraform, typescriptv2, unity]
       operationId: cliPlainBodyFieldsPost
       description: >-
         Request body with a field that shares the name of a sensitive field in
@@ -118,7 +118,7 @@ paths:
           description: OK
   /anything/cli/sensitiveSplitBody:
     post:
-      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, terraform, typescriptv2, unity]
+      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, rust, terraform, typescriptv2, unity]
       operationId: cliSensitiveSplitBodyPost
       description: Distinct request content types each contain a sensitive value.
       tags: [requestBodies]
@@ -163,7 +163,7 @@ paths:
           description: OK
   /anything/cli/sensitiveWholeJson:
     post:
-      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, terraform, typescriptv2, unity]
+      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, rust, terraform, typescriptv2, unity]
       operationId: cliSensitiveWholeJsonPost
       description: The entire request body is marked sensitive on its schema.
       tags: [requestBodies]
@@ -178,7 +178,7 @@ paths:
           description: OK
   /anything/cli/sensitiveWholeForm:
     post:
-      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, terraform, typescriptv2, unity]
+      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, rust, terraform, typescriptv2, unity]
       operationId: cliSensitiveWholeFormPost
       description: The entire request body is marked sensitive on its schema.
       tags: [requestBodies]
@@ -193,7 +193,7 @@ paths:
           description: OK
   /anything/cli/sensitiveWholeMultipart:
     post:
-      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, terraform, typescriptv2, unity]
+      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, rust, terraform, typescriptv2, unity]
       operationId: cliSensitiveWholeMultipartPost
       description: The entire request body is marked sensitive on its schema.
       tags: [requestBodies]
@@ -208,7 +208,7 @@ paths:
           description: OK
   /anything/cli/sensitiveWholeText:
     post:
-      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, terraform, typescriptv2, unity]
+      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, rust, terraform, typescriptv2, unity]
       operationId: cliSensitiveWholeTextPost
       description: The entire request body is marked sensitive on its schema.
       tags: [requestBodies]
@@ -223,7 +223,7 @@ paths:
           description: OK
   /anything/cli/sensitiveRecursiveUnion:
     post:
-      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, terraform, typescriptv2, unity]
+      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, rust, terraform, typescriptv2, unity]
       operationId: cliSensitiveRecursiveUnionPost
       description: Union variants share a sensitive field and one variant is recursive.
       tags: [requestBodies]
@@ -238,7 +238,7 @@ paths:
           description: OK
   /anything/cli/sensitiveRecursiveUnionReversed:
     post:
-      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, terraform, typescriptv2, unity]
+      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, rust, terraform, typescriptv2, unity]
       operationId: cliSensitiveRecursiveUnionReversedPost
       description: Union variants share a sensitive field and one variant is recursive.
       tags: [requestBodies]
@@ -253,7 +253,7 @@ paths:
           description: OK
   /anything/cli/sensitiveOpenObject:
     post:
-      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, terraform, typescriptv2, unity]
+      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, rust, terraform, typescriptv2, unity]
       operationId: cliSensitiveOpenObjectPost
       description: >-
         Request body whose additional properties are marked sensitive next to
@@ -273,7 +273,7 @@ paths:
           description: OK
   /anything/cli/sensitiveResponse:
     get:
-      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, terraform, typescriptv2, unity]
+      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, rust, terraform, typescriptv2, unity]
       operationId: cliSensitiveResponseGet
       description: >-
         Response body with a field marked sensitive beside an unmarked one.
@@ -297,7 +297,7 @@ paths:
                 $ref: "#/components/schemas/CliSensitiveResponse"
   /anything/cli/sensitiveErrorMessage:
     get:
-      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, terraform, typescriptv2, unity]
+      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, rust, terraform, typescriptv2, unity]
       operationId: cliSensitiveErrorMessageGet
       description: >-
         Error response whose designated error-message field is itself marked
@@ -316,7 +316,7 @@ paths:
                 $ref: "#/components/schemas/CliSensitiveErrorMessage"
   /anything/cli/sensitiveWholeError:
     get:
-      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, terraform, typescriptv2, unity]
+      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, rust, terraform, typescriptv2, unity]
       operationId: cliSensitiveWholeErrorGet
       description: >-
         Error response whose entire schema is marked sensitive while one of its
@@ -335,7 +335,7 @@ paths:
                 $ref: "#/components/schemas/CliSensitiveWholeError"
   /anything/cli/sensitiveSplitResponse:
     post:
-      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, terraform, typescriptv2, unity]
+      x-speakeasy-exclude-test-sdk: [csharp, go, javav2, mcp-typescript, php, postman, pythonv2, ruby, rust, terraform, typescriptv2, unity]
       operationId: cliSensitiveSplitResponsePost
       description: >-
         Operation split into one generated method per request content type

@@ -1,0 +1,160 @@
+using Microsoft.CodeAnalysis;
+using static {{getGeneratorsPackageId}}.Helpers;
+
+namespace {{getGeneratorsPackageId}}.Attributes;
+
+[Generator]
+public class AttributeInjector : IIncrementalGenerator
+{
+    public void Initialize(IncrementalGeneratorInitializationContext context)
+    {
+        context.RegisterPostInitializationOutput(ctx =>
+        {
+            // clang-format off
+
+            // ── Serialization ─────────────────────────────────────────────────────
+            ctx.AddSource("FormFieldAttribute.g.cs", GeneratedSource($$"""
+                #nullable enable
+                using System;
+
+                namespace {{getGeneratorsPackageId}}.Serialization;
+
+                [AttributeUsage(AttributeTargets.Property, AllowMultiple = false, Inherited = false)]
+                internal sealed class FormFieldAttribute : Attribute
+                {
+                    public string? Name { get; set; }
+                    public bool IsJson { get; set; }
+                    public string Style { get; set; } = "form";
+                    public bool Explode { get; set; } = true;
+                }
+                """));
+
+            // IsContent=true → treated as binary file part; IsJson=true → JSON-encoded part.
+            ctx.AddSource("MultipartFieldAttribute.g.cs", GeneratedSource($$"""
+                #nullable enable
+                using System;
+
+                namespace {{getGeneratorsPackageId}}.Serialization;
+
+                [AttributeUsage(AttributeTargets.Property, AllowMultiple = false, Inherited = false)]
+                internal sealed class MultipartFieldAttribute : Attribute
+                {
+                    public string? Name { get; set; }
+                    public bool IsContent { get; set; }
+                    public bool IsJson { get; set; }
+                }
+                """));
+
+            // ── Union converters ──────────────────────────────────────────────────
+            ctx.AddSource("DiscriminatorValueAttribute.g.cs", GeneratedSource($$"""
+                #nullable enable
+
+                namespace {{getGeneratorsPackageId}}.Union;
+
+                [global::System.AttributeUsage(global::System.AttributeTargets.Property, AllowMultiple = true)]
+                internal sealed class DiscriminatorValueAttribute : global::System.Attribute
+                {
+                    public string Value { get; }
+
+                    public string? Factory { get; set; }
+
+                    public DiscriminatorValueAttribute(string value) => Value = value;
+                }
+                """));
+
+            ctx.AddSource("GenerateDiscriminatedUnionConverterAttribute.g.cs", GeneratedSource($$"""
+                namespace {{getGeneratorsPackageId}}.Union;
+
+                [global::System.AttributeUsage(global::System.AttributeTargets.Class)]
+                internal sealed class GenerateDiscriminatedUnionConverterAttribute : global::System.Attribute
+                {
+                    public bool Nullable { get; set; } = false;
+                    public string DiscriminatorField { get; set; } = "type";
+                    public bool Open { get; set; } = false;
+                    public string UnknownMember { get; set; } = "Unknown";
+                }
+                """));
+
+            ctx.AddSource("GenerateUndiscriminatedUnionConverterAttribute.g.cs", GeneratedSource($$"""
+                namespace {{getGeneratorsPackageId}}.Union;
+
+                [global::System.AttributeUsage(global::System.AttributeTargets.Class)]
+                internal sealed class GenerateUndiscriminatedUnionConverterAttribute : global::System.Attribute
+                {
+                    public bool Nullable { get; set; } = false;
+                    public bool Open { get; set; } = false;
+                    public string UnknownMember { get; set; } = "Unknown";
+                }
+                """));
+
+            // ── Parameter binding ─────────────────────────────────────────────────
+            ctx.AddSource("PathParamAttribute.g.cs", GeneratedSource($$"""
+                #nullable enable
+                namespace {{getGeneratorsPackageId}}.Params;
+
+                [global::System.AttributeUsage(global::System.AttributeTargets.Property)]
+                internal sealed class PathParamAttribute : global::System.Attribute
+                {
+                    public string Name { get; set; } = "";
+                    public string Style { get; set; } = "simple";
+                    public bool Explode { get; set; } = false;
+                    public string? Serialization { get; set; }
+                }
+                """));
+
+            ctx.AddSource("QueryParamAttribute.g.cs", GeneratedSource($$"""
+                #nullable enable
+                namespace {{getGeneratorsPackageId}}.Params;
+
+                [global::System.AttributeUsage(global::System.AttributeTargets.Property)]
+                internal sealed class QueryParamAttribute : global::System.Attribute
+                {
+                    public string Name { get; set; } = "";
+                    public string Style { get; set; } = "form";
+                    public bool Explode { get; set; } = true;
+                    public string? Serialization { get; set; }
+                }
+                """));
+
+            ctx.AddSource("HeaderParamAttribute.g.cs", GeneratedSource($$"""
+                namespace {{getGeneratorsPackageId}}.Params;
+
+                [global::System.AttributeUsage(global::System.AttributeTargets.Property)]
+                internal sealed class HeaderParamAttribute : global::System.Attribute
+                {
+                    public string Name { get; set; } = "";
+                    public string Style { get; set; } = "simple";
+                    public bool Explode { get; set; } = false;
+                }
+                """));
+
+            ctx.AddSource("SecurityParamAttribute.g.cs", GeneratedSource($$"""
+                #nullable enable
+                namespace {{getGeneratorsPackageId}}.Params;
+
+                [global::System.AttributeUsage(global::System.AttributeTargets.Property)]
+                internal sealed class SecurityParamAttribute : global::System.Attribute
+                {
+                    public bool Option { get; set; } = false;
+                    public bool Scheme { get; set; } = false;
+                    public string? Type { get; set; }
+                    public string? SubType { get; set; }
+                    public bool Composite { get; set; } = false;
+                    public string Name { get; set; } = "";
+                }
+                """));
+
+            ctx.AddSource("RequestBodyAttribute.g.cs", GeneratedSource($$"""
+                #nullable enable
+                namespace {{getGeneratorsPackageId}}.Params;
+
+                [global::System.AttributeUsage(global::System.AttributeTargets.Property)]
+                internal sealed class RequestBodyAttribute : global::System.Attribute
+                {
+                    public string MediaType { get; set; } = "";
+                }
+                """));
+            // clang-format on
+        });
+    }
+}
