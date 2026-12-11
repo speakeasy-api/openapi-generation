@@ -27,6 +27,50 @@ def test_retries_after_connection_reset():
     record_test("retries-retry-connection-errors-reset")
 
 
+def test_retries_after_connection_closed_before_response():
+    record_test("retries-retry-connection-errors-reject")
+
+    request_id = str(uuid.uuid4())
+    res = SDK().retries.retries_get_retry_connection_errors(
+        fault_settings='{"reject_count": 1}',
+        num_retries=2,
+        request_id=request_id,
+        request_id_query_parameter=request_id,
+    )
+
+    assert res.http_meta.response.status_code == 200
+    assert res.retries is not None
+    assert res.retries.retries == 2
+
+
+@pytest.mark.asyncio()
+async def test_retries_after_connection_closed_before_response_async():
+    request_id = str(uuid.uuid4())
+    res = await SDK().retries.retries_get_retry_connection_errors_async(
+        fault_settings='{"reject_count": 1}',
+        num_retries=2,
+        request_id=request_id,
+        request_id_query_parameter=request_id,
+    )
+
+    assert res.http_meta.response.status_code == 200
+    assert res.retries is not None
+    assert res.retries.retries == 2
+
+
+def test_connection_closed_before_response_propagates_when_disabled():
+    request_id = str(uuid.uuid4())
+
+    with pytest.raises(httpx.RemoteProtocolError):
+        SDK().retries.retries_get_retry_connection_errors(
+            fault_settings='{"reject_count": 1}',
+            num_retries=2,
+            request_id=request_id,
+            request_id_query_parameter=request_id,
+            retries=RetryConfig("backoff", BackoffStrategy(1, 50, 1.1, 1000), False),
+        )
+
+
 def test_retries_succeeds():
     record_test("retries-succeeds")
 

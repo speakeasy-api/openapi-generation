@@ -1,0 +1,10 @@
+id: 1796992879-915bb8a9
+features:
+    - retries
+targets:
+    - pythonv2
+type: fix
+bump: patch
+description: retry a connection closed before response headers when connection retries are enabled
+author: AshGodfrey
+date: "2026-12-11"
