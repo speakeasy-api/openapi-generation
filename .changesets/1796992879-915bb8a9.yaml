@@ -5,6 +5,6 @@ targets:
     - pythonv2
 type: fix
 bump: patch
-description: retry a connection closed before response headers when connection retries are enabled
+description: retry remote protocol errors on idempotent requests with replayable bodies when connection retries are enabled
 author: AshGodfrey
 date: "2026-12-11"

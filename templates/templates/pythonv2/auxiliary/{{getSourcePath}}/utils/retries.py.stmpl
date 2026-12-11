@@ -92,7 +92,14 @@ class Retries:
     config: RetryConfig
     status_codes: List[str]
 
-    def __init__(self, config: RetryConfig, status_codes: List[str]):
+    def __init__(
+        self,
+        config: RetryConfig,
+        status_codes: List[str],
+        request: Optional[httpx.Request] = None,
+    ):
+        self.request = request
+        self.replay_body = _get_replay_body(request)
         self.config = config
         self.status_codes = config.status_codes_override or status_codes
 
@@ -111,23 +118,6 @@ class PermanentError(Exception):
 
     def __init__(self, inner: Exception):
         self.inner = inner
-
-
-_TRANSPORT_ERROR_NAMES = frozenset(
-    {"NetworkError", "TimeoutException", "RemoteProtocolError"}
-)
-_TRANSPORT_ERROR_BASES = frozenset({"TransportError", "RequestError", "HTTPError"})
-
-
-def _is_transport_error(exception: BaseException) -> bool:
-    """Report whether an exception is a connection or timeout failure."""
-    if isinstance(
-        exception,
-        (httpx.NetworkError, httpx.TimeoutException, httpx.RemoteProtocolError),
-    ):
-        return True
-    names = {base.__name__ for base in type(exception).__mro__}
-    return bool(names & _TRANSPORT_ERROR_NAMES) and _TRANSPORT_ERROR_BASES <= names
 
 
 def _parse_retry_after_header(response: httpx.Response) -> Optional[int]:
@@ -209,6 +199,8 @@ def _get_sleep_interval(
 def retry(func, retries: Retries):
     if retries.config.strategy in ("backoff", "attempt-count-backoff"):
 
+        func = _with_body_rewind(func, retries)
+
         def do_request(attempt: int) -> httpx.Response:
             res: httpx.Response
             try:
@@ -234,7 +226,7 @@ def retry(func, retries: Retries):
             except TemporaryError:
                 raise
             except Exception as exception:
-                if _is_transport_error(exception) and retries.config.retry_connection_errors:
+                if retries.config.retry_connection_errors and _is_transport_error(exception, retries):
                     raise
 
                 raise PermanentError(exception) from exception
@@ -266,6 +258,8 @@ def retry(func, retries: Retries):
 async def retry_async(func, retries: Retries):
     if retries.config.strategy in ("backoff", "attempt-count-backoff"):
 
+        func = _with_body_rewind(func, retries)
+
         async def do_request(attempt: int) -> httpx.Response:
             res: httpx.Response
             try:
@@ -291,7 +285,7 @@ async def retry_async(func, retries: Retries):
             except TemporaryError:
                 raise
             except Exception as exception:
-                if _is_transport_error(exception) and retries.config.retry_connection_errors:
+                if retries.config.retry_connection_errors and _is_transport_error(exception, retries):
                     raise
 
                 raise PermanentError(exception) from exception
@@ -540,7 +534,14 @@ class Retries:
     config: RetryConfig
     status_codes: List[str]
 
-    def __init__(self, config: RetryConfig, status_codes: List[str]):
+    def __init__(
+        self,
+        config: RetryConfig,
+        status_codes: List[str],
+        request: Optional[httpx.Request] = None,
+    ):
+        self.request = request
+        self.replay_body = _get_replay_body(request)
         self.config = config
         self.status_codes = config.status_codes_override or status_codes
 
@@ -559,23 +560,6 @@ class PermanentError(Exception):
 
     def __init__(self, inner: Exception):
         self.inner = inner
-
-
-_TRANSPORT_ERROR_NAMES = frozenset(
-    {"NetworkError", "TimeoutException", "RemoteProtocolError"}
-)
-_TRANSPORT_ERROR_BASES = frozenset({"TransportError", "RequestError", "HTTPError"})
-
-
-def _is_transport_error(exception: BaseException) -> bool:
-    """Report whether an exception is a connection or timeout failure."""
-    if isinstance(
-        exception,
-        (httpx.NetworkError, httpx.TimeoutException, httpx.RemoteProtocolError),
-    ):
-        return True
-    names = {base.__name__ for base in type(exception).__mro__}
-    return bool(names & _TRANSPORT_ERROR_NAMES) and _TRANSPORT_ERROR_BASES <= names
 
 
 def _parse_retry_after_header(response: httpx.Response) -> Optional[int]:
@@ -653,6 +637,8 @@ def _get_sleep_interval(
 def retry(func, retries: Retries):
     if retries.config.strategy == "backoff":
 
+        func = _with_body_rewind(func, retries)
+
         def do_request() -> httpx.Response:
             res: httpx.Response
             try:
@@ -674,7 +660,7 @@ def retry(func, retries: Retries):
             except TemporaryError:
                 raise
             except Exception as exception:
-                if _is_transport_error(exception) and retries.config.retry_connection_errors:
+                if retries.config.retry_connection_errors and _is_transport_error(exception, retries):
                     raise
 
                 raise PermanentError(exception) from exception
@@ -694,6 +680,8 @@ def retry(func, retries: Retries):
 
 async def retry_async(func, retries: Retries):
     if retries.config.strategy == "backoff":
+
+        func = _with_body_rewind(func, retries)
 
         async def do_request() -> httpx.Response:
             res: httpx.Response
@@ -716,7 +704,7 @@ async def retry_async(func, retries: Retries):
             except TemporaryError:
                 raise
             except Exception as exception:
-                if _is_transport_error(exception) and retries.config.retry_connection_errors:
+                if retries.config.retry_connection_errors and _is_transport_error(exception, retries):
                     raise
 
                 raise PermanentError(exception) from exception
@@ -800,3 +788,61 @@ async def retry_with_backoff_async(
             await asyncio.sleep(sleep)
             retries += 1
 {{- end }}
+
+
+_TRANSPORT_ERROR_NAMES = frozenset({"NetworkError", "TimeoutException"})
+_TRANSPORT_ERROR_BASES = frozenset({"TransportError", "RequestError", "HTTPError"})
+_IDEMPOTENT_METHODS = frozenset({"GET", "HEAD", "OPTIONS", "TRACE", "PUT", "DELETE"})
+
+
+def _is_transport_error(
+    exception: BaseException, retries: Retries
+) -> bool:
+    if isinstance(exception, (httpx.NetworkError, httpx.TimeoutException)):
+        return True
+    names = {base.__name__ for base in type(exception).__mro__}
+    if not _TRANSPORT_ERROR_BASES <= names:
+        return False
+    if names & _TRANSPORT_ERROR_NAMES:
+        return True
+    request = retries.request
+    if (
+        "RemoteProtocolError" not in names
+        or request is None
+        or request.method not in _IDEMPOTENT_METHODS
+    ):
+        return False
+    try:
+        if getattr(exception, "request", None) is not request:
+            return False
+    except RuntimeError:
+        return False
+    return retries.replay_body is not None and retries.replay_body[0] is request.stream
+
+
+def _get_replay_body(request):
+    if request is None:
+        return None
+    try:
+        _ = request.content
+    except RuntimeError:
+        return request.extensions.get("speakeasy_stream_position")
+    return request.stream, None, 0
+
+
+def _with_body_rewind(func, retries: Retries):
+    if retries.replay_body is None:
+        return func
+    stream, body, offset = retries.replay_body
+    if body is None:
+        return func
+    attempted = False
+
+    def send(*args):
+        nonlocal attempted
+        if attempted and retries.request is not None and retries.request.stream is stream:
+            body.seek(offset)
+        attempted = True
+        return func(*args)
+
+    return send

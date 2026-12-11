@@ -488,7 +488,7 @@ trackedFiles:
   src/speakeasy/new_openapi/_version.py:
     last_write_checksum: sha1:9b2a8ff5524ada594224df4e06dd03284712909e
   src/speakeasy/new_openapi/basesdk.py:
-    last_write_checksum: sha1:7dae00f18c96c696a74af3894ecb56d82800aa8e
+    last_write_checksum: sha1:3a7def82273c8d2eb7c1046ec4f62565c08cf72e
   src/speakeasy/new_openapi/conflicts.py:
     last_write_checksum: sha1:299535a226d18a0ec3dc0890f47abde8fb901b8e
   src/speakeasy/new_openapi/empty.py:
@@ -772,9 +772,9 @@ trackedFiles:
   src/speakeasy/new_openapi/utils/queryparams.py:
     last_write_checksum: sha1:b94c3f314fd3da0d1d215afc2731f48748e2aa59
   src/speakeasy/new_openapi/utils/requestbodies.py:
-    last_write_checksum: sha1:e1fef575283b7fe7fe2ad392dbbb3fb105309124
+    last_write_checksum: sha1:7facd21d8f19bd3bc5e8b16ea013df5aac4ab21e
   src/speakeasy/new_openapi/utils/retries.py:
-    last_write_checksum: sha1:c09a7a26fa623e581524b0fc234578a9802a183d
+    last_write_checksum: sha1:38754d0fbdb56e1c8f9073a3fced8b258cd1a040
   src/speakeasy/new_openapi/utils/security.py:
     last_write_checksum: sha1:e58034e6e574abe61237f9cfc31cf18e2a0f064b
   src/speakeasy/new_openapi/utils/serializers.py:
