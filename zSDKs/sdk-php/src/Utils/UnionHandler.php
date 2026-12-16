@@ -134,7 +134,7 @@ final class UnionHandler implements SubscribingHandlerInterface
         if ($visitor instanceof EmptyObjectJsonDeserializationVisitor && $visitor->hasEmptyObjects()) {
             if ($visitor->isEmptyObject($data)) {
                 if ($this->acceptsEmptyObject($type)) {
-                    return $this->readObject($data, $type, $context);
+                    return $data;
                 }
                 $data = get_object_vars($data);
             }
@@ -204,16 +204,6 @@ final class UnionHandler implements SubscribingHandlerInterface
         }
 
         return $maps === 1 && $lists === 1;
-    }
-
-    /**
-     * @param  array<string, mixed>  $type
-     */
-    private function readObject(\stdClass $data, array $type, DeserializationContext $context): \stdClass
-    {
-        $map = array_values(array_filter($type['params'], $this->isFreeFormMap(...)))[0];
-
-        return (object) $context->getNavigator()->accept(get_object_vars($data), $map);
     }
 
     /**

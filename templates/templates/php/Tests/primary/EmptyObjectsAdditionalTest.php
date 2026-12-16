@@ -311,7 +311,7 @@ final class EmptyObjectsAdditionalTest extends TestCase
             'zero-keyed object in list' => ['[{"0":1}]', '[{"0":1}]', []],
             'nested zero-keyed object' => ['{"a":{"0":1}}', '{"a":{"0":1}}', []],
             'zero-keyed object after a string' => ['["x",{"0":1}]', '["x","Array"]', ['Array to string conversion']],
-            'zero-keyed numeric string' => ['{"0":"12.5"}', '{"0":12.5}', []],
+            'zero-keyed numeric string' => ['{"0":"12.5"}', '{"0":"12.5"}', []],
             'named numeric string' => ['{"a":"12.5"}', '{"a":12.5}', []],
             'number' => ['12.5', '12.5', []],
             'numeric string' => ['"12.5"', '"12.5"', []],
@@ -455,6 +455,7 @@ final class EmptyObjectsAdditionalTest extends TestCase
             'union zero-based keys' => ['{"value":{"0":{},"1":{"0":1}}}', '{"value":{"0":{},"1":{"0":1}}}'],
             'union zero-keyed object in list' => ['{"value":[{"0":1},[]]}', '{"value":[{"0":1},[]]}'],
             'list member first zero key' => ['{"listFirst":{"0":1}}', '{"listFirst":{"0":1}}'],
+            'list member first zero-based strings' => ['{"listFirst":{"0":"true","1":"123","2":"1e500"}}', '{"listFirst":{"0":"true","1":"123","2":"1e500"}}'],
             'nested union zero key' => ['{"nested":{"0":1}}', '{"nested":{"0":1}}'],
             'map only zero-keyed value' => ['{"map":{"x":{"0":1}}}', '{"map":{"x":{"0":1}}}'],
             'mixed zero key' => ['{"any":{"0":[{"0":1}]}}', '{"any":{"0":[{"0":1}]}}'],
@@ -914,6 +915,9 @@ final class EmptyObjectsAdditionalTest extends TestCase
             'syntax error without empty objects' => ['{"a":1', 'Could not decode JSON, syntax error - malformed JSON.'],
             'syntax error inside an empty object' => ['{"a":{ x }}', 'Could not decode JSON, syntax error - malformed JSON.'],
             'depth' => [str_repeat('[', 512).'{}'.str_repeat(']', 512), 'Could not decode JSON, maximum stack depth exceeded.'],
+            'depth reached by an empty object' => [str_repeat('[', 511).'{}'.str_repeat(']', 511), 'Could not decode JSON, maximum stack depth exceeded.'],
+            'empty object as a key' => ['{{}:1}', 'Could not decode JSON, syntax error - malformed JSON.'],
+            'empty object with whitespace as a later key' => ['{"a":1,{ } :2}', 'Could not decode JSON, syntax error - malformed JSON.'],
             'invalid UTF-8' => ["{\"a\":{},\"b\":\"\xB1\x31\"}", 'Could not decode JSON, malformed UTF-8 characters (incorrectly encoded?)'],
         ];
     }
@@ -925,6 +929,21 @@ final class EmptyObjectsAdditionalTest extends TestCase
         $this->expectExceptionMessage($message);
 
         JSON::createSerializer()->deserialize($json, 'mixed', 'json');
+    }
+
+    #[DataProvider('malformedDocuments')]
+    public function testMalformedDocumentsFailAsBeforeWhenPcreFails(string $json, string $message): void
+    {
+        $visitor = new EmptyObjectJsonDeserializationVisitor(JSON_BIGINT_AS_STRING);
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage($message);
+
+        $limit = ini_set('pcre.backtrack_limit', '1');
+        try {
+            $visitor->prepare($json);
+        } finally {
+            ini_set('pcre.backtrack_limit', (string) $limit);
+        }
     }
 
     public function testCallerArraysAreNotChanged(): void

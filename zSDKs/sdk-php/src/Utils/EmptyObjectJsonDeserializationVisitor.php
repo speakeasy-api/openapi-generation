@@ -22,7 +22,7 @@ final class EmptyObjectJsonDeserializationVisitor implements DeserializationVisi
 
     private const CANDIDATE_PATTERN = '/\{[ \t\n\r]*+(?:\}|"(?:0|\\\\u0030)"[ \t\n\r]*+:)/';
 
-    private const EMPTY_OBJECT_PATTERN = '/"(?:[^"\\\\]++|\\\\.)*+"(*SKIP)(*FAIL)|\{[ \t\n\r]*+\}/s';
+    private const EMPTY_OBJECT_PATTERN = '/"(?:[^"\\\\]++|\\\\.)*+"(*SKIP)(*FAIL)|\{[ \t\n\r]*+\}(?![ \t\n\r]*+:)/s';
 
     private const ZERO_KEY_OBJECT_PATTERN = '/\{(?=[ \t\n\r]*+"(?:0|\\\\u0030)"[ \t\n\r]*+:)/';
 
@@ -239,9 +239,9 @@ final class EmptyObjectJsonDeserializationVisitor implements DeserializationVisi
         }
 
         $count = 0;
-        $tagged = preg_replace(self::EMPTY_OBJECT_PATTERN, sprintf('["\\\\u%04x"]', ord($tag)), $data, -1, $count);
+        $tagged = preg_replace(self::EMPTY_OBJECT_PATTERN, sprintf('"\\\\u%04x"', ord($tag)), $data, -1, $count);
         if ($tagged === null) {
-            [$tagged, $count] = $this->tagEmptyObjects($data, sprintf('["\\u%04x"]', ord($tag)));
+            [$tagged, $count] = $this->tagEmptyObjects($data, sprintf('"\\u%04x"', ord($tag)));
         }
         $marked = 0;
         $markedTagged = preg_replace(self::ZERO_KEY_OBJECT_PATTERN, sprintf('{"\\\\u%04x":0,', ord($tag)), $tagged, -1, $marked);
@@ -262,7 +262,11 @@ final class EmptyObjectJsonDeserializationVisitor implements DeserializationVisi
         $this->tag = $tag;
         $root = [$decoded];
         unset($decoded);
-        $this->untag($root, $count);
+        if ($this->untag($root, $count, 0) < 0) {
+            $this->hasEmptyObjects = false;
+
+            return $this->visitor->prepare($data);
+        }
 
         return $root[0];
     }
@@ -293,7 +297,7 @@ final class EmptyObjectJsonDeserializationVisitor implements DeserializationVisi
                 $position = $this->findStringEnd($json, $position + 1) + 1;
             } else {
                 $end = $position + 1 + strspn($json, self::WHITESPACE, $position + 1);
-                if ($end < $length && $json[$end] === '}') {
+                if ($end < $length && $json[$end] === '}' && ($json[$end + 1 + strspn($json, self::WHITESPACE, $end + 1)] ?? '') !== ':') {
                     $result .= substr($json, $copied, $position - $copied).$replacement;
                     $copied = $end + 1;
                     $count++;
@@ -328,40 +332,43 @@ final class EmptyObjectJsonDeserializationVisitor implements DeserializationVisi
 
     private function isTag(mixed $value): bool
     {
-        return is_array($value) && count($value) === 1 && ($value[0] ?? null) === $this->tag;
+        return $value === $this->tag;
     }
 
     /**
      * @param  array<array-key, mixed>  $node
      */
-    private function untag(array &$node, int $remaining): int
+    private function untag(array &$node, int $remaining, int $depth): int
     {
         if ($remaining === 0) {
             return 0;
         }
         $children = [];
         foreach ($node as $key => $value) {
-            if (is_array($value) && $value !== []) {
+            if ((is_array($value) && $value !== []) || $this->isTag($value)) {
                 $children[] = $key;
             }
         }
         unset($value);
         foreach ($children as $key) {
             if ($this->isTag($node[$key])) {
+                if ($depth + 1 >= self::DEPTH) {
+                    return -1;
+                }
                 $node[$key] = new \stdClass();
                 $this->hasEmptyObjects = true;
                 $remaining--;
             } elseif (array_key_first($node[$key]) === $this->tag) {
                 unset($node[$key][$this->tag]);
-                $remaining = $this->untag($node[$key], $remaining - 1);
+                $remaining = $this->untag($node[$key], $remaining - 1, $depth + 1);
                 if (array_is_list($node[$key])) {
                     $node[$key] = (object) $node[$key];
                     $this->hasEmptyObjects = true;
                 }
             } else {
-                $remaining = $this->untag($node[$key], $remaining);
+                $remaining = $this->untag($node[$key], $remaining, $depth + 1);
             }
-            if ($remaining === 0) {
+            if ($remaining <= 0) {
                 break;
             }
         }
