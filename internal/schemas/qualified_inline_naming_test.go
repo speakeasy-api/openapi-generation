@@ -32,7 +32,7 @@ import (
 //	  S1  enum property of a component                  Order.status          -> OrderStatus
 //	  S2  inline object property of a component         Order.settings      -> OrderSettings
 //	  S3  nested inline property (full chain)           Order.settings.level -> OrderSettingsLevel
-//	  S4  inline object in array items of a property    Order.tags[]        -> OrderTags
+//	  S4  inline object in array items of a property    Order.tags[]        -> OrderTag
 //	  S5  inline object in additionalProperties         Order.attributes{}  -> OrderAttributes
 //	  S6  oneOf union named after a property            Unioned.choice            -> UnionedChoice
 //	  S7  conflicting property names across components  Order.status / Account.status
@@ -54,15 +54,11 @@ import (
 //
 // S14 covers structurally identical inline schemas shared by several parents:
 // under qualified they split into per-parent prefixed types instead of merging
-// into one bare-named rename-prone type (decision: stability over dedup; see
-// TestQualifiedInlineNaming_StructuralDeduplication).
+// into one bare-named type (see TestQualifiedInlineNaming_StructuralDeduplication).
 //
-// S15 is a prerequisite guard, not a naming scenario: qualified prefixing must
-// never run without the `shortest` label machinery it builds on. When the
-// toggle was a standalone boolean this needed a runtime test (flag on, Feb 2025
-// fixes off -> inert); as a mode it is structural — `qualified` ranks above
-// `shortest` on the ladder, so the combination cannot be configured. Reduced to
-// the ladder assertion in TestQualifiedInlineNaming_ModeLadder.
+// S15 is a prerequisite guard, not a naming scenario: `qualified` ranks above
+// `shortest` on the mode ladder, so it never runs without the `shortest` label
+// machinery it builds on (see TestQualifiedInlineNaming_ModeLadder).
 const qualifiedInlineNamingSchemasYAML = `Root:
   type: object
   properties:
@@ -515,7 +511,7 @@ func TestQualifiedInlineNaming_TitledOperationBody(t *testing.T) {
 }
 
 // S14: structurally identical inline schemas shared by several parents split
-// into per-parent types under qualified (decision: stability over dedup).
+// into per-parent types under qualified.
 // Registration IDs include the parent refName frame, so the split needs no
 // extra suppression; this locks that behavior in.
 func TestQualifiedInlineNaming_StructuralDeduplication(t *testing.T) {
