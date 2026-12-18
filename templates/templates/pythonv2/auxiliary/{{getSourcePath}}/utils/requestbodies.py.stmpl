@@ -28,6 +28,18 @@ class SerializedRequestBody:
     data: Optional[Any] = None
     files: Optional[Any] = None
 
+    def track_stream_position(self, request):
+        body = self.content
+        if not isinstance(body, io.IOBase):
+            return
+        try:
+            if body.seekable():
+                request.extensions["speakeasy_stream_position"] = (
+                    request.stream, body, body.tell()
+                )
+        except (OSError, ValueError):
+            pass
+
 
 def serialize_request_body(
     request_body: Any,
