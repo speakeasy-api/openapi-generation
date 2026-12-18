@@ -102,3 +102,15 @@ function templateDevDependencies(): string {
   return devDepsList.join(",\n");
 }
 registerTemplateFunc("templateDevDependencies", templateDevDependencies);
+
+//@ts-ignore
+function templateTestProjectDevDependencies(): string {
+  return [
+    templateDevDependencies(),
+    `"roave/security-advisories": "${deps["roave/security-advisories"].version}"`,
+  ].join(",\n");
+}
+registerTemplateFunc(
+  "templateTestProjectDevDependencies",
+  templateTestProjectDevDependencies,
+);
