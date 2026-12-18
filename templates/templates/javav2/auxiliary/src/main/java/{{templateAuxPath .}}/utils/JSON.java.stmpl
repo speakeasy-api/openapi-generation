@@ -26,6 +26,12 @@ public class JSON {
             .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
             .enable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
             .setVisibility(PropertyAccessor.ALL, JsonAutoDetect.Visibility.NONE);
+{{- if isLaxMode }}
+
+    static {
+        Deserializers.enableLaxCoercion(MAPPER);
+    }
+{{ end }}
     public static ObjectMapper getMapper() {
         return MAPPER;
     }

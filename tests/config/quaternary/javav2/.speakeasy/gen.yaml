@@ -13,6 +13,7 @@ generation:
 java:
   inferUnionDiscriminators: true
   forwardCompatibleUnionsByDefault: false
+  laxMode: lax
   version: 0.0.1
   artifactID: openapi
   clientServerStatusCodesAsErrors: true
