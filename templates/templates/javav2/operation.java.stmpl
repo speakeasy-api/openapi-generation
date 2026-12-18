@@ -176,7 +176,8 @@ public class {{$className}} {
                     "{{$op.Path}}");
             {{- end}}
             {{javaImportLocal "utils.HTTPRequest"}} req = new {{javaImportLocal "utils.HTTPRequest"}}(url, "{{upper $op.Method}}")
-                    .timeout(this.timeout);
+                    .timeout(this.timeout){{if and $okHttp (isStreamingOperation $op)}}
+                    .streaming(true){{end}};
             {{- if and $op.Request $op.SerializationMethod }}
             {{javaImport "java.lang.Object"}} convertedRequest = {{javaImportUtils}}.convertToShape(
                     request,
@@ -194,8 +195,10 @@ public class {{$className}} {
             {{- end}}
             req.setBody({{javaImportOptional}}.ofNullable(serializedRequestBody));
             {{- end}}
-            req.addHeader("Accept", "{{ $op.GetAcceptTypes | join ", " }}")
-                    .addHeader("{{if $op.UsesUserAgentHeader}}x-speakeasy-user-agent{{else}}user-agent{{end}}", {{javaImportLocal "SDKConfiguration"}}.USER_AGENT);
+            if (_headers.get("Accept").isEmpty()) {
+                req.addHeader("Accept", "{{ $op.GetAcceptTypes | join ", " }}");
+            }
+            req.addHeader("{{if $op.UsesUserAgentHeader}}x-speakeasy-user-agent{{else}}user-agent{{end}}", {{javaImportLocal "SDKConfiguration"}}.USER_AGENT);
             _headers.forEach((k, list) -> list.forEach(v -> req.addHeader(k, v)));
             {{- if and $op.Request $op.Request.Params $op.Request.Params.HasQueryParams }}
 
@@ -232,7 +235,8 @@ public class {{$className}} {
         {{- end}}
             {{javaImportString}} url = urlOverride;
             {{javaImportLocal "utils.HTTPRequest"}} req = new {{javaImportLocal "utils.HTTPRequest"}}(url, "{{upper $op.Method}}")
-                    .timeout(this.timeout);
+                    .timeout(this.timeout){{if and $okHttp (isStreamingOperation $op)}}
+                    .streaming(true){{end}};
             {{- if and $op.Request $op.SerializationMethod }}
             {{javaImport "java.lang.Object"}} convertedRequest = {{javaImportUtils}}.convertToShape(
                     request,
@@ -250,8 +254,10 @@ public class {{$className}} {
             {{- end}}
             req.setBody({{javaImportOptional}}.ofNullable(serializedRequestBody));
             {{- end}}
-            req.addHeader("Accept", "{{ $op.GetAcceptTypes | join ", " }}")
-                    .addHeader("{{if $op.UsesUserAgentHeader}}x-speakeasy-user-agent{{else}}user-agent{{end}}", {{javaImportLocal "SDKConfiguration"}}.USER_AGENT);
+            if (_headers.get("Accept").isEmpty()) {
+                req.addHeader("Accept", "{{ $op.GetAcceptTypes | join ", " }}");
+            }
+            req.addHeader("{{if $op.UsesUserAgentHeader}}x-speakeasy-user-agent{{else}}user-agent{{end}}", {{javaImportLocal "SDKConfiguration"}}.USER_AGENT);
             _headers.forEach((k, list) -> list.forEach(v -> req.addHeader(k, v)));
             {{- if and $op.Request $op.Request.Params $op.Request.Params.HasQueryParams }}
 
@@ -790,7 +796,8 @@ public class {{$className}} {
                     "{{$op.Path}}");
             {{- end}}
             {{javaImportLocal "utils.HTTPRequest"}} req = new {{javaImportLocal "utils.HTTPRequest"}}(url, "{{upper $op.Method}}")
-                    .timeout(this.timeout);
+                    .timeout(this.timeout){{if and $okHttp (isStreamingOperation $op)}}
+                    .streaming(true){{end}};
             {{- if and $op.Request $op.SerializationMethod }}
             {{javaImport "java.lang.Object"}} convertedRequest = {{javaImportUtils}}.convertToShape(
                     request,
@@ -808,8 +815,10 @@ public class {{$className}} {
             {{- end}}
             req.setBody({{javaImportOptional}}.ofNullable(serializedRequestBody));
             {{- end}}
-            req.addHeader("Accept", "{{ $op.GetAcceptTypes | join ", " }}")
-                    .addHeader("{{if $op.UsesUserAgentHeader}}x-speakeasy-user-agent{{else}}user-agent{{end}}", {{javaImportLocal "SDKConfiguration"}}.USER_AGENT);
+            if (_headers.get("Accept").isEmpty()) {
+                req.addHeader("Accept", "{{ $op.GetAcceptTypes | join ", " }}");
+            }
+            req.addHeader("{{if $op.UsesUserAgentHeader}}x-speakeasy-user-agent{{else}}user-agent{{end}}", {{javaImportLocal "SDKConfiguration"}}.USER_AGENT);
             _headers.forEach((k, list) -> list.forEach(v -> req.addHeader(k, v)));
             {{- if and $op.Request $op.Request.Params $op.Request.Params.HasQueryParams }}
 
@@ -846,7 +855,8 @@ public class {{$className}} {
         {{- end}}
             {{javaImportString}} url = urlOverride;
             {{javaImportLocal "utils.HTTPRequest"}} req = new {{javaImportLocal "utils.HTTPRequest"}}(url, "{{upper $op.Method}}")
-                    .timeout(this.timeout);
+                    .timeout(this.timeout){{if and $okHttp (isStreamingOperation $op)}}
+                    .streaming(true){{end}};
             {{- if and $op.Request $op.SerializationMethod }}
             {{javaImport "java.lang.Object"}} convertedRequest = {{javaImportUtils}}.convertToShape(
                     request,
@@ -864,8 +874,10 @@ public class {{$className}} {
             {{- end}}
             req.setBody({{javaImportOptional}}.ofNullable(serializedRequestBody));
             {{- end}}
-            req.addHeader("Accept", "{{ $op.GetAcceptTypes | join ", " }}")
-                    .addHeader("{{if $op.UsesUserAgentHeader}}x-speakeasy-user-agent{{else}}user-agent{{end}}", {{javaImportLocal "SDKConfiguration"}}.USER_AGENT);
+            if (_headers.get("Accept").isEmpty()) {
+                req.addHeader("Accept", "{{ $op.GetAcceptTypes | join ", " }}");
+            }
+            req.addHeader("{{if $op.UsesUserAgentHeader}}x-speakeasy-user-agent{{else}}user-agent{{end}}", {{javaImportLocal "SDKConfiguration"}}.USER_AGENT);
             _headers.forEach((k, list) -> list.forEach(v -> req.addHeader(k, v)));
             {{- if and $op.Request $op.Request.Params $op.Request.Params.HasQueryParams }}
 
