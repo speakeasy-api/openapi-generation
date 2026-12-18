@@ -84,7 +84,6 @@ function templateDevDependencies(): string {
     `"laravel/pint": "${deps["laravel/pint"].version}"`,
     `"phpstan/phpstan": "${deps["phpstan/phpstan"].version}"`,
     `"phpunit/phpunit": "${deps["phpunit/phpunit"].version}"`,
-    `"roave/security-advisories": "${deps["roave/security-advisories"].version}"`,
   ];
   if (context.Global.Config.LaravelServiceProvider.enabled) {
     devDepsList.push(

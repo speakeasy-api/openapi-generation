@@ -76,13 +76,6 @@ function getTemplateDependencies() {
       ecosystem: "Packagist",
       category: "dev",
     },
-    "roave/security-advisories": {
-      name: "roave/security-advisories",
-      version: "dev-latest",
-      cpe: "cpe:2.3:a:roave:security-advisories:*:*:*:*:*:php:*:*",
-      ecosystem: "Packagist",
-      category: "dev",
-    },
     "orchestra/testbench": {
       name: "orchestra/testbench",
       version: ">=9.6",
