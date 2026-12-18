@@ -30,6 +30,7 @@ var csharpV2FixedConfig = map[string]any{
 	"presenceAwareJsonSerialization": true,
 	"partialTypes":                   true,
 	"unionImplicitConversions":       true,
+	"acceptHeaderOverloads":          true,
 	"enableFormatting":               true,
 	"enableCancellationToken":        true,
 	"multipartArrayFormat":           "standard",
@@ -49,6 +50,7 @@ var csharpLegacyConfig = map[string]any{
 	"presenceAwareJsonSerialization": false,
 	"partialTypes":                   false,
 	"unionImplicitConversions":       false,
+	"acceptHeaderOverloads":          false,
 	"enableFormatting":               false,
 	"enableCancellationToken":        false,
 	"multipartArrayFormat":           "legacy",
@@ -97,6 +99,26 @@ func TestCsharpV2FixedConfigKeysAreNotConfigFields(t *testing.T) {
 		for key := range csharpV2FixedConfig {
 			assert.NotContains(t, defaults.Cfg, key, "newSDK=%t", newSDK)
 		}
+	}
+}
+
+func TestCsharpAcceptHeaderOverloadsIsAV1ConfigField(t *testing.T) {
+	t.Parallel()
+
+	isField := func(field config.SDKGenConfigField) bool { return field.Name == "acceptHeaderOverloads" }
+
+	for _, newSDK := range []bool{true, false} {
+		defaults, err := GetLanguageConfigDefaults("csharp", newSDK)
+		require.NoError(t, err)
+		assert.Equal(t, newSDK, defaults.Cfg["acceptHeaderOverloads"], "newSDK=%t", newSDK)
+
+		fields, err := templates.GetLanguageConfigFields(types.NewTargetFromTemplate("csharpv2"), newSDK)
+		require.NoError(t, err)
+		assert.False(t, slices.ContainsFunc(fields, isField), "newSDK=%t", newSDK)
+
+		defaults, err = GetLanguageConfigDefaults("csharpv2", newSDK)
+		require.NoError(t, err)
+		assert.NotContains(t, defaults.Cfg, "acceptHeaderOverloads", "newSDK=%t", newSDK)
 	}
 }
 

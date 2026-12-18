@@ -161,6 +161,7 @@ function getFixedConfig(): Record<string, any> {
     presenceAwareJsonSerialization: true,
     partialTypes: true,
     unionImplicitConversions: true,
+    acceptHeaderOverloads: true,
     enableFormatting: true,
     enableCancellationToken: true,
     multipartArrayFormat: "standard",
