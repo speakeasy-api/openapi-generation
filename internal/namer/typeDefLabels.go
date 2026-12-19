@@ -27,6 +27,9 @@ type TypeDefLabels struct {
 
 	// Labels that were selected as discriminators which are concatenated with the original name
 	Selected []*LabelWithSource
+
+	// Captured before the resolver starts consuming frames, see hasQualifiedInlineStack
+	qualifiedInline bool
 }
 
 func (n *TypeDefLabels) addLabel(label string, source labelSource) {
@@ -51,9 +54,25 @@ func (n *TypeDefLabels) deleteLabel(label string) {
 	}
 }
 
+// removeSource drops every label from source. All is copied before the
+// deletion because Selected points into its backing array.
+func (n *TypeDefLabels) removeSource(source labelSource) {
+	n.Selected = slices.DeleteFunc(n.Selected, func(l *LabelWithSource) bool { return l.Source == source })
+	n.All = slices.DeleteFunc(slices.Clone(n.All), func(l LabelWithSource) bool { return l.Source == source })
+}
+
 func (n *TypeDefLabels) isSelected(label string) bool {
 	for _, l := range n.Selected {
 		if l.Label == label {
+			return true
+		}
+	}
+	return false
+}
+
+func (n *TypeDefLabels) hasSelectedFrom(sources ...labelSource) bool {
+	for _, l := range n.Selected {
+		if slices.Contains(sources, l.Source) {
 			return true
 		}
 	}
@@ -161,6 +180,8 @@ func (r *Resolver) collectLabels(t *ast.TypeDef) *TypeDefLabels {
 		All:      []LabelWithSource{},
 		Selected: []*LabelWithSource{},
 	}
+
+	labels.qualifiedInline = hasQualifiedInlineStack(t)
 
 	// Skipped discriminators
 	skippedLabels := map[labelSource]bool{}
