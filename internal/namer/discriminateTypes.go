@@ -9,7 +9,9 @@ import (
 	"strings"
 
 	"github.com/speakeasy-api/openapi-generation/v2/internal/ast"
+	"github.com/speakeasy-api/openapi-generation/v2/pkg/errors"
 	"github.com/speakeasy-api/openapi-generation/v2/pkg/logging"
+	"go.yaml.in/yaml/v3"
 )
 
 // nameFormat determines how the final name parts will be concatenated to form the final name
@@ -52,7 +54,9 @@ var discriminatorPriority = []labelSource{
 	labelSource(ast.ContextTypeConstProperty), // Const properties are often a good label but can result in breaking changes
 }
 
-func (r *Resolver) RenameTypesWithDuplicateNames(ctx context.Context, typeDefs ast.TypeDefs) error {
+// reserved, when set, makes numeric suffixes skip the names it holds for
+// other types.
+func (r *Resolver) RenameTypesWithDuplicateNames(ctx context.Context, typeDefs ast.TypeDefs, reserved *nameReservations) error {
 	if len(typeDefs) == 0 {
 		return nil
 	}
@@ -60,7 +64,9 @@ func (r *Resolver) RenameTypesWithDuplicateNames(ctx context.Context, typeDefs a
 	logging.From(ctx).Debug(fmt.Sprintf("\n\n--- Renaming %d types with name %q ---", len(typeDefs), typeDefs[0].Name))
 
 	// Collect the labels for each TypeDef and keep track of where each label came from
-	for _, t := range typeDefs {
+	originalNames := make([]string, len(typeDefs))
+	for i, t := range typeDefs {
+		originalNames[i] = t.Name
 		r.getOrCollectLabels(t)
 	}
 
@@ -122,8 +128,17 @@ func (r *Resolver) RenameTypesWithDuplicateNames(ctx context.Context, typeDefs a
 	}
 
 	r.renameConflictingChildren(ctx, typeDefs)
+	if reserved != nil && reserved.holders != nil {
+		for i, t := range typeDefs {
+			if t.Name != originalNames[i] {
+				reserved.reserve(t)
+			}
+		}
+	}
 	// Last resort a subset of the types have identical labels
-	r.incrementDuplicateNames(ctx, typeDefs)
+	r.incrementDuplicateNames(ctx, typeDefs, reserved)
+
+	r.warnQualifiedNameCollision(ctx, typeDefs, originalNames)
 
 	return nil
 }
@@ -154,9 +169,30 @@ func postProcessDiscriminators(allDiscriminators [][]string) [][]string {
 func (r *Resolver) renameTypeDef(ctx context.Context, t *ast.TypeDef, reason string) {
 	typeDefLabels := r.getOrCollectLabels(t)
 
+	name, usedFrames := formatName(t.ContextStack, typeDefLabels.Selected)
+	for _, i := range usedFrames {
+		t.ContextStack[i].Used = true
+	}
+
+	oldName := t.Name
+	t.Name = name
+	isComponent := ""
+	if t.IsComponent {
+		isComponent = " component"
+	}
+	if oldName != t.Name {
+		logging.From(ctx).Debug(fmt.Sprintf("%s: Renamed%s to %q \n\t labels: %q \n\t registrationID: %q", reason, isComponent, t.Name, typeDefLabels.allLabelsString(), t.GetRegistrationID()))
+	} else {
+		logging.From(ctx).Debug(fmt.Sprintf("%s: N/A rename%s %q \n\t labels: %q \n\t registrationID: %q", reason, isComponent, t.Name, typeDefLabels.allLabelsString(), t.GetRegistrationID()))
+	}
+}
+
+// formatName returns the name built from the selected labels and the indexes
+// of the context frames it consumes, without changing either.
+func formatName(contextStack ast.ContextStack, selected []*LabelWithSource) (string, []int) {
 	// Group the selected labels by source - map[labelSource]Set[label]
 	selectedBySource := map[labelSource][]string{}
-	for _, l := range typeDefLabels.Selected {
+	for _, l := range selected {
 		source := l.Source
 
 		// Group all labels that are not explicitly ordered in the
@@ -171,6 +207,7 @@ func (r *Resolver) renameTypeDef(ctx context.Context, t *ast.TypeDef, reason str
 	}
 
 	var parts []string
+	var usedFrames []int
 	for _, source := range nameFormat {
 		labels := selectedBySource[source]
 		if len(labels) == 0 {
@@ -187,13 +224,13 @@ func (r *Resolver) renameTypeDef(ctx context.Context, t *ast.TypeDef, reason str
 			continue
 		}
 
-		for i, frame := range t.ContextStack {
+		for i, frame := range contextStack {
 			// Mark the label as used in the context stack
 			idx := slices.Index(labels, frame.DisplayName())
 			isRightSource := frame.Type == ast.ContextType(source) || source == "..."
 			if idx != -1 && isRightSource {
 				parts = append(parts, frame.DisplayName())
-				t.ContextStack[i].Used = true
+				usedFrames = append(usedFrames, i)
 				labels = slices.Delete(labels, idx, idx+1)
 			}
 		}
@@ -202,17 +239,7 @@ func (r *Resolver) renameTypeDef(ctx context.Context, t *ast.TypeDef, reason str
 		parts = append(parts, labels...)
 	}
 
-	oldName := t.Name
-	t.Name = strings.Join(parts, "_")
-	isComponent := ""
-	if t.IsComponent {
-		isComponent = " component"
-	}
-	if oldName != t.Name {
-		logging.From(ctx).Debug(fmt.Sprintf("%s: Renamed%s to %q \n\t labels: %q \n\t registrationID: %q", reason, isComponent, t.Name, typeDefLabels.allLabelsString(), t.GetRegistrationID()))
-	} else {
-		logging.From(ctx).Debug(fmt.Sprintf("%s: N/A rename%s %q \n\t labels: %q \n\t registrationID: %q", reason, isComponent, t.Name, typeDefLabels.allLabelsString(), t.GetRegistrationID()))
-	}
+	return strings.Join(parts, "_"), usedFrames
 }
 
 func higherPriority(a, b labelSource, priorityOrder []labelSource) bool {
@@ -273,7 +300,7 @@ func (r *Resolver) renameConflictingChildrenInner(ctx context.Context, conflicts
 	}
 }
 
-func (r *Resolver) incrementDuplicateNames(ctx context.Context, typeDefs ast.TypeDefs) {
+func (r *Resolver) incrementDuplicateNames(ctx context.Context, typeDefs ast.TypeDefs, reserved *nameReservations) {
 	groupedByNormalizedName := make(map[string]ast.TypeDefs)
 	for _, t := range typeDefs {
 		groupedByNormalizedName[normalizeClassName(t.Name)] = append(groupedByNormalizedName[normalizeClassName(t.Name)], t)
@@ -295,10 +322,30 @@ func (r *Resolver) incrementDuplicateNames(ctx context.Context, typeDefs ast.Typ
 		increment := 1
 		for _, t := range typeDefs {
 			labels := r.getOrCollectLabels(t)
-			oldCount := labels.getLabelForSource(labelSource("duplicate_count"))
-			labels.deleteLabel(oldCount)
+			if reserved != nil {
+				labels.removeSource(labelSource("duplicate_count"))
+			} else {
+				oldCount := labels.getLabelForSource(labelSource("duplicate_count"))
+				labels.deleteLabel(oldCount)
+			}
 
 			if componentCount == 1 && t.IsComponent {
+				continue
+			}
+
+			if reserved != nil {
+				// duplicate_count is last in nameFormat, so the count is the final part
+				prefix, _ := formatName(t.ContextStack, labels.Selected)
+				if prefix != "" {
+					prefix += "_"
+				}
+				for reserved.taken(prefix+strconv.Itoa(increment), t) {
+					increment++
+				}
+				labels.selectDuplicateLabel(strconv.Itoa(increment), labelSource("duplicate_count"))
+				increment++
+				r.renameTypeDef(ctx, t, "incremented")
+				reserved.reserve(t)
 				continue
 			}
 
@@ -310,6 +357,93 @@ func (r *Resolver) incrementDuplicateNames(ctx context.Context, typeDefs ast.Typ
 			r.renameTypeDef(ctx, t, "incremented")
 		}
 	}
+}
+
+// hasLabels excludes generated components such as HTTPMetadata, which have no
+// reference name frame to collect labels from.
+func (r *Resolver) hasLabels(t *ast.TypeDef) bool {
+	_, cached := r.labelsCache[t]
+	return cached || !t.IsComponent || t.ContextStack.FindLastFrameOfType(ast.ContextTypeRefName) != nil
+}
+
+func (r *Resolver) warnQualifiedNameCollision(ctx context.Context, typeDefs ast.TypeDefs, originalNames []string) {
+	if !r.subsystem.Config.Generation.NameResolutionAtLeastQualified() {
+		return
+	}
+
+	// Data type and const labels can distinguish members of the same union.
+	var node *yaml.Node
+	renamed := false
+	hasQualifiedInline := false
+	for i, t := range typeDefs {
+		if !r.hasLabels(t) {
+			continue
+		}
+		labels := r.getOrCollectLabels(t)
+		if !labels.qualifiedInline {
+			continue
+		}
+		hasQualifiedInline = true
+		if !SameClassName(t.Name, originalNames[i]) && labels.hasSelectedFrom(labelSource(ast.ContextTypeRefName), labelSource("duplicate_count")) {
+			renamed = true
+			node = t.GetLocationNode()
+			break
+		}
+	}
+	if !renamed && hasQualifiedInline {
+		for i, t := range typeDefs {
+			if !t.IsComponent || SameClassName(t.Name, originalNames[i]) || !r.hasLabels(t) {
+				continue
+			}
+			if slices.ContainsFunc(r.getOrCollectLabels(t).Selected, func(l *LabelWithSource) bool {
+				return l.Source != labelSource("original_name") && l.Source != labelSource(ast.ContextTypeInputOutput)
+			}) {
+				renamed = true
+				node = t.GetLocationNode()
+				break
+			}
+		}
+	}
+	if !renamed {
+		return
+	}
+
+	type position struct {
+		kind, originalName string
+		line, column       int
+	}
+	listed := map[position]bool{}
+	var schemas []string
+	for i, t := range typeDefs {
+		kind := "inline schema"
+		if t.IsComponent {
+			kind = "component"
+		}
+		schema := fmt.Sprintf("%s %q", kind, originalNames[i])
+
+		location := t.GetLocationNode()
+		if location == nil || location.Line <= 0 || location.Column <= 0 {
+			schemas = append(schemas, schema)
+			continue
+		}
+		// Input and output variants of one schema share its location
+		key := position{kind: kind, originalName: originalNames[i], line: location.Line, column: location.Column}
+		if listed[key] {
+			continue
+		}
+		listed[key] = true
+		schemas = append(schemas, fmt.Sprintf("%s [line %d:%d]", schema, location.Line, location.Column))
+	}
+
+	if r.logger != nil {
+		// ctx carries the naming.log file logger during name resolution
+		ctx = logging.With(ctx, r.logger)
+	}
+
+	logging.LogWarning(ctx, "validation warning", errors.NewValidationWarning(fmt.Sprintf(
+		"%d schemas resolve to conflicting declarations under qualified name resolution and are renamed to tell them apart, so their names change when colliding schemas are added or removed: %s. To keep generated names stable, set `title` on the most recently added inline schema or `x-speakeasy-name-override` on the most recently added component",
+		len(schemas), strings.Join(schemas, ", "),
+	), node, nil))
 }
 
 func (r *Resolver) handleTypeWithNoName(ctx context.Context, t *ast.TypeDef) {
