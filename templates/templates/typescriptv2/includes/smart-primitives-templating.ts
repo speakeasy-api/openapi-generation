@@ -13,6 +13,16 @@ function templateSmartOptional(): string {
     }`;
 }
 
+// Zod 4.4 started checking key presence separately from parsing undefined:
+// https://github.com/colinhacks/zod/pull/5661
+// Only wrap inputs on 4.6+ because older versions can apply the default
+// even inside an optional nullable field.
+function laxDefaultInput(schema: string): string {
+  return isZodV4()
+    ? `(z.core.version.minor >= 6 ? ${z.optional(schema)} : ${schema})`
+    : schema;
+}
+
 function templateSmartNullable(): string {
   return `
     export function nullable<T extends ${z.ZodType()}>(t: T) {
@@ -20,7 +30,10 @@ function templateSmartNullable(): string {
         ${z.null()},
 
         // Undefined -> null
-        ${z.transform(z.undefined(), `() => defaultToZeroValue(null)`)},
+        ${z.transform(
+          laxDefaultInput(z.undefined()),
+          `() => defaultToZeroValue(null)`,
+        )},
         t
       ]);
     }`;
@@ -180,7 +193,7 @@ function templateZodDefaultToZeroValue(): string {
   return `
     function zodDefaultToZeroValue<T>(value: T): ${z.ZodType("T")} {
       return ${z.transform(
-        z.any(),
+        laxDefaultInput(z.any()),
         `(input, ctx) => {
         if (input === undefined) return defaultToZeroValue(value);
         if (input === null) return defaultToZeroValue(value);

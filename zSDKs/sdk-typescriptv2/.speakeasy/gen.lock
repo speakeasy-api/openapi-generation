@@ -1533,7 +1533,7 @@ trackedFiles:
   src/types/operations.ts:
     last_write_checksum: sha1:c49e724cfb1259296381cb57bc0fcdd2eae45865
   src/types/primitives.ts:
-    last_write_checksum: sha1:f922f1ccf42ea26f95f24efeee24eebba0bacf49
+    last_write_checksum: sha1:35f8890151f039a0059bcb56fa9c1bb110d4f7c3
   src/types/rfcdate.ts:
     last_write_checksum: sha1:8e5f382e02fe21c2f2e24deb1b7bbf8cddd3dd16
   src/types/smartUnion.ts:

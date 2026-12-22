@@ -21,11 +21,12 @@ if (!sdkPath) {
 
 const sdk = resolve(sdkPath);
 const typesPath = "src/sdk/types";
-const testPath = "src/__tests__/smart_union_additional.test.ts";
+const testPaths = ["src/__tests__/smart_union_additional.test.ts"];
 const mini = readFileSync(
   join(sdk, typesPath, "smartUnion.ts"),
   "utf8",
 ).includes('"zod/v4-mini"');
+if (mini) testPaths.push("src/__tests__/smart-primitives.test.ts");
 const versions = requestedVersions.length
   ? requestedVersions
   : [mini ? "3.25.65" : "3.25.1", "3", "4.0.0", "4"];
@@ -70,6 +71,7 @@ for (const version of versions) {
     mkdirSync(join(directory, typesPath), { recursive: true });
     for (const name of [
       "smartUnion",
+      ...(mini ? ["primitives"] : []),
       "decimal",
       "defaultToZeroValue",
       "discriminatedUnion",
@@ -82,7 +84,9 @@ for (const version of versions) {
       );
     }
     mkdirSync(join(directory, "src/__tests__"), { recursive: true });
-    cpSync(join(sdk, testPath), join(directory, testPath));
+    for (const testPath of testPaths) {
+      cpSync(join(sdk, testPath), join(directory, testPath));
+    }
     writeFileSync(
       join(directory, "tsconfig.json"),
       JSON.stringify({
@@ -93,12 +97,14 @@ for (const version of versions) {
           skipLibCheck: true,
           noEmit: true,
         },
-        include: [testPath],
+        // Mini 3.25.65 lacks z.NEVER. Keep its existing smart union type
+        // check and run the primitive suite at runtime on every version.
+        include: mini && packed.version === "3.25.65" ? [testPaths[0]] : testPaths,
       }),
     );
     for (const [command, args] of [
       ["tsc", ["--project", "tsconfig.json"]],
-      ["vitest", ["run", testPath]],
+      ["vitest", ["run", ...testPaths]],
     ]) {
       execFileSync(join(sdk, "node_modules/.bin", command), args, {
         cwd: directory,

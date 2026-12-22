@@ -143,14 +143,17 @@ export function nullable<T extends z.ZodMiniType>(t: T) {
     z.null(),
 
     // Undefined -> null
-    z.pipe(z.undefined(), z.transform(() => defaultToZeroValue(null))),
+    z.pipe(
+      z.core.version.minor >= 6 ? z.optional(z.undefined()) : z.undefined(),
+      z.transform(() => defaultToZeroValue(null)),
+    ),
     t,
   ]);
 }
 
 function zodDefaultToZeroValue<T>(value: T): z.ZodMiniType<T> {
   return z.pipe(
-    z.any(),
+    z.core.version.minor >= 6 ? z.optional(z.any()) : z.any(),
     z.transform((input, ctx) => {
       if (input === undefined) return defaultToZeroValue(value);
       if (input === null) return defaultToZeroValue(value);
