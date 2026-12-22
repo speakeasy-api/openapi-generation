@@ -1,15 +1,18 @@
 package namer
 
 import (
+	"fmt"
+	"math/bits"
+	"slices"
 	"sort"
 )
 
 // TieBreaker is a function type used to break ties between labels.
 type TieBreaker func(labelA, labelB string) string
 
-// FindBestDiscriminators finds the smallest subset of labels to
-// discriminate between types. For each type it picks the smallest
-// subset of its labels such that no other type has all of those labels.
+// FindBestDiscriminators greedily reduces the set of labels to
+// discriminate between types. For each type it keeps a minimal
+// subset preserving the distinctions present in the original labels.
 //
 // Top down algorithm:
 //  1. Start with the name for every type being the concatenation of all the labels.
@@ -33,33 +36,29 @@ func FindBestDiscriminators(types [][]string, optionalTieBreakerFunc ...TieBreak
 		tieBreaker = optionalTieBreakerFunc[0]
 	}
 
-	// Build a coverageMap: for each label, count in how many types it appears
-	coverageMap := make(map[string]map[int]bool)
-	allLabelsSet := map[string]bool{}
+	// Count each label once per type. Store one-based indices so zero means unseen.
+	coverage := make(map[string]int)
+	lastSeen := make(map[string]int)
 	allLabels := []string{}
 	for i, labels := range types {
-		seen := map[string]bool{}
 		for _, label := range labels {
-			if !seen[label] && label != "" {
-				seen[label] = true
-				if coverageMap[label] == nil {
-					coverageMap[label] = make(map[int]bool)
-				}
-				coverageMap[label][i] = true
-				if !allLabelsSet[label] {
-					allLabelsSet[label] = true
-					allLabels = append(allLabels, label)
-				}
+			if label == "" || lastSeen[label] == i+1 {
+				continue
 			}
+			lastSeen[label] = i + 1
+			if coverage[label] == 0 {
+				allLabels = append(allLabels, label)
+			}
+			coverage[label]++
 		}
 	}
 
 	// Sort the labels in descending order of coverage
 	sort.SliceStable(allLabels, func(i, j int) bool {
 		a, b := allLabels[i], allLabels[j]
-		covA, covB := coverageMap[a], coverageMap[b]
-		if len(covA) != len(covB) {
-			return len(covA) > len(covB)
+		covA, covB := coverage[a], coverage[b]
+		if covA != covB {
+			return covA > covB
 		}
 		res := tieBreaker(a, b)
 		switch res {
@@ -72,73 +71,69 @@ func FindBestDiscriminators(types [][]string, optionalTieBreakerFunc ...TieBreak
 		return j < i
 	})
 
-	labelToIndex := mapLabelsToIndex(allLabels)
+	return discriminate(types, allLabels)
+}
 
-	// Start with the initial name for a type being all its labels
-	n := len(types)
-	initialNames := make([]stringSet, n)
-	for i := 0; i < n; i++ {
-		initialNames[i] = StringSetFrom(types[i], &labelToIndex, &allLabels)
+// discriminate expects labels in removal order. A type must keep at least one of
+// the labels separating it from each rival, and greedy removal only gets stuck on
+// the last of them.
+func discriminate(types [][]string, labels []string) [][]string {
+	index := make(map[string]int, len(labels))
+	for i, label := range labels {
+		index[label] = i
 	}
 
-	// Record the initial ambiguity of all pairs of types
-	initialAmbiguity := make([][]bool, n)
-	for i := 0; i < n; i++ {
-		if initialAmbiguity[i] == nil {
-			initialAmbiguity[i] = make([]bool, n)
-		}
-		for j := i + 1; j < n; j++ {
-			if initialAmbiguity[j] == nil {
-				initialAmbiguity[j] = make([]bool, n)
+	words := (len(labels) + 63) / 64
+	masks := make([][]uint64, len(types))
+	for i, t := range types {
+		masks[i] = make([]uint64, words)
+		for _, label := range t {
+			pos, ok := index[label]
+			if !ok {
+				panic(fmt.Sprintf("label %q not found in index", label))
 			}
-			initialAmbiguity[i][j] = initialNames[i].IsSubSet(&initialNames[j])
-			initialAmbiguity[j][i] = initialNames[j].IsSubSet(&initialNames[i])
+			masks[i][pos/64] |= 1 << (pos % 64)
 		}
 	}
 
-	names := make([]stringSet, n)
-	for i := 0; i < n; i++ {
-		names[i] = initialNames[i].Clone()
-	}
+	result := make([][]string, len(types))
+	keep := make([]uint64, words)
+	// Indexed by the position of the last label separating the target from each rival.
+	rivals := make([][]int, len(labels))
+	for i, target := range masks {
+		clear(keep)
+		for pos := range rivals {
+			rivals[pos] = rivals[pos][:0]
+		}
+		for j, other := range masks {
+			if pos := lastDifference(target, other); pos >= 0 {
+				rivals[pos] = append(rivals[pos], j)
+			}
+		}
 
-	// Attempt to remove labels one by one until we find the smallest set of labels
-	// Removal is accepted only if, after removal type is still uniquely discriminated
-	for _, label := range allLabels {
-		for i := 0; i < n; i++ {
-			newNameI := names[i].Clone()
-			newNameI.Clear(label)
-			validRemoval := true
-			for j := 0; j < n; j++ {
-				if i == j {
+		name := []string{}
+		for pos, group := range rivals {
+			for _, j := range group {
+				if lastDifference(keep, masks[j]) >= 0 {
 					continue
 				}
-
-				willBeAmbiguous := newNameI.IsSubSet(&initialNames[j])
-				startedAmbiguous := initialAmbiguity[i][j]
-				if willBeAmbiguous && !startedAmbiguous {
-					validRemoval = false
-					break
-				}
-
-			}
-
-			if validRemoval {
-				names[i] = newNameI
+				keep[pos/64] |= 1 << (pos % 64)
+				name = append(name, labels[pos])
+				break
 			}
 		}
-	}
-
-	result := make([][]string, n)
-	for i := 0; i < n; i++ {
-		result[i] = names[i].AsSlice()
+		slices.Sort(name)
+		result[i] = name
 	}
 	return result
 }
 
-func mapLabelsToIndex(labels []string) map[string]int {
-	labelToIndex := make(map[string]int)
-	for i, label := range labels {
-		labelToIndex[label] = i
+// lastDifference returns the highest bit set in a but not in b, or -1.
+func lastDifference(a, b []uint64) int {
+	for w := len(a) - 1; w >= 0; w-- {
+		if diff := a[w] &^ b[w]; diff != 0 {
+			return w*64 + bits.Len64(diff) - 1
+		}
 	}
-	return labelToIndex
+	return -1
 }
