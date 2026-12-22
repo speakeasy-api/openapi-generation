@@ -49,7 +49,7 @@ function templateEmptyResponseBuilder(
   const params = [];
   switch (responseFormat) {
     case "envelope":
-      params.push("status_code: http_response.status");
+      params.push(`status_code: ${sorbetMust("http_response.status")}`);
       params.push("content_type: content_type");
       params.push("raw_response: http_response");
       break;
@@ -109,7 +109,7 @@ function templateJSONHandler(
   request: ${sorbetMust("http_request")}
 )`);
           if (subResponse.Headers) {
-            params.push("headers: http_response.headers");
+            params.push(`headers: ${sorbetUnsafe("http_response.headers")}`);
           } else if (op.Response.Responses.some((r) => r.Headers)) {
             // If any response has headers, it will be required.
             params.push("headers: {}");
@@ -322,11 +322,11 @@ function templateResponseBuilder(
   const params = [];
   switch (responseFormat) {
     case "envelope":
-      params.push("status_code: http_response.status");
+      params.push(`status_code: ${sorbetMust("http_response.status")}`);
       params.push("content_type: content_type");
       params.push("raw_response: http_response");
       if (subResponse.Headers) {
-        params.push("headers: http_response.headers");
+        params.push(`headers: ${sorbetUnsafe("http_response.headers")}`);
       } else if (op.Response.Responses.some((r) => r.Headers)) {
         // If any response has headers, it will be required.
         params.push("headers: {}");
@@ -345,7 +345,7 @@ function templateResponseBuilder(
     request: ${sorbetMust("http_request")}
   )`);
       if (subResponse.Headers) {
-        params.push("headers: http_response.headers");
+        params.push(`headers: ${sorbetUnsafe("http_response.headers")}`);
       } else if (op.Response.Responses.some((r) => r.Headers)) {
         // If any response has headers, it will be required.
         params.push("headers: {}");
@@ -362,7 +362,7 @@ function templateResponseBuilder(
     case "flat":
       params.push(`result: result`);
       if (subResponse.Headers) {
-        params.push("headers: http_response.headers");
+        params.push(`headers: ${sorbetUnsafe("http_response.headers")}`);
       } else if (op.Response.Responses.some((r) => r.Headers)) {
         // If any response has headers, it will be required.
         params.push("headers: {}");

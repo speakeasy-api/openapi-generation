@@ -133,7 +133,7 @@ module OpenApiSDK
       timeout = (timeout_ms.to_f / 1000) unless timeout_ms.nil?
       timeout ||= @sdk_configuration.timeout
 
-      connection = @sdk_configuration.client.dup
+      connection = T.must(@sdk_configuration.client).dup
       connection.use(Utils::RetryMiddleware, retry_options)
 
       hook_ctx = SDKHooks::HookContext.new(
@@ -169,7 +169,7 @@ module OpenApiSDK
       rescue ::StandardError => e
         error = e
       ensure
-        if http_response.nil? || Utils.error_status?(http_response.status)
+        if http_response.nil? || Utils.error_status?(T.must(http_response.status))
           http_response = @sdk_configuration.hooks.after_error(
             error: error,
             hook_ctx: SDKHooks::AfterErrorHookContext.new(
@@ -193,7 +193,7 @@ module OpenApiSDK
       end
 
       content_type = http_response.headers.fetch("Content-Type", "application/octet-stream")
-      if Utils.match_status_code(http_response.status, ["200"])
+      if Utils.match_status_code(T.must(http_response.status), ["200"])
         if Utils.match_content_type(content_type, "multipart/form-data")
           http_response = @sdk_configuration.hooks.after_success(
             hook_ctx: SDKHooks::AfterSuccessHookContext.new(
@@ -204,7 +204,7 @@ module OpenApiSDK
           obj = http_response.env.body.force_encoding("UTF-8")
 
           return Operations::V2::Schemas::PostTest2Response.new(
-            status_code: http_response.status,
+            status_code: T.must(http_response.status),
             content_type: content_type,
             raw_response: http_response,
             body: T.unsafe(obj)
@@ -212,14 +212,14 @@ module OpenApiSDK
         else
           raise(
             ::OpenApiSDK::Errors::APIError.new(
-              status_code: http_response.status,
+              status_code: T.must(http_response.status),
               body: http_response.env.response_body,
               raw_response: http_response
             ),
             "Unknown content type received"
           )
         end
-      elsif Utils.match_status_code(http_response.status, ["400"])
+      elsif Utils.match_status_code(T.must(http_response.status), ["400"])
         if Utils.match_content_type(content_type, "application/json")
           http_response = @sdk_configuration.hooks.after_success(
             hook_ctx: SDKHooks::AfterSuccessHookContext.new(
@@ -234,14 +234,14 @@ module OpenApiSDK
         else
           raise(
             ::OpenApiSDK::Errors::APIError.new(
-              status_code: http_response.status,
+              status_code: T.must(http_response.status),
               body: http_response.env.response_body,
               raw_response: http_response
             ),
             "Unknown content type received"
           )
         end
-      elsif Utils.match_status_code(http_response.status, ["404"])
+      elsif Utils.match_status_code(T.must(http_response.status), ["404"])
         if Utils.match_content_type(content_type, "application/json")
           http_response = @sdk_configuration.hooks.after_success(
             hook_ctx: SDKHooks::AfterSuccessHookContext.new(
@@ -256,14 +256,14 @@ module OpenApiSDK
         else
           raise(
             ::OpenApiSDK::Errors::APIError.new(
-              status_code: http_response.status,
+              status_code: T.must(http_response.status),
               body: http_response.env.response_body,
               raw_response: http_response
             ),
             "Unknown content type received"
           )
         end
-      elsif Utils.match_status_code(http_response.status, ["500"])
+      elsif Utils.match_status_code(T.must(http_response.status), ["500"])
         if Utils.match_content_type(content_type, "application/json")
           http_response = @sdk_configuration.hooks.after_success(
             hook_ctx: SDKHooks::AfterSuccessHookContext.new(
@@ -278,26 +278,26 @@ module OpenApiSDK
         else
           raise(
             ::OpenApiSDK::Errors::APIError.new(
-              status_code: http_response.status,
+              status_code: T.must(http_response.status),
               body: http_response.env.response_body,
               raw_response: http_response
             ),
             "Unknown content type received"
           )
         end
-      elsif Utils.match_status_code(http_response.status, ["4XX"])
+      elsif Utils.match_status_code(T.must(http_response.status), ["4XX"])
         raise(
           ::OpenApiSDK::Errors::APIError.new(
-            status_code: http_response.status,
+            status_code: T.must(http_response.status),
             body: http_response.env.response_body,
             raw_response: http_response
           ),
           "API error occurred"
         )
-      elsif Utils.match_status_code(http_response.status, ["5XX"])
+      elsif Utils.match_status_code(T.must(http_response.status), ["5XX"])
         raise(
           ::OpenApiSDK::Errors::APIError.new(
-            status_code: http_response.status,
+            status_code: T.must(http_response.status),
             body: http_response.env.response_body,
             raw_response: http_response
           ),
@@ -311,7 +311,7 @@ module OpenApiSDK
           response: http_response
         )
         return Operations::V2::Schemas::PostTest2Response.new(
-          status_code: http_response.status,
+          status_code: T.must(http_response.status),
           content_type: content_type,
           raw_response: http_response
         )
