@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.973.10] - 2026-12-22
+### :bug: Bug Fixes
+- [`9508097`](https://github.com/speakeasy-api/openapi-generation/commit/9508097b131fbdb66b5e39e09630384d7ba12a66) - **ruby**: type-check generated SDKs against Faraday 2.17 signatures ([#314](https://github.com/speakeasy-api/openapi-generation/pull/314)) *(commit by [@ThomasRooney](https://github.com/ThomasRooney))*
+
+
 ## [v2.973.9] - 2026-12-22
 ### :bug: Bug Fixes
 - [`7beb210`](https://github.com/speakeasy-api/openapi-generation/commit/7beb2106451c63a7b07cbe9dff9e9ea0ebc20f47) - **typescript,terraform**: raise bun and golang.org/x/net floors to patched releases ([#311](https://github.com/speakeasy-api/openapi-generation/pull/311)) *(commit by [@AshGodfrey](https://github.com/AshGodfrey))*
@@ -21430,3 +21435,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [v2.973.7]: https://github.com/speakeasy-api/openapi-generation/compare/v2.973.6...v2.973.7
 [v2.973.8]: https://github.com/speakeasy-api/openapi-generation/compare/v2.973.7...v2.973.8
 [v2.973.9]: https://github.com/speakeasy-api/openapi-generation/compare/v2.973.8...v2.973.9
+[v2.973.10]: https://github.com/speakeasy-api/openapi-generation/compare/v2.973.9...v2.973.10
