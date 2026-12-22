@@ -147,6 +147,11 @@ function buildConstructorMetadata(
   }
 }
 
+function isLaxMode(): boolean {
+  return context.Global.Config.LaxMode === "lax";
+}
+registerTemplateFunc("isLaxMode", isLaxMode);
+
 type GetterStyle = "presence-aware" | "raw" | "always-optional";
 
 function isRawGetter(
