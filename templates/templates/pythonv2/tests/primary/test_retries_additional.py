@@ -1,3 +1,4 @@
+import io
 import uuid
 
 import httpx
@@ -244,3 +245,82 @@ async def test_leaves_exhausted_response_open_for_caller_async():
     result = await retry_async(do_request, _attempt_count_retries())
 
     _assert_only_returned_response_is_open(responses, result, 3)
+
+class IncompleteResponse(httpx.SyncByteStream, httpx.AsyncByteStream):
+    def __iter__(self):
+        yield b"{"
+        raise httpx.RemoteProtocolError("incomplete response body")
+
+    async def __aiter__(self):
+        yield b"{"
+        raise httpx.RemoteProtocolError("incomplete response body")
+
+
+def test_partial_created_response_does_not_replay_post():
+    sends = []
+
+    def created(request):
+        sends.append(request)
+        return httpx.Response(201, stream=IncompleteResponse())
+
+    with httpx.Client(transport=httpx.MockTransport(created)) as client:
+        with pytest.raises(httpx.RemoteProtocolError, match="incomplete response body"):
+            SDK(client=client).retries.retries_post(
+                request_id="example", field_one="test", retries=_retries().config
+            )
+    assert len(sends) == 1
+
+
+@pytest.mark.asyncio()
+async def test_partial_created_response_does_not_replay_post_async():
+    sends = []
+
+    def created(request):
+        sends.append(request)
+        return httpx.Response(201, stream=IncompleteResponse())
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(created)) as client:
+        with pytest.raises(httpx.RemoteProtocolError, match="incomplete response body"):
+            await SDK(async_client=client).retries.retries_post_async(
+                request_id="example", field_one="test", retries=_retries().config
+            )
+    assert len(sends) == 1
+
+
+class DisconnectDuringUpload(httpx.BaseTransport):
+    def __init__(self):
+        self.bodies = []
+
+    def handle_request(self, request):
+        self.bodies.append(b"".join(request.stream))
+        if len(self.bodies) == 1:
+            raise httpx.RemoteProtocolError("Server disconnected without sending a response.")
+        return httpx.Response(200, json={"data": "ok"})
+
+
+def test_seekable_put_replays_original_bytes():
+    transport = DisconnectDuringUpload()
+    body = io.BytesIO(b"prefix-payload")
+    body.seek(7)
+    with httpx.Client(transport=transport) as client:
+        SDK(client=client).request_bodies.request_body_put_bytes(
+            request=body, retries=_retries().config
+        )
+    assert transport.bodies == [b"payload", b"payload"]
+
+
+def test_nonseekable_put_propagates_disconnect():
+    class ForwardOnly(io.BytesIO):
+        def seekable(self):
+            return False
+
+        def seek(self, *args):
+            raise io.UnsupportedOperation("seek")
+
+    transport = DisconnectDuringUpload()
+    with httpx.Client(transport=transport) as client:
+        with pytest.raises(httpx.RemoteProtocolError):
+            SDK(client=client).request_bodies.request_body_put_bytes(
+                request=ForwardOnly(b"payload"), retries=_retries().config
+            )
+    assert transport.bodies == [b"payload"]
