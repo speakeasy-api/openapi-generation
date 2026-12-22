@@ -555,7 +555,9 @@ registerTemplateFunc("templateOAuth2Scopes", templateOAuth2Scopes);
 
 function templateStatusCodeCheck(varName: string, statusCodes: string[]) {
   const $templatedCodes = statusCodes.map((c) => `'${c}'`);
-  return `Utils.match_status_code(${sorbetMust(varName)}, [${$templatedCodes.join(", ")}])`;
+  return `Utils.match_status_code(${sorbetMust(
+    varName,
+  )}, [${$templatedCodes.join(", ")}])`;
 }
 registerTemplateFunc("templateStatusCodeCheck", templateStatusCodeCheck);
 function templateDefaultValue(

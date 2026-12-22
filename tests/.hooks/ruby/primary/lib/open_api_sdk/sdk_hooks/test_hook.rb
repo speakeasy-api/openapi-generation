@@ -60,7 +60,7 @@ module OpenApiSDK
         when "testHooks"
           request.params = request.params.merge("someParam" => "overriddenParam")
         when "testHooksBeforeCreateRequestPaths"
-          request.headers["old-pathname"] = URI.parse(request.path).path
+          request.headers["old-pathname"] = URI.parse(request.path.to_s).path
         when "hooksCustomUserAgent"
           request.headers["User-Agent"] = "acme-corp/#{hook_ctx.config.sdk_version} acme-corp/#{RUBY_VERSION}"
           request.headers["X-Test-Gen-Version"] = hook_ctx.config.gen_version
