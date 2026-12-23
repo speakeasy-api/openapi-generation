@@ -929,7 +929,10 @@ func (g *Generator) saveConfig(ctx context.Context) (configChecksum string, errs
 		config.WithFileSystem(g),
 	}
 
-	if err := config.SaveConfig(g.outDir, g.configurationToSave(), configOpts...); err != nil {
+	cfg := g.configurationToSave()
+	cfg.Generation.SyncNameResolution()
+
+	if err := config.SaveConfig(g.outDir, cfg, configOpts...); err != nil {
 		return "", []error{err}
 	}
 
@@ -1697,6 +1700,8 @@ func (g *Generator) initInternal(ctx context.Context, target, outDir string) err
 	if g.userFixedGenerationValues, err = applyFixedGenerationConfig(ctx, g.target, &c.Generation, generationFixed, genYAML); err != nil {
 		return err
 	}
+	c.Generation.NameResolution = config.NameResolutionQualified
+	c.Generation.SyncNameResolution()
 	logging.From(ctx).Debug("Configuration resolved")
 
 	// Honor versioningStrategy: manual from config

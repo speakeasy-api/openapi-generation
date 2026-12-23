@@ -1,0 +1,103 @@
+openapi: 3.1.0
+security:
+  - apiKeyAuth: []
+  - oauth2: []
+  - clientCredentials: [read, write]
+  - customSchemeAppId: []
+  - basicHttp: []
+  - accessToken: []
+  - {}
+paths:
+  /errors/400#errorPayloadNameCollision:
+    servers:
+      - url: http://localhost:35456
+    post:
+      operationId: errorPayloadNameCollisionPost
+      description: >-
+        Error response schema with inline object properties named `data` and
+        `payload`. Names derived from the property path (error name followed
+        by the property name) can match the payload type name that SDKs may
+        declare alongside an error class, so each inline schema has a `title`
+        that gives it a distinct name. The request body is echoed back as the
+        error body.
+      tags:
+        - errors
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Error with inline properties named after payload types
+          content:
+            application/json:
+              schema:
+                type: object
+                x-speakeasy-name-override: PayloadNameError
+                properties:
+                  message:
+                    type: string
+                  data:
+                    title: PayloadNameDetails
+                    type: object
+                    properties:
+                      code:
+                        type: integer
+                  payload:
+                    title: PayloadNameReason
+                    type: object
+                    properties:
+                      reason:
+                        type: string
+  /errors/400#errorPayloadComponentName:
+    servers:
+      - url: http://localhost:35456
+    post:
+      operationId: errorPayloadComponentNamePost
+      description: >-
+        Error response schema whose `detail` property references a component
+        named after the error followed by `Payload`. The component keeps its
+        name and is declared outside the error, next to a payload type of the
+        same name that SDKs may declare alongside an error class. The request
+        body is echoed back as the error body.
+      tags:
+        - errors
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Error referencing a component named after its payload type
+          content:
+            application/json:
+              schema:
+                type: object
+                x-speakeasy-name-override: PayloadRefError
+                properties:
+                  message:
+                    type: string
+                  detail:
+                    $ref: "#/components/schemas/PayloadRefErrorPayload"
+components:
+  schemas:
+    PayloadRefErrorPayload:
+      type: object
+      properties:
+        code:
+          type: integer
