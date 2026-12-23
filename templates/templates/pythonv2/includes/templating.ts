@@ -1850,6 +1850,87 @@ function templateFieldList(
     .join(", ");
 }
 
+function sensitiveModelFields(type: TypeDef): FieldDef[] {
+  return type.Fields.filter((field) => type.ShouldMaskField(field));
+}
+
+function hasSensitiveExtras(type: TypeDef, fields: FieldDef[]): boolean {
+  const preserveUnknownFields = context.Global.Config.PreserveUnknownFields;
+  if (type.Type.toString() === "error") {
+    // Decoded error extras stay raw, so unmarked nested models cannot mask themselves.
+    return (
+      preserveUnknownFields &&
+      (type.ShouldMaskInString() ||
+        type.Fields.some(
+          (field) =>
+            field.IsAdditionalProperties && field.Type.ContainsSensitiveType(),
+        ))
+    );
+  }
+  return (
+    fields.some((field) => field.IsAdditionalProperties) ||
+    (preserveUnknownFields && type.ShouldMaskInString())
+  );
+}
+
+function sensitiveErrorExtrasField(
+  type: TypeDef,
+  fields: FieldDef[],
+): FieldDef | undefined {
+  if (type.Type.toString() !== "error") return undefined;
+  return fields.find((field) => field.IsAdditionalProperties);
+}
+
+function sensitiveModelSettings() {
+  const settings = { enabled: false, extra: false, errorExtra: false };
+  for (const [, models] of sequencedMapEntries(
+    context.Global.AST.BucketedTypes,
+  )) {
+    for (const [, types] of sequencedMapEntries(models)) {
+      for (const type of types) {
+        const kind = type.Type.toString();
+        if (kind !== "class" && kind !== "error") continue;
+        const fields = sensitiveModelFields(type);
+        const extra = hasSensitiveExtras(type, fields);
+        if (fields.length || extra) settings.enabled = true;
+        if (extra) settings.extra = true;
+        if (sensitiveErrorExtrasField(type, fields)) settings.errorExtra = true;
+      }
+    }
+  }
+  return settings;
+}
+registerTemplateFunc("sensitiveModelSettings", sensitiveModelSettings);
+
+function templateSensitiveFields(type: TypeDef): string {
+  const fields = sensitiveModelFields(type);
+  const extra = hasSensitiveExtras(type, fields);
+  if (!fields.length && !extra) return "";
+
+  const names = fields
+    .filter(
+      (field) =>
+        !field.IsAdditionalProperties || type.Type.toString() === "error",
+    )
+    .map((field) => JSON.stringify(sanitizeFieldName(field.Name)))
+    .sort();
+  let result = "";
+  if (names.length) {
+    const values = names.join(", ");
+    result += `\n    __sensitive_fields__ = frozenset({${values}})`;
+  }
+  if (extra) {
+    result += "\n    __sensitive_extra__ = True";
+  }
+  const errorExtras = sensitiveErrorExtrasField(type, fields);
+  if (errorExtras) {
+    const name = JSON.stringify(sanitizeFieldName(errorExtras.Name));
+    result += `\n    __sensitive_extra_field__ = ${name}`;
+  }
+  return result;
+}
+registerTemplateFunc("templateSensitiveFields", templateSensitiveFields);
+
 function templateOptionalFieldList(typeDef: TypeDef): string {
   return templateFieldList(typeDef, (f) => f.Optional);
 }

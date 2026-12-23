@@ -1729,6 +1729,9 @@ declare global {
     IsEmpty: () => boolean;
     IsPrimitive: () => boolean;
     IsCustomType: () => boolean;
+    ShouldMaskField: (field: FieldDef) => boolean;
+    ShouldMaskInString: () => boolean;
+    ContainsSensitiveType: () => boolean;
     IsCustomClass: () => boolean;
     IsContainer: () => boolean;
     IsPrimitiveContainer: () => boolean;

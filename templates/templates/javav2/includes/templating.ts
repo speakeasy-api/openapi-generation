@@ -1510,12 +1510,19 @@ registerTemplateFunc("templateFieldsIndentedArgs", templateFieldsIndentedArgs);
 
 function templateToStringExpression(
   className: String,
+  type: TypeDef,
   fields: FieldDef[],
 ): string {
   const args = fields
     .map((field) => {
       const name = sanitizeFieldName(field.Name);
-      return `,\n                "${name}", ${name}`;
+      const unset = field.IsAdditionalProperties
+        ? `${name} == null || ${name}.isEmpty()`
+        : `${javaImportUtils()}.resolveOptionals(${name}) == null`;
+      const value = type.ShouldMaskField(field)
+        ? `${unset} ? ${name} : "[REDACTED]"`
+        : name;
+      return `,\n                "${name}", ${value}`;
     })
     .join("");
   return `${javaImportUtils()}.toString(${className}.class${args})`;
