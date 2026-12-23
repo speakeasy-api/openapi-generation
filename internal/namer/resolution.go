@@ -107,7 +107,7 @@ func (r *Resolver) getOpenAPIBuckets(registeredTypes *sequencedmap.Map[string, *
 
 		// Rename the type with any frames that must be applied then create sub buckets based on the type name
 		if !resolveEnums {
-			renameWithMustFrames(t, r.subsystem.Config.Generation.Fixes)
+			renameWithMustFrames(t, r.subsystem.Config.Generation.GetNameResolution())
 		}
 
 		if resolveEnums && r.enumNamer != nil && t.Type == ast.DataTypeEnum {
@@ -134,13 +134,18 @@ func (r *Resolver) getOpenAPIBuckets(registeredTypes *sequencedmap.Map[string, *
 func (r *Resolver) resolveBucket(ctx context.Context, bucket *sequencedmap.Map[string, ast.TypeDefs], resolveEnums bool) {
 	foundBucketWithDupes := false
 
+	var reserved *nameReservations
+	if r.subsystem.Config.Generation.NameResolutionAtLeastQualified() {
+		reserved = &nameReservations{bucket: bucket, enumNamer: r.enumNamer}
+	}
+
 	for b, types := range bucket.All() {
 		if len(types) == 1 {
 			continue
 		}
 
-		if r.subsystem.Config.Generation.Fixes.NameResolutionFeb2025 {
-			_ = r.RenameTypesWithDuplicateNames(ctx, types)
+		if r.subsystem.Config.Generation.NameResolutionAtLeastShortest() {
+			_ = r.RenameTypesWithDuplicateNames(ctx, types, reserved)
 			continue
 		}
 
@@ -219,6 +224,66 @@ func (r *Resolver) resolveBucket(ctx context.Context, bucket *sequencedmap.Map[s
 
 	// Go over buckets again to make sure we have resolved all dupes
 	r.resolveBucket(ctx, bucket, resolveEnums)
+}
+
+// Enum constants occupy the same namespace as types even before the second
+// pass adds them to the conflict buckets. Renames made after the index is
+// built are seen only through reserve.
+type nameReservations struct {
+	bucket    *sequencedmap.Map[string, ast.TypeDefs]
+	enumNamer enumNamer
+	holders   map[string][]*ast.TypeDef
+	constants map[*ast.TypeDef][]string
+}
+
+func (n *nameReservations) taken(candidate string, self *ast.TypeDef) bool {
+	if n.holders == nil {
+		n.holders = map[string][]*ast.TypeDef{}
+		n.constants = map[*ast.TypeDef][]string{}
+		for types := range n.bucket.Values() {
+			for _, t := range types {
+				// An enum appears under its type name and each constant on pass two.
+				if _, seen := n.constants[t]; !seen {
+					n.reserve(t)
+				}
+			}
+		}
+	}
+
+	if n.heldByOther(normalizeClassName(candidate), self) {
+		return true
+	}
+	if n.enumNamer != nil && self.Type == ast.DataTypeEnum {
+		enum := *self
+		enum.Name = candidate
+		enum.CachedEnumNames = nil
+		for _, name := range n.enumNamer.EnumNames(&enum) {
+			if n.heldByOther(name, self) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (n *nameReservations) heldByOther(name string, self *ast.TypeDef) bool {
+	for _, t := range n.holders[name] {
+		if t != self && (normalizeClassName(t.Name) == name || slices.Contains(n.constants[t], name)) {
+			return true
+		}
+	}
+	return false
+}
+
+func (n *nameReservations) reserve(t *ast.TypeDef) {
+	name := normalizeClassName(t.Name)
+	n.holders[name] = append(n.holders[name], t)
+	if n.enumNamer != nil && t.Type == ast.DataTypeEnum {
+		n.constants[t] = n.enumNamer.EnumNames(t)
+		for _, constant := range n.constants[t] {
+			n.holders[constant] = append(n.holders[constant], t)
+		}
+	}
 }
 
 func (r *Resolver) renameConflictingTypesDec2023(ctx context.Context, toCheck *ast.TypeDef, other *ast.TypeDef, resolveEnums bool) bool {
@@ -526,7 +591,7 @@ func (r *Resolver) renameSharedModel(ctx context.Context, t *ast.TypeDef, other 
 		}
 	}
 
-	if r.subsystem.Config.Generation.Fixes.NameResolutionDec2023 {
+	if r.subsystem.Config.Generation.NameResolutionAtLeastOrdered() {
 		// Special case to rename a oneOf subtype with the oneOf name first
 		if t.ContextStack.HasFrameOfType(ast.ContextTypeOneOf) {
 			oneOfFrame := t.ContextStack.FindLastFrameOfType(ast.ContextTypeOneOf)
@@ -566,7 +631,7 @@ func (r *Resolver) renameOperationModel(ctx context.Context, t *ast.TypeDef, _ *
 		}
 	}
 
-	if r.subsystem.Config.Generation.Fixes.NameResolutionDec2023 {
+	if r.subsystem.Config.Generation.NameResolutionAtLeastOrdered() {
 		// Special case to rename a oneOf subtype with the oneOf name first
 		if t.ContextStack.HasFrameOfType(ast.ContextTypeOneOf) {
 			oneOfFrame := t.ContextStack.FindLastFrameOfType(ast.ContextTypeOneOf)
@@ -801,7 +866,7 @@ func (r *Resolver) renameWithContextStack(ctx context.Context, t *ast.TypeDef) {
 		frame := &t.ContextStack[i]
 
 		// We don't want to rename with the ref type or if the frame is already used
-		if frame.Used || (r.subsystem.Config.Generation.Fixes.NameResolutionDec2023 && frame.Type == ast.ContextTypeRefType) || frame.Type == ast.ContextTypeRegisterDuplicate {
+		if frame.Used || (r.subsystem.Config.Generation.NameResolutionAtLeastOrdered() && frame.Type == ast.ContextTypeRefType) || frame.Type == ast.ContextTypeRegisterDuplicate {
 			continue
 		}
 
@@ -839,8 +904,8 @@ func incrementName(ctx context.Context, t *ast.TypeDef) {
 	t.Name = utils.IncrementName(t.Name)
 }
 
-func renameWithMustFrames(t *ast.TypeDef, fixes *config.Fixes) {
-	if fixes.NameResolutionFeb2025 {
+func renameWithMustFrames(t *ast.TypeDef, mode config.NameResolutionMode) {
+	if mode.AtLeast(config.NameResolutionShortest) {
 		return
 	}
 	for i := len(t.ContextStack) - 1; i >= 0; i-- {
@@ -857,7 +922,7 @@ func renameWithMustFrames(t *ast.TypeDef, fixes *config.Fixes) {
 }
 
 func (r *Resolver) ensureNamingConventions(ctx context.Context, t *ast.TypeDef) {
-	if !r.subsystem.Config.Generation.Fixes.NameResolutionFeb2025 {
+	if !r.subsystem.Config.Generation.NameResolutionAtLeastShortest() {
 		return
 	}
 
