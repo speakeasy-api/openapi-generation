@@ -518,14 +518,12 @@ function templateTestSkipAnnotation(test: Test): string {
 }
 registerTemplateFunc("templateTestSkipAnnotation", templateTestSkipAnnotation);
 
-// Tests that cannot have their body generated due to compile errors or template issues.
-// Matches on test Name (not InternalID, which may be empty for Arazzo tests).
-const testsSkippedFromGeneration: string[] = [
-  // Flat format + union response + string assertion: the AST narrows responseType to
-  // "string" but C# returns the union class, causing NormalizeDateTimeStrings(res) to
-  // fail compilation (expects string, gets union class).
-  "responseBodyOptionalGet-override",
-];
+function isAcceptHeaderOverrideTestUnsupported(test: Test): boolean {
+  return (
+    getTestInternalID(test) == "response-bodies-accept-header-override" &&
+    !isAcceptHeaderOverrideEnabled()
+  );
+}
 
 function isTestIncompatibleWithConfig(test: Test): string | null {
   // smart-union-* tests validate the `populated-fields` disambiguation feature.
@@ -545,11 +543,15 @@ function isTestIncompatibleWithConfig(test: Test): string | null {
     return "params-object sends no request body for a null optional body";
   }
 
+  if (isAcceptHeaderOverrideTestUnsupported(test)) {
+    return "acceptHeaderOverloads is disabled";
+  }
+
   return null;
 }
 
 function isTestGenerationSkipped(test: Test): boolean {
-  return testsSkippedFromGeneration.includes(test.Name);
+  return isAcceptHeaderOverrideTestUnsupported(test);
 }
 registerTemplateFunc("isTestGenerationSkipped", isTestGenerationSkipped);
 
@@ -620,6 +622,17 @@ function mutateAssertionValue(
       );
       if (variant) {
         value += `.${sanitizeOwnedFieldName(variant.Name, responseType)}`;
+      } else if (isAcceptHeaderOverrideEnabled()) {
+        const kind = fieldDef.Type.Type.toString();
+        const member = ["map", "array", "class", "union"].includes(kind)
+          ? undefined
+          : (responseType.AssociatedTypes || []).find(
+              (t: TypeDef) =>
+                t.Type.toString() === kind && t.Name === fieldDef.Type.Name,
+            );
+        if (member) {
+          value += `.${sanitizeUnionVariantFieldName(member, responseType)}`;
+        }
       }
     }
   }
