@@ -1,0 +1,96 @@
+overlay: 1.0.0
+info:
+  title: TypeScript diagnostic fixtures
+  version: 0.0.0
+actions:
+  - target: $.components.schemas.SensitiveBodyNested.properties
+    update:
+      value:
+        type: string
+        x-speakeasy-param-sensitive: true
+      wire-code:
+        type: string
+        format: password
+        x-speakeasy-name-override: passphrase
+  - target: $.components.schemas.SensitiveBodyTree.properties
+    update:
+      value:
+        type: string
+        x-speakeasy-param-sensitive: true
+  - target: $.components.schemas.SensitiveBodyError.properties
+    update:
+      value:
+        type: string
+        x-speakeasy-param-sensitive: true
+  - target: $.paths["/anything/sensitiveSplitRedaction"].post.requestBody.content["application/json"].schema.properties
+    update:
+      value:
+        type: string
+        x-speakeasy-param-sensitive: true
+  - target: $.components.securitySchemes
+    update:
+      tenantKey:
+        type: apiKey
+        in: header
+        name: X-Tenant-Auth
+      queryKey:
+        type: apiKey
+        in: query
+        name: session
+  - target: $.paths
+    update:
+      /diagnostics/download:
+        get:
+          operationId: downloadDiagnosticFile
+          x-speakeasy-group: sensitiveBodies
+          description: Checks that logging leaves a wildcard download stream unread even when the server sends JSON.
+          responses:
+            "200":
+              description: Download
+              content:
+                "*/*":
+                  schema:
+                    type: string
+                    format: binary
+            "201":
+              description: JSON file
+              content:
+                application/json:
+                  schema:
+                    type: string
+                    format: binary
+      /diagnostics/pages:
+        get:
+          operationId: listDiagnosticPages
+          x-speakeasy-group: sensitiveBodies
+          description: >-
+            Checks that debug logs hide page tokens and the declared header
+            even when the operation uses query authentication.
+          security:
+            - tenantKey: []
+            - queryKey: []
+          parameters:
+            - name: pageToken
+              in: query
+              schema:
+                type: string
+          x-speakeasy-pagination:
+            type: cursor
+            inputs:
+              - name: pageToken
+                in: parameters
+                type: cursor
+            outputs:
+              nextCursor: $.nextPageToken
+          responses:
+            "200":
+              description: Page with an optional continuation token
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    properties:
+                      nextPageToken:
+                        type: string
+                      tokenCount:
+                        type: integer

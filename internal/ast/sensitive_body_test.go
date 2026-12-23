@@ -111,7 +111,7 @@ func TestSensitiveResponseBodyGraph(t *testing.T) {
 	)
 	errorType := &TypeDef{Type: DataTypeError, Name: "Error", Fields: Fields{field("message", plainString()), field("api_key", sensitiveString())}}
 
-	g := responseOperation(payload, errorType).SensitiveResponseBodyGraph()
+	g := responseOperation(payload, errorType).SensitiveResponseBodyGraph(false)
 	require.NotNil(t, g)
 	require.Len(t, g.Roots, 2)
 	root := g.Roots
@@ -158,13 +158,17 @@ func TestSensitiveBodyGraphStreamsAndAbsence(t *testing.T) {
 	t.Parallel()
 
 	stream := &TypeDef{Type: DataTypeJsonL, ItemType: class("Event", field("token", sensitiveString()))}
-	g := responseOperation(stream).SensitiveResponseBodyGraph()
+	g := responseOperation(stream).SensitiveResponseBodyGraph(false)
 	require.NotNil(t, g)
 	assert.True(t, isSensitiveAt(g, g.Roots), "a stream holding sensitive values is sensitive as a whole")
 
+	item := g.Nodes[g.Roots[0]].StreamItem
+	require.NotZero(t, item)
+	assert.True(t, isSensitiveAt(g, sensitiveChild(g, []int{item}, "token")))
+
 	plain := class("Plain", field("secret", plainString()))
-	assert.Nil(t, responseOperation(plain).SensitiveResponseBodyGraph())
-	assert.Nil(t, responseOperation(&TypeDef{Type: DataTypeEventStream, ItemType: plain}).SensitiveResponseBodyGraph())
+	assert.Nil(t, responseOperation(plain).SensitiveResponseBodyGraph(false))
+	assert.Nil(t, responseOperation(&TypeDef{Type: DataTypeEventStream, ItemType: plain}).SensitiveResponseBodyGraph(false))
 	assert.False(t, responseOperation(plain).HasSensitiveBodies())
 }
 
@@ -173,7 +177,7 @@ func TestSensitiveRequestBodyGraph(t *testing.T) {
 
 	body := class("Body", field("name", plainString()), field("secret", sensitiveString()))
 	direct := &Operation{BaseOperation: BaseOperation{Request: &Request{IsRequestBody: true, RequestBody: &FieldDef{Type: body}}}}
-	g := direct.SensitiveRequestBodyGraph()
+	g := direct.SensitiveRequestBodyGraph(false)
 	require.NotNil(t, g)
 	assert.True(t, isSensitiveAt(g, sensitiveChild(g, g.Roots, "secret")))
 	assert.True(t, direct.HasSensitiveBodies())
@@ -182,11 +186,23 @@ func TestSensitiveRequestBodyGraph(t *testing.T) {
 		field("id", plainString()),
 		&FieldDef{Name: "Body", Type: body, Annotations: Annotations{&RequestAnnotation{}}},
 	)}}}}
-	g = wrapped.SensitiveRequestBodyGraph()
+	g = wrapped.SensitiveRequestBodyGraph(false)
 	require.NotNil(t, g)
 	assert.True(t, isSensitiveAt(g, sensitiveChild(g, g.Roots, "secret")))
 
-	assert.Nil(t, (&Operation{}).SensitiveRequestBodyGraph())
+	assert.Nil(t, (&Operation{}).SensitiveRequestBodyGraph(false))
+}
+
+func TestSensitiveBodyGraphMarkedConstants(t *testing.T) {
+	t.Parallel()
+	marked := field("mode", sensitiveString())
+	marked.Const = &AnyValue{}
+	op := responseOperation(class("Payload", marked, field("label", plainString())))
+	assert.Nil(t, op.SensitiveResponseBodyGraph(false))
+	graph := op.SensitiveResponseBodyGraph(true)
+	require.NotNil(t, graph)
+	assert.True(t, isSensitiveAt(graph, sensitiveChild(graph, graph.Roots, "mode")))
+	assert.Empty(t, sensitiveChild(graph, graph.Roots, "label"))
 }
 
 func TestSensitiveBodyGraphPlainUnionVariants(t *testing.T) {
@@ -205,7 +221,7 @@ func TestSensitiveBodyGraphPlainUnionVariants(t *testing.T) {
 		field("loop", union("Loop", class("APIKey", field("key", sensitiveString())), recursivePlain)),
 		field("sensitive", union("Sensitive", class("APIKey", field("key", sensitiveString())), sensitiveString())),
 	)
-	g := responseOperation(body).SensitiveResponseBodyGraph()
+	g := responseOperation(body).SensitiveResponseBodyGraph(false)
 	require.NotNil(t, g)
 
 	mixed := sensitiveChild(g, g.Roots, "mixed")

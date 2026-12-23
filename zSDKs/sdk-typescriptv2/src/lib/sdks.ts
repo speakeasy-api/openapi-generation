@@ -14,7 +14,9 @@ import {
 import { ERR, OK, Result } from "../types/fp.js";
 import { WebhookAuthenticationError } from "../types/webhooks.js";
 import { stringToBase64 } from "./base64.js";
+import { rememberFormPreview } from "./body-preview.js";
 import { SDK_METADATA, SDKOptions, serverURLFromOptions } from "./config.js";
+import { debugAttempt } from "./debug.js";
 import { encodeForm } from "./encodings.js";
 import { env, fillGlobals } from "./env.js";
 import {
@@ -22,7 +24,6 @@ import {
   isAbortError,
   isConnectionError,
   isTimeoutError,
-  matchContentType,
 } from "./http.js";
 import { Logger } from "./logger.js";
 import { combineSignals, isPlainObject } from "./primitives.js";
@@ -321,7 +322,11 @@ export class ClientSDK {
       );
     }
 
-    return OK(new Request(input.url, input.options));
+    const request = new Request(input.url, input.options);
+    if (this.__logger) {
+      rememberFormPreview(request, input.options?.body, context.operationID);
+    }
+    return OK(request);
   }
 
   public async _do(
@@ -355,9 +360,14 @@ export class ClientSDK {
           attempt = new Request(cloned, { signal: combined });
         }
         const req = await this.__hooks.beforeRequest(context, attempt);
-        await logRequest(this.__logger, req).catch((e) =>
-          this.__logger?.log("Failed to log request:", e)
-        );
+        const log = this.__logger
+          && debugAttempt(
+            this.__logger,
+            req,
+            context.operationID,
+            req === attempt ? request : undefined,
+          );
+        if (log) await log();
 
         let response = await this.__httpClient.request(req);
 
@@ -376,8 +386,7 @@ export class ClientSDK {
             response = await this.__hooks.afterSuccess(context, response);
           }
         } finally {
-          await logResponse(this.__logger, response, req)
-            .catch(e => this.__logger?.log("Failed to log response:", e));
+          if (log) await log(response);
         }
 
         return response;
@@ -417,100 +426,4 @@ export class ClientSDK {
   ): Promise<Result<true, WebhookAuthenticationError>> {
     return this.__hooks.verifyWebhook({}, { request, secret });
   }
-}
-
-const jsonLikeContentTypeRE = /^(application|text)\/([^+]+\+)*json.*/;
-const jsonlLikeContentTypeRE =
-  /^(application|text)\/([^+]+\+)*(jsonl|x-ndjson)\b.*/;
-async function logRequest(logger: Logger | undefined, req: Request) {
-  if (!logger) {
-    return;
-  }
-
-  const contentType = req.headers.get("content-type");
-  const ct = contentType?.split(";")[0] || "";
-
-  logger.group(`> Request: ${req.method} ${req.url}`);
-
-  logger.group("Headers:");
-  for (const [k, v] of req.headers.entries()) {
-    logger.log(`${k}: ${v}`);
-  }
-  logger.groupEnd();
-
-  logger.group("Body:");
-  switch (true) {
-    case jsonLikeContentTypeRE.test(ct):
-      logger.log(await req.clone().json());
-      break;
-    case ct.startsWith("text/"):
-      logger.log(await req.clone().text());
-      break;
-    case ct === "multipart/form-data": {
-      const body = await req.clone().formData();
-      for (const [k, v] of body) {
-        const vlabel = v instanceof Blob ? "<Blob>" : v;
-        logger.log(`${k}: ${vlabel}`);
-      }
-      break;
-    }
-    default:
-      logger.log(`<${contentType}>`);
-      break;
-  }
-  logger.groupEnd();
-
-  logger.groupEnd();
-}
-
-async function logResponse(
-  logger: Logger | undefined,
-  res: Response,
-  req: Request,
-) {
-  if (!logger) {
-    return;
-  }
-
-  const contentType = res.headers.get("content-type");
-  const ct = contentType?.split(";")[0] || "";
-
-  logger.group(`< Response: ${req.method} ${req.url}`);
-  logger.log("Status Code:", res.status, res.statusText);
-
-  logger.group("Headers:");
-  for (const [k, v] of res.headers.entries()) {
-    logger.log(`${k}: ${v}`);
-  }
-  logger.groupEnd();
-
-  logger.group("Body:");
-  switch (true) {
-    case matchContentType(res, "application/json")
-      || jsonLikeContentTypeRE.test(ct) && !jsonlLikeContentTypeRE.test(ct):
-      logger.log(await res.clone().json());
-      break;
-    case matchContentType(res, "application/jsonl")
-      || jsonlLikeContentTypeRE.test(ct):
-    case matchContentType(res, "text/event-stream"):
-      logger.log(`<${contentType}>`);
-      break;
-    case matchContentType(res, "text/*"):
-      logger.log(await res.clone().text());
-      break;
-    case matchContentType(res, "multipart/form-data"): {
-      const body = await res.clone().formData();
-      for (const [k, v] of body) {
-        const vlabel = v instanceof Blob ? "<Blob>" : v;
-        logger.log(`${k}: ${vlabel}`);
-      }
-      break;
-    }
-    default:
-      logger.log(`<${contentType}>`);
-      break;
-  }
-  logger.groupEnd();
-
-  logger.groupEnd();
 }

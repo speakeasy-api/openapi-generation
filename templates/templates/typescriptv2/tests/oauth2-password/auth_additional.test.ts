@@ -323,11 +323,9 @@ test("oauth2 password fails to obtain token with bad credentials", async () => {
     );
 
     expect(err.cause.message).toEqual(
-      `Unexpected response for OAuth2 token request: Status 400. Body: {
-  "error": "invalid_grant",
-  "error_description": "invalid username or password"
-}`,
+      "Unexpected response for OAuth2 token request: Status 400. Body: <omitted>",
     );
+    expect(err.cause.httpMeta.body).toContain("invalid_grant");
   }
 });
 
@@ -413,4 +411,60 @@ test("oauth2 password flow as operation-level security option", async () => {
   expect(res.productInventoryStatus).toBeDefined();
   expect(res.productInventoryStatus!.productId).toEqual("123");
   expect(res.productInventoryStatus!.quantity).toBeGreaterThanOrEqual(99);
+});
+
+test.each([401, 200])(
+  "token failures keep the raw body out of messages (%i)",
+  async (status) => {
+    const body = '{"detail":"probe-token"}';
+    const sdk = new SDK({
+      serverURL: "https://example.invalid",
+      oauth2: {
+        clientID: "example",
+        clientSecret: "sample",
+        username: "user",
+        password: "pass",
+      },
+      httpClient: new HTTPClient({
+        fetcher: async () =>
+          new Response(body, {
+            status,
+            headers: {
+              "content-type":
+                status === 401 ? "application/json" : "text/plain",
+            },
+          }),
+      }),
+    });
+    const err = await sdk.products.list().catch((e) => e);
+    expect(err.cause).toBeInstanceOf(APIError);
+    expect(err.cause.httpMeta.body).toBe(body);
+    expect(err.cause.message).toContain("Body: <omitted>");
+    expect(String(err) + err.cause.stack).not.toContain("probe-token");
+  },
+);
+
+test.each([
+  ['{"access_token":PROBE}', "Invalid JSON in OAuth2 token response"],
+  ['{"access_token":"a","token_type":"PROBE"}', "Unexpected token type"],
+])("OAuth failures omit token values for %s", async (body, message) => {
+  const sdk = new SDK({
+    serverURL: "https://example.invalid",
+    oauth2: {
+      clientID: "example",
+      clientSecret: "sample",
+      username: "user",
+      password: "pass",
+    },
+    httpClient: new HTTPClient({
+      fetcher: async () =>
+        new Response(body, { headers: { "content-type": "application/json" } }),
+    }),
+  });
+  const err = await sdk.products.list().catch((e) => e);
+  expect(err.cause).toBeInstanceOf(Error);
+  expect(err.cause.message).toContain(message);
+  expect(
+    String(err) + err.stack + String(err.cause) + err.cause.stack,
+  ).not.toMatch(/probe/i);
 });
