@@ -760,7 +760,7 @@ trackedFiles:
   src/speakeasy/new_openapi/utils/enums.py:
     last_write_checksum: sha1:bc8c3c1285ae09ba8a094ee5c3d9c7f41fa1284d
   src/speakeasy/new_openapi/utils/eventstreaming.py:
-    last_write_checksum: sha1:7d1dc68f8b48486ab646653aa05cc38752e1f912
+    last_write_checksum: sha1:aa048edff995c2c0279ee02b64f5899befdbd339
   src/speakeasy/new_openapi/utils/forms.py:
     last_write_checksum: sha1:dcf527960992b8baef3b21937c7e6c4e652630c0
   src/speakeasy/new_openapi/utils/headers.py:

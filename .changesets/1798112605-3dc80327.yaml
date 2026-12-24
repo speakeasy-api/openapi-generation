@@ -1,0 +1,10 @@
+id: 1798112605-3dc80327
+features:
+    - serverEvents
+targets:
+    - pythonv2
+type: fix
+bump: patch
+description: strip a leading byte order mark from event streams regardless of how the stream is split into chunks
+author: fayzkk889
+date: "2026-12-24"

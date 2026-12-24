@@ -110,6 +110,50 @@ async def test_event_stream_async_boundary_split_across_chunks(chunks):
     assert events[0]["data"] == "x"
 
 
+_BOM = b"\xef\xbb\xbf"
+
+
+def _bom_streams():
+    """Pairs of (raw stream, expected data) covering where a BOM can appear."""
+    for eol in (b"\n", b"\r\n", b"\r"):
+        yield _BOM + b"data: a" + eol * 2 + b"data: b" + eol * 2, ["a", "b"]
+    yield b"data: a\n\ndata: b\n\n", ["a", "b"]
+    yield _BOM + "data: é€😀\n\n".encode(), ["é€😀"]
+    yield _BOM + b": comment\ndata: a\ndata: b\n\n", ["a\nb"]
+    # Only one leading BOM is stripped. Any other BOM is part of the field name,
+    # so that line is an unknown field and is ignored.
+    yield _BOM + _BOM + b"data: a\n\ndata: b\n\n", ["b"]
+    yield b"data: a\n\n" + _BOM + b"data: b\n\ndata: c\n\n", ["a", "c"]
+    yield _BOM, []
+
+
+def _chunkings(raw):
+    """The whole stream, one-byte chunks, and every split into two or three chunks."""
+    yield [raw]
+    yield [raw[i : i + 1] for i in range(len(raw))]
+    for i in range(len(raw) + 1):
+        yield [raw[:i], b"", raw[i:]]
+        for j in range(i, len(raw) + 1):
+            yield [raw[:i], raw[i:j], raw[j:]]
+
+
+@pytest.mark.parametrize("raw,expected", _bom_streams())
+def test_event_stream_bom_is_independent_of_chunking(raw, expected):
+    for chunks in _chunkings(raw):
+        fake = _ChunkedStreamResponse(chunks)
+        events = list(eventstreaming.stream_events(cast(httpx.Response, fake), decoder=json.loads))
+        assert [e["data"] for e in events] == expected, f"chunks: {chunks}"
+
+
+@pytest.mark.asyncio()
+@pytest.mark.parametrize("raw,expected", _bom_streams())
+async def test_event_stream_async_bom_is_independent_of_chunking(raw, expected):
+    for chunks in _chunkings(raw):
+        fake = _ChunkedStreamResponse(chunks)
+        events = [e async for e in eventstreaming.stream_events_async(cast(httpx.Response, fake), decoder=json.loads)]
+        assert [e["data"] for e in events] == expected, f"chunks: {chunks}"
+
+
 def test_event_stream_large_payload_small_chunks_scan_is_linear(monkeypatch):
     """Buffer scan must stay linear when a single large event is split across
     many small chunks with no boundary visible until the final chunk.
