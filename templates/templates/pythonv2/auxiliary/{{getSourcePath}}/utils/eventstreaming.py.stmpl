@@ -126,12 +126,18 @@ async def stream_events_async(
     try:
         buffer = bytearray()
         position = 0
+        bom_checked = False
         event_id: Optional[str] = None
         async for chunk in response.aiter_bytes():
-            if len(buffer) == 0 and chunk.startswith(UTF8_BOM):
-                chunk = chunk[len(UTF8_BOM) :]
             old_len = len(buffer)
             buffer += chunk
+            if not bom_checked:
+                # Only the start of the stream can hold a BOM, and it may be split across chunks.
+                if len(buffer) < len(UTF8_BOM) and UTF8_BOM.startswith(bytes(buffer)):
+                    continue
+                bom_checked = True
+                if buffer.startswith(UTF8_BOM):
+                    del buffer[: len(UTF8_BOM)]
             search_start = max(position, old_len - MAX_BOUNDARY_LEN + 1)
             for i in range(search_start, len(buffer)):
                 char = buffer[i : i + 1]
@@ -171,12 +177,18 @@ def stream_events(
     try:
         buffer = bytearray()
         position = 0
+        bom_checked = False
         event_id: Optional[str] = None
         for chunk in response.iter_bytes():
-            if len(buffer) == 0 and chunk.startswith(UTF8_BOM):
-                chunk = chunk[len(UTF8_BOM) :]
             old_len = len(buffer)
             buffer += chunk
+            if not bom_checked:
+                # Only the start of the stream can hold a BOM, and it may be split across chunks.
+                if len(buffer) < len(UTF8_BOM) and UTF8_BOM.startswith(bytes(buffer)):
+                    continue
+                bom_checked = True
+                if buffer.startswith(UTF8_BOM):
+                    del buffer[: len(UTF8_BOM)]
             search_start = max(position, old_len - MAX_BOUNDARY_LEN + 1)
             for i in range(search_start, len(buffer)):
                 char = buffer[i : i + 1]
